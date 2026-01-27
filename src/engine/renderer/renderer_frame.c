@@ -149,6 +149,7 @@ void renderer_world_overlays(const render_view_t* view)
     renderer_ctx_t* ctx = renderer_ctx_get();
     if (!view || !ctx->frame_active) return;
     draw_debug_collision_overlays(view);
+    draw_debug_areas_overlay(view);
     draw_debug_trigger_overlays(view);
 }
 

@@ -85,5 +85,6 @@ bool rects_intersect(gfx_rect a, gfx_rect b);
 gfx_rect sprite_bounds(const ecs_sprite_view_t* v);
 bool painter_queue_push(painter_queue_ctx_t* ctx, Item item);
 void draw_debug_collision_overlays(const render_view_t* view);
+void draw_debug_areas_overlay(const render_view_t* view);
 void draw_debug_trigger_overlays(const render_view_t* view);
 void renderer_debug_draw_ui(const render_view_t* view);

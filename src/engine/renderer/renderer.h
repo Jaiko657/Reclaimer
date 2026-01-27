@@ -18,12 +18,14 @@ bool renderer_screen_to_world(float screen_x, float screen_y, float* out_x, floa
 bool renderer_toggle_ecs_colliders(void);
 bool renderer_toggle_phys_colliders(void);
 bool renderer_toggle_static_colliders(void);
+bool renderer_toggle_areas(void);
 bool renderer_toggle_triggers(void);
 bool renderer_toggle_fps_overlay(void);
 #else
 static inline bool renderer_toggle_ecs_colliders(void){ return false; }
 static inline bool renderer_toggle_phys_colliders(void){ return false; }
 static inline bool renderer_toggle_static_colliders(void){ return false; }
+static inline bool renderer_toggle_areas(void){ return false; }
 static inline bool renderer_toggle_triggers(void){ return false; }
 static inline bool renderer_toggle_fps_overlay(void){ return false; }
 #endif

@@ -1,0 +1,284 @@
+#include "engine/world/world_areas.h"
+#include "engine/core/logger/logger.h"
+
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+static world_areas_t g_areas  = {0};
+static bool          g_ready  = false;
+
+// ---- property helpers -------------------------------------------------------
+
+static const char *prop_str(const tiled_object_t *obj, const char *key)
+{
+    for (size_t i = 0; i < obj->property_count; ++i) {
+        if (obj->properties[i].name && strcmp(obj->properties[i].name, key) == 0)
+            return obj->properties[i].value;
+    }
+    return NULL;
+}
+
+static int prop_int(const tiled_object_t *obj, const char *key, int def)
+{
+    const char *v = prop_str(obj, key);
+    return v ? atoi(v) : def;
+}
+
+// ---- room helpers -----------------------------------------------------------
+
+static area_room_t *find_or_create_room(world_areas_t *a, int id)
+{
+    for (int i = 0; i < a->room_count; ++i) {
+        if (a->rooms[i].id == id) return &a->rooms[i];
+    }
+    if (a->room_count >= WORLD_AREAS_MAX_ROOMS) {
+        LOGC(LOGCAT_WORLD, LOG_LVL_WARN, "world_areas: room limit (%d) reached", WORLD_AREAS_MAX_ROOMS);
+        return NULL;
+    }
+    area_room_t *r = &a->rooms[a->room_count++];
+    r->id = id;
+    r->rect_count = 0;
+    r->neighbor_count = 0;
+    r->bounds_x = r->bounds_y = r->bounds_w = r->bounds_h = 0.0f;
+    return r;
+}
+
+static void room_add_rect(area_room_t *r, float x, float y, float w, float h)
+{
+    if (r->rect_count >= WORLD_AREAS_MAX_RECTS) return;
+    r->rects[r->rect_count++] = (area_rect_t){ x, y, w, h };
+
+    if (r->rect_count == 1) {
+        r->bounds_x = x;
+        r->bounds_y = y;
+        r->bounds_w = w;
+        r->bounds_h = h;
+    } else {
+        float x1 = r->bounds_x < x ? r->bounds_x : x;
+        float y1 = r->bounds_y < y ? r->bounds_y : y;
+        float x2_a = r->bounds_x + r->bounds_w;
+        float x2_b = x + w;
+        float y2_a = r->bounds_y + r->bounds_h;
+        float y2_b = y + h;
+        r->bounds_x = x1;
+        r->bounds_y = y1;
+        r->bounds_w = (x2_a > x2_b ? x2_a : x2_b) - x1;
+        r->bounds_h = (y2_a > y2_b ? y2_a : y2_b) - y1;
+    }
+}
+
+static void add_neighbor(area_room_t *r, int neighbor_id)
+{
+    for (int i = 0; i < r->neighbor_count; ++i) {
+        if (r->neighbors[i] == neighbor_id) return;
+    }
+    if (r->neighbor_count < WORLD_AREAS_MAX_NEIGHBORS)
+        r->neighbors[r->neighbor_count++] = neighbor_id;
+}
+
+// ---- room grid --------------------------------------------------------------
+
+static void build_room_grid(world_areas_t *a, const world_map_t *map)
+{
+    int w = map->width;
+    int h = map->height;
+    int tw = map->tilewidth;
+    int th = map->tileheight;
+
+    a->room_grid = (int *)malloc((size_t)(w * h) * sizeof(int));
+    if (!a->room_grid) {
+        LOGC(LOGCAT_WORLD, LOG_LVL_WARN, "world_areas: out of memory for room grid");
+        return;
+    }
+    for (int i = 0; i < w * h; ++i) a->room_grid[i] = -1;
+    a->grid_w = w;
+    a->grid_h = h;
+    a->tile_w = tw;
+    a->tile_h = th;
+
+    for (int ri = 0; ri < a->room_count; ++ri) {
+        const area_room_t *room = &a->rooms[ri];
+        for (int rci = 0; rci < room->rect_count; ++rci) {
+            const area_rect_t *rect = &room->rects[rci];
+            int tx0 = (int)floorf(rect->x / (float)tw);
+            int ty0 = (int)floorf(rect->y / (float)th);
+            int tx1 = (int)ceilf((rect->x + rect->w) / (float)tw);
+            int ty1 = (int)ceilf((rect->y + rect->h) / (float)th);
+            if (tx0 < 0) tx0 = 0;
+            if (ty0 < 0) ty0 = 0;
+            if (tx1 > w) tx1 = w;
+            if (ty1 > h) ty1 = h;
+            for (int ty = ty0; ty < ty1; ++ty) {
+                for (int tx = tx0; tx < tx1; ++tx) {
+                    a->room_grid[ty * w + tx] = room->id;
+                }
+            }
+        }
+    }
+}
+
+// ---- public api -------------------------------------------------------------
+
+bool world_areas_load(const world_map_t *map)
+{
+    world_areas_shutdown();
+
+    if (!map) return false;
+
+    world_areas_t a = {0};
+
+    for (size_t i = 0; i < map->object_count; ++i) {
+        const tiled_object_t *obj = &map->objects[i];
+        if (!obj->layer_name || strcmp(obj->layer_name, "Areas") != 0) continue;
+
+        const char *area_type = prop_str(obj, "AreaType");
+        if (!area_type) continue;
+
+        if (strcmp(area_type, "room") == 0) {
+            int id = prop_int(obj, "area_id", -1);
+            if (id < 0) continue;
+            area_room_t *r = find_or_create_room(&a, id);
+            if (r) room_add_rect(r, obj->x, obj->y, obj->w, obj->h);
+
+        } else if (strcmp(area_type, "door") == 0) {
+            int room_a = prop_int(obj, "room_a", -1);
+            int room_b = prop_int(obj, "room_b", -1);
+            if (room_a < 0 || room_b < 0) continue;
+            if (a.door_count < WORLD_AREAS_MAX_DOORS) {
+                a.doors[a.door_count++] = (area_door_t){
+                    .room_a = room_a,
+                    .room_b = room_b,
+                    .rect_x = obj->x, .rect_y = obj->y,
+                    .rect_w = obj->w, .rect_h = obj->h,
+                };
+            }
+        }
+    }
+
+    // Build adjacency from doors.
+    for (int i = 0; i < a.door_count; ++i) {
+        int ra = a.doors[i].room_a;
+        int rb = a.doors[i].room_b;
+        area_room_t *room_a_ptr = find_or_create_room(&a, ra);
+        area_room_t *room_b_ptr = find_or_create_room(&a, rb);
+        if (room_a_ptr) add_neighbor(room_a_ptr, rb);
+        if (room_b_ptr) add_neighbor(room_b_ptr, ra);
+    }
+
+    build_room_grid(&a, map);
+
+    g_areas = a;
+    g_ready = true;
+
+    LOGC(LOGCAT_WORLD, LOG_LVL_INFO, "world_areas: loaded %d rooms, %d doors",
+         g_areas.room_count, g_areas.door_count);
+    return true;
+}
+
+void world_areas_shutdown(void)
+{
+    if (g_areas.room_grid) {
+        free(g_areas.room_grid);
+        g_areas.room_grid = NULL;
+    }
+    g_areas = (world_areas_t){0};
+    g_ready = false;
+}
+
+bool world_areas_ready(void)
+{
+    return g_ready;
+}
+
+const world_areas_t *world_areas_get(void)
+{
+    return g_ready ? &g_areas : NULL;
+}
+
+int world_areas_room_at_point(float wx, float wy)
+{
+    if (!g_ready || g_areas.tile_w <= 0 || g_areas.tile_h <= 0) return -1;
+    int tx = (int)floorf(wx / (float)g_areas.tile_w);
+    int ty = (int)floorf(wy / (float)g_areas.tile_h);
+    return world_areas_nearest_room(tx, ty);
+}
+
+int world_areas_nearest_room(int tx, int ty)
+{
+    int rid = world_areas_room_at_tile(tx, ty);
+    if (rid >= 0) return rid;
+    for (int d = 1; d <= 2; ++d) {
+        rid = world_areas_room_at_tile(tx,     ty - d); if (rid >= 0) return rid;
+        rid = world_areas_room_at_tile(tx,     ty + d); if (rid >= 0) return rid;
+        rid = world_areas_room_at_tile(tx - d, ty    ); if (rid >= 0) return rid;
+        rid = world_areas_room_at_tile(tx + d, ty    ); if (rid >= 0) return rid;
+    }
+    return -1;
+}
+
+int world_areas_room_at_tile(int tx, int ty)
+{
+    if (!g_ready || !g_areas.room_grid) return -1;
+    if (tx < 0 || ty < 0 || tx >= g_areas.grid_w || ty >= g_areas.grid_h) return -1;
+    return g_areas.room_grid[ty * g_areas.grid_w + tx];
+}
+
+const area_door_t *world_areas_door_at_point(float wx, float wy)
+{
+    if (!g_ready) return NULL;
+    for (int i = 0; i < g_areas.door_count; ++i) {
+        const area_door_t *d = &g_areas.doors[i];
+        if (wx >= d->rect_x && wx < d->rect_x + d->rect_w &&
+            wy >= d->rect_y && wy < d->rect_y + d->rect_h)
+            return d;
+    }
+    return NULL;
+}
+
+int world_areas_distance(int room_a, int room_b)
+{
+    if (!g_ready) return -1;
+    if (room_a == room_b) return 0;
+
+    // BFS over neighbor graph.
+    int queue[WORLD_AREAS_MAX_ROOMS];
+    int dist[WORLD_AREAS_MAX_ROOMS];
+    memset(dist, -1, sizeof(dist));
+
+    // Map room id → index in g_areas.rooms[].
+    // Room IDs are not necessarily contiguous; find start index.
+    int start_idx = -1;
+    for (int i = 0; i < g_areas.room_count; ++i) {
+        if (g_areas.rooms[i].id == room_a) { start_idx = i; break; }
+    }
+    if (start_idx < 0) return -1;
+
+    int head = 0, tail = 0;
+    queue[tail++] = start_idx;
+    dist[start_idx] = 0;
+
+    while (head < tail) {
+        int cur_idx = queue[head++];
+        const area_room_t *cur = &g_areas.rooms[cur_idx];
+        for (int n = 0; n < cur->neighbor_count; ++n) {
+            int nid = cur->neighbors[n];
+            // Find neighbor index.
+            int nidx = -1;
+            for (int i = 0; i < g_areas.room_count; ++i) {
+                if (g_areas.rooms[i].id == nid) { nidx = i; break; }
+            }
+            if (nidx < 0 || dist[nidx] >= 0) continue;
+            dist[nidx] = dist[cur_idx] + 1;
+            if (g_areas.rooms[nidx].id == room_b) return dist[nidx];
+            queue[tail++] = nidx;
+        }
+    }
+    return -1;
+}
+
+bool world_areas_reachable(int room_a, int room_b, int max_hops)
+{
+    int d = world_areas_distance(room_a, room_b);
+    return d >= 0 && d <= max_hops;
+}

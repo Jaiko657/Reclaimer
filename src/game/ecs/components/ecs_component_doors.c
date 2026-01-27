@@ -1,5 +1,6 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/world/world_map.h"
+#include "engine/core/logger/logger.h"
 
 #include <stdlib.h>
 
@@ -33,6 +34,8 @@ static void door_init_tiles(cmp_door_t* d, const door_tile_xy_t* tile_xy, int ti
     const uint32_t FLIP_MASK = 0xE0000000u;
     const uint32_t GID_MASK = TILED_GID_MASK;
 
+    int invalid_tile_count = 0;
+
     for (int i = 0; i < tile_count; ++i) {
         // Fill per-tile info from the current map layers.
         door_tile_info_t* t = &d->tiles[i];
@@ -55,7 +58,10 @@ static void door_init_tiles(cmp_door_t* d, const door_tile_xy_t* tile_xy, int ti
             t->layer_idx = (int)li;
             break;
         }
-        if (raw_gid == 0) continue;
+        if (raw_gid == 0) {
+            invalid_tile_count++;
+            continue;
+        }
 
         t->flip_flags = raw_gid & FLIP_MASK;
         uint32_t bare_gid = raw_gid & GID_MASK;
@@ -75,20 +81,42 @@ static void door_init_tiles(cmp_door_t* d, const door_tile_xy_t* tile_xy, int ti
         t->base_tile_id = local_id;
     }
 
-    // Pick a primary anim duration from the first animated tile.
+    if (invalid_tile_count == tile_count) {
+        LOGC(LOGCAT_ECS, LOG_LVL_WARN,
+             "door: no matching map tiles for any door_tiles coordinates (tile_count=%d)",
+             tile_count);
+    } else if (invalid_tile_count > 0) {
+        LOGC(LOGCAT_ECS, LOG_LVL_WARN,
+             "door: %d of %d door_tiles coordinates had no matching map tile",
+             invalid_tile_count, tile_count);
+    }
+
+    // Pick a primary anim duration from the first animated tile and
+    // track whether all valid tiles actually have animations.
     d->primary_anim_total_ms = 0;
+    int valid_animatable_tiles = 0;
+    int tiles_with_anim = 0;
     for (int i = 0; i < tile_count; ++i) {
         door_tile_info_t* t = &d->tiles[i];
         if (t->tileset_idx < 0 || t->base_tile_id < 0) continue;
         if ((size_t)t->tileset_idx >= map->tileset_count) continue;
         const tiled_tileset_t* ts = &map->tilesets[(size_t)t->tileset_idx];
-        if (!ts || !ts->anims) continue;
+        if (!ts) continue;
         if (t->base_tile_id < 0 || t->base_tile_id >= ts->tilecount) continue;
+        valid_animatable_tiles++;
+        if (!ts->anims) continue;
         tiled_animation_t* anim = &ts->anims[t->base_tile_id];
         if (anim && anim->total_duration_ms > 0) {
-            d->primary_anim_total_ms = anim->total_duration_ms;
-            break;
+            tiles_with_anim++;
+            if (d->primary_anim_total_ms == 0) {
+                d->primary_anim_total_ms = anim->total_duration_ms;
+            }
         }
+    }
+    if (valid_animatable_tiles > 0 && tiles_with_anim < valid_animatable_tiles) {
+        LOGC(LOGCAT_ECS, LOG_LVL_WARN,
+             "door: %d of %d door tiles have no animation; doors expect animated tiles",
+             valid_animatable_tiles - tiles_with_anim, valid_animatable_tiles);
     }
 
     for (int i = 0; i < tile_count; ++i) {

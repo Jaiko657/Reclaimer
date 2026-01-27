@@ -23,6 +23,7 @@ void sys_render_end_adapt(float dt, const input_t* in);
 void sys_toast_update_adapt(float dt, const input_t* in);
 void sys_camera_tick_adapt(float dt, const input_t* in);
 void sys_world_apply_edits_adapt(float dt, const input_t* in);
+void sys_visibility_tick_adapt(float dt, const input_t* in);
 void sys_asset_collect_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
 void sys_debug_binds_adapt(float dt, const input_t* in);
@@ -38,6 +39,7 @@ void engine_register_systems(void)
     engine_scheduler_register(PHASE_SIM_POST, 200, sys_billboards_adapt, "billboards");
     engine_scheduler_register(PHASE_SIM_POST, 300, sys_world_apply_edits_adapt, "world_apply_edits");
 
+    engine_scheduler_register(PHASE_PRE_RENDER, 50,  sys_visibility_tick_adapt, "visibility_tick");
     engine_scheduler_register(PHASE_PRE_RENDER, 100, sys_toast_update_adapt, "toast_update");
     engine_scheduler_register(PHASE_PRE_RENDER, 200, sys_camera_tick_adapt, "camera_tick");
     engine_scheduler_register(PHASE_PRE_RENDER, 300, sys_anim_sprite_adapt, "sprite_anim");

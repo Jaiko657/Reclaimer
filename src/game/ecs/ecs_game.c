@@ -42,8 +42,8 @@ static void game_post_entities(engine_phase_t phase, void* data)
     }
 
     cfg.zoom = 3.0f;
-    cfg.deadzone_x = 16.0f;
-    cfg.deadzone_y = 16.0f;
+    cfg.deadzone_x = 128.0f;
+    cfg.deadzone_y = 48.0f;
     camera_set_config(&cfg);
 }
 

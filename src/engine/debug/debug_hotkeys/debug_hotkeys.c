@@ -69,6 +69,11 @@ void sys_debug_binds(const input_t* in)
         ui_toast(1.0f, "Static colliders: %s", on ? "on" : "off");
     }
 
+    if (input_pressed(in, ACT_DEBUG_AREAS)) {
+        bool on = renderer_toggle_areas();
+        ui_toast(1.0f, "Areas overlay: %s", on ? "on" : "off");
+    }
+
     if (input_pressed(in, ACT_DEBUG_TRIGGERS)) {
         bool on = renderer_toggle_triggers();
         ui_toast(1.0f, "Triggers: %s", on ? "on" : "off");

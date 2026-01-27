@@ -1,6 +1,7 @@
 #include "engine/renderer/renderer.h"
 #include "engine/renderer/renderer_internal.h"
 #include "engine/world/world_query.h"
+#include "engine/world/world_areas.h"
 #include "engine/core/time/time.h"
 
 #include <math.h>
@@ -12,6 +13,10 @@
 static bool g_draw_ecs_colliders = false;
 static bool g_draw_phys_colliders = false;
 static bool g_draw_static_colliders = false;
+#endif
+
+#if DEBUG_BUILD
+static bool g_draw_areas = false;
 #endif
 
 #if DEBUG_BUILD
@@ -44,6 +49,16 @@ bool renderer_toggle_static_colliders(void)
 bool renderer_toggle_ecs_colliders(void) { return false; }
 bool renderer_toggle_phys_colliders(void) { return false; }
 bool renderer_toggle_static_colliders(void) { return false; }
+#endif
+
+#if DEBUG_BUILD
+bool renderer_toggle_areas(void)
+{
+    g_draw_areas = !g_draw_areas;
+    return g_draw_areas;
+}
+#else
+bool renderer_toggle_areas(void) { return false; }
 #endif
 
 #if DEBUG_BUILD
@@ -187,6 +202,53 @@ void draw_debug_collision_overlays(const render_view_t* view)
                 draw_collider_outline(bounds, &view->padded_view, phys_color);
             }
         }
+    }
+#else
+    (void)view;
+#endif
+}
+
+void draw_debug_areas_overlay(const render_view_t* view)
+{
+#if DEBUG_BUILD
+    if (!g_draw_areas) return;
+    const world_areas_t* areas = world_areas_get();
+    if (!areas) return;
+
+    gfx_color room_color = GFX_COLOR(0,   200, 255, 180);
+    gfx_color door_color = GFX_COLOR(255, 200,   0, 180);
+
+    for (int ri = 0; ri < areas->room_count; ++ri) {
+        const area_room_t* room = &areas->rooms[ri];
+        for (int rci = 0; rci < room->rect_count; ++rci) {
+            const area_rect_t* r = &room->rects[rci];
+            gfx_rect rect = { r->x, r->y, r->w, r->h };
+            if (!rects_intersect(rect, view->padded_view)) continue;
+            gfx_draw_rect_lines(rect, room_color);
+
+            gfx_vec2 center_world = { r->x + r->w * 0.5f, r->y + r->h * 0.5f };
+            gfx_vec2 center_screen = gfx_world_to_screen(center_world, &view->cam);
+            char label[16];
+            snprintf(label, sizeof(label), "room %d", room->id);
+            int fs = 12;
+            int tw = gfx_measure_text(label, fs);
+            gfx_draw_text(label, (int)center_screen.x - tw / 2, (int)center_screen.y - fs / 2, fs, room_color);
+        }
+    }
+
+    for (int di = 0; di < areas->door_count; ++di) {
+        const area_door_t* d = &areas->doors[di];
+        gfx_rect rect = { d->rect_x, d->rect_y, d->rect_w, d->rect_h };
+        if (!rects_intersect(rect, view->padded_view)) continue;
+        gfx_draw_rect_lines(rect, door_color);
+
+        gfx_vec2 center_world = { d->rect_x + d->rect_w * 0.5f, d->rect_y + d->rect_h * 0.5f };
+        gfx_vec2 center_screen = gfx_world_to_screen(center_world, &view->cam);
+        char label[24];
+        snprintf(label, sizeof(label), "%d<->%d", d->room_a, d->room_b);
+        int fs = 12;
+        int tw = gfx_measure_text(label, fs);
+        gfx_draw_text(label, (int)center_screen.x - tw / 2, (int)center_screen.y - fs / 2, fs, door_color);
     }
 #else
     (void)view;

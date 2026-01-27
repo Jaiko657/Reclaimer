@@ -2,7 +2,6 @@
 #include "engine/core/logger/logger.h"
 #include "engine/gfx/gfx.h"
 
-#define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
 #include <stdbool.h>

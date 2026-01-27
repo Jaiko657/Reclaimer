@@ -10,6 +10,8 @@
 #include "engine/renderer/renderer.h"
 #include "engine/runtime/camera.h"
 #include "engine/world/world_map.h"
+#include "engine/world/world_areas.h"
+#include "engine/runtime/visibility.h"
 #include "engine/engine/engine_scheduler/engine_scheduler.h"
 #include "engine/engine/engine_scheduler/engine_register_systems.h"
 #include "engine/core/platform/platform.h"
@@ -98,6 +100,7 @@ static bool engine_init_subsystems(const char *title)
     ecs_init();
     ecs_engine_init();
     camera_init();
+    visibility_init();
     pf_register_engine_components(); // adds the handlers for engine components to prefab module
     renderer_ui_registry_init();
     engine_register_systems();
@@ -110,6 +113,7 @@ static bool engine_init_subsystems(const char *title)
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to load world collision");
         return false;
     }
+    world_areas_load(world_get_map());
 
     if (!renderer_init(1280, 720, title, 0)) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "renderer_init failed");
@@ -175,7 +179,9 @@ void engine_shutdown(void)
     asset_shutdown();
     renderer_shutdown();
     camera_shutdown();
+    world_areas_shutdown();
     world_shutdown();
+    visibility_shutdown();
 }
 
 bool engine_reload_world(void)

@@ -1296,7 +1296,7 @@
  </tile>
  <tile id="275">
   <properties>
-   <property name="painteroffset" value="26"/>
+   <property name="painteroffset" value="30"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>

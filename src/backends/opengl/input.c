@@ -37,8 +37,9 @@ void input_backend_bind_defaults(void)
     input_bind(ACT_DEBUG_COLLIDER_ECS,     GLFW_KEY_1);
     input_bind(ACT_DEBUG_COLLIDER_PHYSICS, GLFW_KEY_2);
     input_bind(ACT_DEBUG_COLLIDER_STATIC,  GLFW_KEY_3);
-    input_bind(ACT_DEBUG_TRIGGERS,         GLFW_KEY_4);
-    input_bind(ACT_DEBUG_INSPECT,          GLFW_KEY_5);
+    input_bind(ACT_DEBUG_AREAS,            GLFW_KEY_4);
+    input_bind(ACT_DEBUG_TRIGGERS,         GLFW_KEY_5);
+    input_bind(ACT_DEBUG_INSPECT,          GLFW_KEY_6);
     input_bind(ACT_DEBUG_RELOAD_TMX,       GLFW_KEY_R);
     input_bind(ACT_DEBUG_FPS,              GLFW_KEY_GRAVE_ACCENT);
     input_bind(ACT_DEBUG_TRACE_START,      GLFW_KEY_F9);

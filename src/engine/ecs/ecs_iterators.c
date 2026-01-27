@@ -23,12 +23,13 @@ bool ecs_sprites_next(ecs_sprite_iter_t* it, ecs_sprite_view_t* out)
         it->i = i;
 
         *out = (ecs_sprite_view_t){
-            .tex = cmp_spr[i].tex,
-            .src = cmp_spr[i].src,
-            .x   = cmp_pos[i].x,
-            .y   = cmp_pos[i].y,
-            .ox  = cmp_spr[i].ox,
-            .oy  = cmp_spr[i].oy,
+            .tex   = cmp_spr[i].tex,
+            .src   = cmp_spr[i].src,
+            .x     = cmp_pos[i].x,
+            .y     = cmp_pos[i].y,
+            .ox    = cmp_spr[i].ox,
+            .oy    = cmp_spr[i].oy,
+            .alpha = 1.0f,
             .highlighted = cmp_spr[i].fx.highlighted,
             .highlight_color = cmp_spr[i].fx.highlight_color,
             .front = cmp_spr[i].fx.front,

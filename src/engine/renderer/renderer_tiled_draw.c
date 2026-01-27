@@ -2,12 +2,38 @@
 #include "engine/asset/asset_renderer_internal.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
+#include "engine/world/world_areas.h"
+#include "engine/runtime/visibility.h"
 
 #include <limits.h>
 #include <math.h>
 #include <string.h>
 
 static const char* ENTITY_LAYER_NAME = "entities"; // TMX object layer used to spawn ECS entities (not rendered directly)
+
+static float tile_room_alpha(int x, int y)
+{
+    int rid = world_areas_room_at_tile(x, y);
+    if (rid >= 0) return visibility_get_room_alpha(rid);
+
+    // Shared wall tile (no direct room). Pin at 1.0 only if it sits between
+    // the two rooms that are currently transitioning — all other shared walls
+    // fade normally with their neighbours.
+    for (int d = 1; d <= 2; ++d) {
+        int above = world_areas_room_at_tile(x, y - d);
+        int below = world_areas_room_at_tile(x, y + d);
+        if (above >= 0 && below >= 0 && visibility_is_transition_pair(above, below))
+            return 1.0f;
+    }
+
+    float best = 0.0f;
+    for (int d = 1; d <= 2; ++d) {
+        float a;
+        a = visibility_get_room_alpha(world_areas_room_at_tile(x, y - d)); if (a > best) best = a;
+        a = visibility_get_room_alpha(world_areas_room_at_tile(x, y + d)); if (a > best) best = a;
+    }
+    return best;
+}
 
 bool visible_tile_range(const world_map_t* map,
                         gfx_rect padded_view,
@@ -163,23 +189,26 @@ static void draw_or_enqueue_resolved(const resolved_gid_t* r,
                                      gfx_rect dst,
                                      float painter_key,
                                      bool painter_tile,
+                                     float alpha,
                                      painter_queue_ctx_t* painter_ctx)
 {
     if (!r) return;
     if (painter_tile && painter_ctx && painter_ctx->queue) {
         int seq = (int)painter_ctx->queue->size;
         ecs_sprite_view_t v = {
-            .tex = r->tex_handle,
-            .src = r->src,
-            .x   = dst.x,
-            .y   = dst.y,
-            .ox  = 0.0f,
-            .oy  = 0.0f
+            .tex   = r->tex_handle,
+            .src   = r->src,
+            .x     = dst.x,
+            .y     = dst.y,
+            .ox    = 0.0f,
+            .oy    = 0.0f,
+            .alpha = alpha,
         };
         Item item = { .v = v, .key = painter_key, .seq = seq };
         painter_queue_push(painter_ctx, item);
     } else {
-        gfx_draw_texture_pro(r->tex_value, r->src, dst, (gfx_vec2){ .x = 0.0f, .y = 0.0f }, 0.0f, GFX_WHITE);
+        gfx_color tint = { 1.0f, 1.0f, 1.0f, alpha };
+        gfx_draw_texture_pro(r->tex_value, r->src, dst, (gfx_vec2){ .x = 0.0f, .y = 0.0f }, 0.0f, tint);
     }
 }
 
@@ -205,6 +234,8 @@ static void draw_tile_layer(const world_map_t* map,
         size_t row_start = (size_t)y * (size_t)layer->width;
         for (int x = startX; x < endX; ++x) {
             size_t idx = row_start + (size_t)x;
+            float alpha = tile_room_alpha(x, y);
+            if (alpha <= 0.0f) continue;
             uint32_t raw_gid = layer->gids[idx];
             resolved_gid_t r;
             bool allow_anim = !world_tile_anim_is_disabled(layer_idx, x, y);
@@ -219,7 +250,7 @@ static void draw_tile_layer(const world_map_t* map,
                 ? (float)r.ts->painter_offset[r.draw_index]
                 : 0.0f;
             float key = dst.y + painter_off;
-            draw_or_enqueue_resolved(&r, dst, key, painter_tile, painter_ctx);
+            draw_or_enqueue_resolved(&r, dst, key, painter_tile, alpha, painter_ctx);
         }
     }
 }
@@ -249,6 +280,10 @@ static size_t draw_object_layer_at_z(const world_map_t* map,
         gfx_rect dst = { obj->x, obj->y - dst_h, dst_w, dst_h }; // Tiled object y is bottom
 
         if (!rects_intersect(dst, view->padded_view)) continue;
+        int otx = (int)floorf((obj->x + obj->w * 0.5f) / (float)map->tilewidth);
+        int oty = (int)floorf((obj->y - dst_h * 0.5f)  / (float)map->tileheight);
+        float alpha = tile_room_alpha(otx, oty);
+        if (alpha <= 0.0f) continue;
 
         bool painter_tile = (r.ts->render_painters && r.local_index >= 0 && r.local_index < r.ts->tilecount)
             ? r.ts->render_painters[r.local_index]
@@ -257,7 +292,7 @@ static size_t draw_object_layer_at_z(const world_map_t* map,
             ? (float)r.ts->painter_offset[r.local_index]
             : 0.0f;
         float key = dst.y + painter_off;
-        draw_or_enqueue_resolved(&r, dst, key, painter_tile, painter_ctx);
+        draw_or_enqueue_resolved(&r, dst, key, painter_tile, alpha, painter_ctx);
     }
     return i;
 }

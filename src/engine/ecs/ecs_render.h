@@ -9,6 +9,7 @@ typedef struct {
     gfx_rect src;
     float x, y;   // world position
     float ox, oy; // origin
+    float alpha;  // 0.0 = invisible, 1.0 = fully opaque
     bool highlighted;
     gfx_color highlight_color;
     bool front;

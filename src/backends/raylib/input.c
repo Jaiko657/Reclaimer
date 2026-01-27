@@ -34,8 +34,9 @@ void input_backend_bind_defaults(void)
     input_bind(ACT_DEBUG_COLLIDER_ECS,     KEY_ONE);
     input_bind(ACT_DEBUG_COLLIDER_PHYSICS, KEY_TWO);
     input_bind(ACT_DEBUG_COLLIDER_STATIC,  KEY_THREE);
-    input_bind(ACT_DEBUG_TRIGGERS,         KEY_FOUR);
-    input_bind(ACT_DEBUG_INSPECT,          KEY_FIVE);
+    input_bind(ACT_DEBUG_AREAS,            KEY_FOUR);
+    input_bind(ACT_DEBUG_TRIGGERS,         KEY_FIVE);
+    input_bind(ACT_DEBUG_INSPECT,          KEY_SIX);
     input_bind(ACT_DEBUG_RELOAD_TMX,       KEY_R);
     input_bind(ACT_DEBUG_FPS,              KEY_GRAVE);
     input_bind(ACT_DEBUG_TRACE_START,      KEY_F9);

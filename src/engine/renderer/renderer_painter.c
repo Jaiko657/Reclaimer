@@ -87,9 +87,12 @@ void flush_painter_queue(painter_queue_ctx_t* painter_ctx)
         gfx_rect dst = (gfx_rect){ .x = v.x, .y = v.y, .w = fabsf(v.src.w), .h = fabsf(v.src.h)  };
         gfx_vec2 origin = (gfx_vec2){ .x = v.ox, .y = v.oy  };
 
-        gfx_draw_texture_pro(t, src, dst, origin, 0.0f, GFX_WHITE);
+        gfx_color tint = { 1.0f, 1.0f, 1.0f, v.alpha };
+        gfx_draw_texture_pro(t, src, dst, origin, 0.0f, tint);
         if (v.highlighted && v.highlight_color.a > 0.0f) {
-            draw_sprite_highlight(t, src, dst, origin, v.highlight_color);
+            gfx_color highlight_tint = v.highlight_color;
+            highlight_tint.a *= v.alpha;
+            draw_sprite_highlight(t, src, dst, origin, highlight_tint);
         }
     }
 }
