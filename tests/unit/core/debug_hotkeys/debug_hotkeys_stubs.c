@@ -82,36 +82,6 @@ void asset_log_debug(void)
     g_asset_log_calls++;
 }
 
-bool renderer_toggle_ecs_colliders(void)
-{
-    g_renderer_ecs_calls++;
-    return (g_renderer_ecs_calls % 2) == 1;
-}
-
-bool renderer_toggle_phys_colliders(void)
-{
-    g_renderer_phys_calls++;
-    return (g_renderer_phys_calls % 2) == 1;
-}
-
-bool renderer_toggle_static_colliders(void)
-{
-    g_renderer_static_calls++;
-    return (g_renderer_static_calls % 2) == 1;
-}
-
-bool renderer_toggle_triggers(void)
-{
-    g_renderer_triggers_calls++;
-    return (g_renderer_triggers_calls % 2) == 1;
-}
-
-bool renderer_toggle_fps_overlay(void)
-{
-    g_renderer_fps_calls++;
-    return (g_renderer_fps_calls % 2) == 1;
-}
-
 void ui_toast(float secs, const char* fmt, ...)
 {
     (void)secs;

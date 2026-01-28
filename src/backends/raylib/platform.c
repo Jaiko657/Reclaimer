@@ -22,6 +22,7 @@ platform_window* platform_window_create(int width, int height, const char* title
         CloseWindow();
         return NULL;
     }
+    SetExitKey(KEY_NULL); // I dont like escape closing window
 
     g_window.width = width;
     g_window.height = height;

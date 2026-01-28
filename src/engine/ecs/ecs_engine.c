@@ -1,7 +1,7 @@
-//==== FROM ecs_core.c ====
 #include "engine/ecs/ecs_engine.h"
 #include "engine/core/logger/logger.h"
-#include "engine/debug/debug_str/debug_str_engine.h"
+#include "engine/debug/debug_str/debug_str_engine_register_all.h"
+#include "engine/debug/debug_commands/debug_command_engine_register_all.h"
 #include <math.h>
 #include <string.h>
 
@@ -123,6 +123,7 @@ void ecs_engine_init(void)
     ecs_register_physics_component_hooks();
     ecs_anim_reset_allocator();
     debug_str_engine_register_all();
+    debug_command_engine_register_all();
 }
 
 void ecs_engine_shutdown(void)

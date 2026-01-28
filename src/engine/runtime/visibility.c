@@ -7,6 +7,8 @@ static int   g_current_room   = -1;  // room player is fully in — always alpha
 static int   g_previous_room  = -1;  // room fading out after leaving doorway
 static float g_transition_t   = 1.0f;
 
+static bool  g_culling_disabled = false;
+
 static bool  g_in_doorway     = false;
 static int   g_doorway_old    = -1;  // room player came from — stays at 1.0
 static int   g_doorway_new    = -1;  // room being entered    — fades in
@@ -88,6 +90,7 @@ bool visibility_is_room_visible(int room_id)
 float visibility_get_room_alpha(int room_id)
 {
     if (room_id < 0) return 0.0f;
+    if (g_culling_disabled) return 1.0f;
     if (g_in_doorway) {
         if (room_id == g_doorway_old) return 1.0f;
         if (room_id == g_doorway_new) return g_doorway_t;
@@ -114,5 +117,18 @@ int visibility_current_room(void)
 {
     return g_current_room;
 }
+
+#if DEBUG_BUILD
+void visibility_set_culling_disabled(bool disabled)
+{
+    g_culling_disabled = disabled;
+}
+
+bool visibility_is_culling_disabled(void)
+{
+    return g_culling_disabled;
+}
+
+#endif
 
 SYSTEMS_ADAPT_DT(sys_visibility_tick_adapt, visibility_tick)

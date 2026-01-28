@@ -1,0 +1,30 @@
+#if DEBUG_BUILD
+
+#include "engine/debug/debug_commands/debug_command_engine_register_all.h"
+
+void debug_command_register_renderer(void); // in renderer_debug.c
+void debug_command_register_camera(void); // in camera_debug.c
+void debug_command_register_inspect_tool(void); // in inspect_tool.c
+void debug_command_register_asset(void); // in asset_debug.c
+void debug_command_register_engine_manager(void); // in engine_manager_debug.c
+void debug_command_register_profiler(void); // in profiler_trace.c
+void debug_command_register_screenshot(void); // in screenshot.c
+void debug_command_register_visibility(void); // in visibility_debug.c
+void debug_command_register_ecs(void); // in ecs_engine_debug.c
+void debug_command_register_logger(void); // in logger_debug.c
+
+void debug_command_engine_register_all(void)
+{
+    debug_command_register_renderer();
+    debug_command_register_camera();
+    debug_command_register_inspect_tool();
+    debug_command_register_asset();
+    debug_command_register_engine_manager();
+    debug_command_register_profiler();
+    debug_command_register_screenshot();
+    debug_command_register_visibility();
+    debug_command_register_ecs();
+    debug_command_register_logger();
+}
+
+#endif

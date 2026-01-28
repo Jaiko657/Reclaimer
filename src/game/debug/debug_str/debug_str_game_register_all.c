@@ -1,4 +1,4 @@
-#include "game/debug_str/debug_str_game.h"
+#include "game/debug/debug_str/debug_str_game_register_all.h"
 
 #if DEBUG_BUILD
 
@@ -32,3 +32,4 @@ void debug_str_game_register_all(void)
 }
 
 #endif
+

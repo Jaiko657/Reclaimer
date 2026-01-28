@@ -37,3 +37,10 @@ void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...);
 #define LOGCAT_TILE  ((log_cat_t){ "TILE" })
 #define LOGCAT_PREFAB ((log_cat_t){ "PREFAB" })
 #define LOGCAT_WORLD ((log_cat_t){ "WORLD" })
+
+
+#if DEBUG_BUILD
+void debug_command_register_logger(void);
+#else
+static inline void debug_command_register_logger(void) {}
+#endif

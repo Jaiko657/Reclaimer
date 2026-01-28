@@ -9,81 +9,13 @@
 
 #if DEBUG_BUILD
 
-#if DEBUG_BUILD
-static bool g_draw_ecs_colliders = false;
-static bool g_draw_phys_colliders = false;
+static bool g_draw_ecs_colliders    = false;
+static bool g_draw_phys_colliders   = false;
 static bool g_draw_static_colliders = false;
-#endif
+static bool g_draw_areas            = false;
+static bool g_draw_triggers         = false;
+static bool g_show_fps              = false;
 
-#if DEBUG_BUILD
-static bool g_draw_areas = false;
-#endif
-
-#if DEBUG_BUILD
-static bool g_draw_triggers = false;
-#endif
-
-#if DEBUG_BUILD
-static bool g_show_fps = false;
-#endif
-
-#if DEBUG_BUILD
-bool renderer_toggle_ecs_colliders(void)
-{
-    g_draw_ecs_colliders = !g_draw_ecs_colliders;
-    return g_draw_ecs_colliders;
-}
-
-bool renderer_toggle_phys_colliders(void)
-{
-    g_draw_phys_colliders = !g_draw_phys_colliders;
-    return g_draw_phys_colliders;
-}
-
-bool renderer_toggle_static_colliders(void)
-{
-    g_draw_static_colliders = !g_draw_static_colliders;
-    return g_draw_static_colliders;
-}
-#else
-bool renderer_toggle_ecs_colliders(void) { return false; }
-bool renderer_toggle_phys_colliders(void) { return false; }
-bool renderer_toggle_static_colliders(void) { return false; }
-#endif
-
-#if DEBUG_BUILD
-bool renderer_toggle_areas(void)
-{
-    g_draw_areas = !g_draw_areas;
-    return g_draw_areas;
-}
-#else
-bool renderer_toggle_areas(void) { return false; }
-#endif
-
-#if DEBUG_BUILD
-bool renderer_toggle_triggers(void)
-{
-    g_draw_triggers = !g_draw_triggers;
-    return g_draw_triggers;
-}
-#else
-bool renderer_toggle_triggers(void) { return false; }
-#endif
-
-#if DEBUG_BUILD
-bool renderer_toggle_fps_overlay(void)
-{
-    g_show_fps = !g_show_fps;
-    return g_show_fps;
-}
-#else
-bool renderer_toggle_fps_overlay(void) { return false; }
-#endif
-
-#endif
-
-#if DEBUG_BUILD
 static gfx_rect collider_bounds_at(float x, float y, float hx, float hy)
 {
     return (gfx_rect){ .x = x - hx, .y = y - hy, .w = 2.f * hx, .h = 2.f * hy  };
@@ -172,14 +104,12 @@ static void draw_dynamic_colliders(const render_view_t* view, gfx_color color)
         }
     }
 }
-#endif
 
 void draw_debug_collision_overlays(const render_view_t* view)
 {
-#if DEBUG_BUILD
     if (!g_draw_ecs_colliders && !g_draw_phys_colliders && !g_draw_static_colliders) return;
-    gfx_color ecs_color = GFX_RED;
-    gfx_color phys_color = GFX_BLUE;
+    gfx_color ecs_color    = GFX_RED;
+    gfx_color phys_color   = GFX_BLUE;
     gfx_color static_color = GFX_WHITE;
 
     if (g_draw_static_colliders) {
@@ -203,14 +133,10 @@ void draw_debug_collision_overlays(const render_view_t* view)
             }
         }
     }
-#else
-    (void)view;
-#endif
 }
 
 void draw_debug_areas_overlay(const render_view_t* view)
 {
-#if DEBUG_BUILD
     if (!g_draw_areas) return;
     const world_areas_t* areas = world_areas_get();
     if (!areas) return;
@@ -226,7 +152,7 @@ void draw_debug_areas_overlay(const render_view_t* view)
             if (!rects_intersect(rect, view->padded_view)) continue;
             gfx_draw_rect_lines(rect, room_color);
 
-            gfx_vec2 center_world = { r->x + r->w * 0.5f, r->y + r->h * 0.5f };
+            gfx_vec2 center_world  = (gfx_vec2){ r->x + r->w * 0.5f, r->y + r->h * 0.5f };
             gfx_vec2 center_screen = gfx_world_to_screen(center_world, &view->cam);
             char label[16];
             snprintf(label, sizeof(label), "room %d", room->id);
@@ -242,7 +168,7 @@ void draw_debug_areas_overlay(const render_view_t* view)
         if (!rects_intersect(rect, view->padded_view)) continue;
         gfx_draw_rect_lines(rect, door_color);
 
-        gfx_vec2 center_world = { d->rect_x + d->rect_w * 0.5f, d->rect_y + d->rect_h * 0.5f };
+        gfx_vec2 center_world  = (gfx_vec2){ d->rect_x + d->rect_w * 0.5f, d->rect_y + d->rect_h * 0.5f };
         gfx_vec2 center_screen = gfx_world_to_screen(center_world, &view->cam);
         char label[24];
         snprintf(label, sizeof(label), "%d<->%d", d->room_a, d->room_b);
@@ -250,47 +176,150 @@ void draw_debug_areas_overlay(const render_view_t* view)
         int tw = gfx_measure_text(label, fs);
         gfx_draw_text(label, (int)center_screen.x - tw / 2, (int)center_screen.y - fs / 2, fs, door_color);
     }
-#else
-    (void)view;
-#endif
 }
 
 void draw_debug_trigger_overlays(const render_view_t* view)
 {
-#if DEBUG_BUILD
     if (!g_draw_triggers) return;
     for (ecs_trigger_iter_t it = ecs_triggers_begin(); ; ) {
         ecs_trigger_view_t c;
         if (!ecs_triggers_next(&it, &c)) break;
 
-        gfx_rect bounds = (gfx_rect){ .x = c.x - c.hx - c.pad, .y = c.y - c.hy - c.pad, .w = 2.f * c.hx + 2.f * c.pad, .h = 2.f * c.hy + 2.f * c.pad  };
+        gfx_rect bounds = (gfx_rect){
+            .x = c.x - c.hx - c.pad,
+            .y = c.y - c.hy - c.pad,
+            .w = 2.f * c.hx + 2.f * c.pad,
+            .h = 2.f * c.hy + 2.f * c.pad
+        };
         if (!rects_intersect(bounds, view->padded_view)) continue;
         gfx_draw_rect_lines(bounds, GFX_GREEN);
     }
-#else
-    (void)view;
-#endif
 }
 
 void renderer_debug_draw_ui(const render_view_t* view)
 {
-#if DEBUG_BUILD
     (void)view;
     if (!g_show_fps) return;
 
-    int fps = time_fps();
-    float ms = time_frame_dt() * 1000.0f;
+    int fps   = time_fps();
+    float ms  = time_frame_dt() * 1000.0f;
     char buf[64];
     snprintf(buf, sizeof(buf), "FPS: %d | %.2f ms", fps, ms);
 
     int fs = 18;
     int tw = gfx_measure_text(buf, fs);
-    int x = (gfx_screen_width() - tw)/2;
-    int y = gfx_screen_height() - fs - 6;
+    int x  = (gfx_screen_width() - tw)/2;
+    int y  = gfx_screen_height() - fs - 6;
 
-    gfx_draw_rect((gfx_rect){ .x = (float)(x - 8), .y = (float)(y - 4), .w = (float)(tw + 16), .h = (float)(fs + 8)  }, GFX_COLOR(0, 0, 0, 160));
+    gfx_draw_rect((gfx_rect){
+        .x = (float)(x - 8),
+        .y = (float)(y - 4),
+        .w = (float)(tw + 16),
+        .h = (float)(fs + 8)
+    }, GFX_COLOR(0, 0, 0, 160));
     gfx_draw_text(buf, x, y, fs, GFX_RAYWHITE);
-#else
-    (void)view;
-#endif
 }
+
+#include "engine/debug/debug_commands/debug_command_registry.h"
+#include "engine/runtime/toast.h"
+
+void renderer_set_ecs_colliders(bool v)    { g_draw_ecs_colliders = v; }
+bool renderer_get_ecs_colliders(void)      { return g_draw_ecs_colliders; }
+void renderer_set_phys_colliders(bool v)   { g_draw_phys_colliders = v; }
+bool renderer_get_phys_colliders(void)     { return g_draw_phys_colliders; }
+void renderer_set_static_colliders(bool v) { g_draw_static_colliders = v; }
+bool renderer_get_static_colliders(void)   { return g_draw_static_colliders; }
+void renderer_set_areas(bool v)            { g_draw_areas = v; }
+bool renderer_get_areas(void)              { return g_draw_areas; }
+void renderer_set_triggers(bool v)         { g_draw_triggers = v; }
+bool renderer_get_triggers(void)           { return g_draw_triggers; }
+void renderer_set_fps_overlay(bool v)      { g_show_fps = v; }
+bool renderer_get_fps_overlay(void)        { return g_show_fps; }
+
+static void handle_set_show_fps(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_show_fps = v != 0;
+}
+static void handle_get_show_fps(void)
+{
+    printf("show_fps: %s\n", g_show_fps ? "true" : "false");
+}
+
+static void handle_set_show_ecs_colliders(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_ecs_colliders = v != 0;
+}
+static void handle_get_show_ecs_colliders(void)
+{
+    printf("show_ecs_colliders: %s\n", g_draw_ecs_colliders ? "true" : "false");
+}
+
+static void handle_set_show_physics_colliders(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_phys_colliders = v != 0;
+}
+static void handle_get_show_physics_colliders(void)
+{
+    printf("show_physics_colliders: %s\n", g_draw_phys_colliders ? "true" : "false");
+}
+
+static void handle_set_show_static_colliders(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_static_colliders = v != 0;
+}
+static void handle_get_show_static_colliders(void)
+{
+    printf("show_static_colliders: %s\n", g_draw_static_colliders ? "true" : "false");
+}
+
+static void handle_set_show_areas(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_areas = v != 0;
+}
+static void handle_get_show_areas(void)
+{
+    printf("show_areas: %s\n", g_draw_areas ? "true" : "false");
+}
+
+static void handle_set_show_triggers(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_triggers = v != 0;
+}
+static void handle_get_show_triggers(void)
+{
+    printf("show_triggers: %s\n", g_draw_triggers ? "true" : "false");
+}
+
+void debug_command_register_renderer(void)
+{
+    dbgcmd_register_set("show_fps",               handle_set_show_fps);
+    dbgcmd_register_get("show_fps",               handle_get_show_fps);
+    dbgcmd_register_set("show_ecs_colliders",     handle_set_show_ecs_colliders);
+    dbgcmd_register_get("show_ecs_colliders",     handle_get_show_ecs_colliders);
+    dbgcmd_register_set("show_physics_colliders", handle_set_show_physics_colliders);
+    dbgcmd_register_get("show_physics_colliders", handle_get_show_physics_colliders);
+    dbgcmd_register_set("show_static_colliders",  handle_set_show_static_colliders);
+    dbgcmd_register_get("show_static_colliders",  handle_get_show_static_colliders);
+    dbgcmd_register_set("show_areas",             handle_set_show_areas);
+    dbgcmd_register_get("show_areas",             handle_get_show_areas);
+    dbgcmd_register_set("show_triggers",          handle_set_show_triggers);
+    dbgcmd_register_get("show_triggers",          handle_get_show_triggers);
+}
+
+#else  // !DEBUG_BUILD
+
+// In non-debug builds, these are all no-ops; the public
+// toggle/get/set APIs are already inlined as stubs in renderer.h.
+
+void draw_debug_collision_overlays(const render_view_t* view) { (void)view; }
+void draw_debug_areas_overlay(const render_view_t* view)      { (void)view; }
+void draw_debug_trigger_overlays(const render_view_t* view)   { (void)view; }
+void renderer_debug_draw_ui(const render_view_t* view)        { (void)view; }
+
+#endif // DEBUG_BUILD

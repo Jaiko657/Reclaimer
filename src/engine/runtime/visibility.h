@@ -25,3 +25,11 @@ bool  visibility_is_transition_pair(int room_a, int room_b);
 
 // Utility for other systems (tick suppression, noise propagation).
 int   visibility_current_room(void);
+
+#if DEBUG_BUILD
+void  visibility_set_culling_disabled(bool disabled);
+bool  visibility_is_culling_disabled(void);
+#else
+static inline void visibility_set_culling_disabled(bool disabled) { (void)disabled; }
+static inline bool visibility_is_culling_disabled(void) { return false; }
+#endif

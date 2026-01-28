@@ -4,6 +4,7 @@
 #include "engine/debug/profile_trace/profiler_trace.h"
 #include "engine/core/time/time.h"
 #include "engine/core/logger/logger.h"
+#include "engine/core/platform/platform.h"
 
 #include <inttypes.h>
 #include <stdbool.h>
@@ -327,6 +328,82 @@ void prof_trace_system_end(int tid, uint32_t frame_id)
 {
     (void)frame_id;
     prof_trace_pop(tid);
+}
+
+#include "engine/debug/debug_commands/debug_command_registry.h"
+#include "engine/runtime/toast.h"
+
+static bool trace_next_prefix(char* out_prefix, size_t cap)
+{
+    const char* dir = "captures";
+    if (!platform_dir_exists(dir)) {
+        if (!platform_make_dir(dir)) return false;
+    }
+
+    static int s_next = 0;
+    for (int attempt = 0; attempt < 10000; ++attempt) {
+        int idx = s_next + attempt;
+        snprintf(out_prefix, cap, "%s/trace_%05d", dir, idx);
+        char path[512];
+        snprintf(path, sizeof(path), "%s_trace.json", out_prefix);
+        if (platform_file_exists(path)) continue;
+        s_next = idx + 1;
+        return true;
+    }
+    return false;
+}
+
+static void handle_run_trace_start(void)
+{
+    if (prof_trace_is_active()) {
+        ui_toast(1.0f, "Trace already active");
+        return;
+    }
+    prof_trace_start(0.0, PROF_TRACE_ENABLE_JSON);
+    ui_toast(1.0f, "Trace started");
+}
+
+static void handle_run_trace_end(void)
+{
+    if (!prof_trace_is_active()) {
+        ui_toast(1.0f, "Trace not active");
+        return;
+    }
+    char prefix[256];
+    if (!trace_next_prefix(prefix, sizeof(prefix))) {
+        ui_toast(1.0f, "Trace failed: no free filename");
+        return;
+    }
+    if (!prof_trace_stop(prefix)) {
+        ui_toast(1.0f, "Trace failed: write error");
+        return;
+    }
+    ui_toast(1.0f, "Saved trace: %s_trace.json", prefix);
+}
+
+static void handle_run_trace_for_ticks(void)
+{
+    int ticks = 0;
+    if (scanf("%d", &ticks) != 1 || ticks <= 0) {
+        ui_toast(1.0f, "trace_for_ticks: expected positive tick count");
+        return;
+    }
+    if (prof_trace_is_active()) {
+        ui_toast(1.0f, "Trace already active");
+        return;
+    }
+    double dt = (double)time_frame_dt();
+    if (dt <= 0.0) dt = 1.0 / 60.0;
+    double duration = ticks * dt;
+    prof_trace_start(duration, PROF_TRACE_ENABLE_JSON);
+    ui_toast(1.0f, "Trace for %d ticks started", ticks);
+}
+
+void debug_command_register_profiler(void)
+{
+    dbgcmd_register_run("trace_start", handle_run_trace_start);
+    dbgcmd_register_run("trace_end",   handle_run_trace_end);
+    dbgcmd_register_run("trace_for_ticks", handle_run_trace_for_ticks);
 }
 
 #endif

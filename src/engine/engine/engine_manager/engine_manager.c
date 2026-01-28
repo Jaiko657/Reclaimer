@@ -19,6 +19,8 @@
 #include "engine/engine/engine_phases/engine_phase.h"
 #include "engine/prefab/registry/pf_registry.h"
 #include "engine/prefab/loading/pf_loading.h"
+#include "engine/debug/debug_hotkeys/debug_hotkeys.h"
+#include "engine/debug/stdin_commands/stdin_commands.h"
 
 #include <string.h>
 
@@ -103,6 +105,8 @@ static bool engine_init_subsystems(const char *title)
     visibility_init();
     pf_register_engine_components(); // adds the handlers for engine components to prefab module
     renderer_ui_registry_init();
+    debug_hotkeys_init();
+    debug_stdin_init();
     engine_register_systems();
     engine_phase_run(ENGINE_PHASE_GAME_INIT);
     if (!g_current_tmx_path[0]) {
@@ -171,6 +175,7 @@ int engine_run(void)
 
 void engine_shutdown(void)
 {
+    debug_stdin_shutdown();
     ecs_phys_destroy_all();
     engine_phase_run(ENGINE_PHASE_PRE_SHUTDOWN);
     engine_phase_shutdown();

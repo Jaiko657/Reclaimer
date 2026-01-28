@@ -19,6 +19,9 @@ void sys_storage_deposit_adapt(float dt, const input_t* in);
 void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
+#if DEBUG_BUILD
+    void sys_freecam_integrate_adapt(float dt, const input_t* in);
+#endif
 
 void game_register_systems(void)
 {
@@ -29,6 +32,10 @@ void game_register_systems(void)
 
     engine_scheduler_register(PHASE_PHYSICS, 90, sys_grav_gun_motion_adapt, "grav_gun_motion");
     engine_scheduler_register(PHASE_PHYSICS, 95, sys_conveyor_apply_adapt, "conveyor_apply");
+
+#if DEBUG_BUILD
+    engine_scheduler_register(PHASE_PHYSICS, 100, sys_freecam_integrate_adapt, "freecam_integrate");
+#endif
 
     engine_scheduler_register(PHASE_SIM_POST, 50,  sys_room_tracker_adapt,   "room_tracker");
     engine_scheduler_register(PHASE_SIM_POST, 105, sys_conveyor_update_adapt, "conveyor_update");

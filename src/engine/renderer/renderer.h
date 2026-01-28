@@ -15,17 +15,33 @@ void renderer_shutdown(void);
 bool renderer_screen_to_world(float screen_x, float screen_y, float* out_x, float* out_y);
 
 #if DEBUG_BUILD
-bool renderer_toggle_ecs_colliders(void);
-bool renderer_toggle_phys_colliders(void);
-bool renderer_toggle_static_colliders(void);
-bool renderer_toggle_areas(void);
-bool renderer_toggle_triggers(void);
-bool renderer_toggle_fps_overlay(void);
+void renderer_set_ecs_colliders(bool v);
+bool renderer_get_ecs_colliders(void);
+void renderer_set_phys_colliders(bool v);
+bool renderer_get_phys_colliders(void);
+void renderer_set_static_colliders(bool v);
+bool renderer_get_static_colliders(void);
+void renderer_set_areas(bool v);
+bool renderer_get_areas(void);
+void renderer_set_triggers(bool v);
+bool renderer_get_triggers(void);
+void renderer_set_fps_overlay(bool v);
+bool renderer_get_fps_overlay(void);
+
+void debug_command_register_renderer(void);
 #else
-static inline bool renderer_toggle_ecs_colliders(void){ return false; }
-static inline bool renderer_toggle_phys_colliders(void){ return false; }
-static inline bool renderer_toggle_static_colliders(void){ return false; }
-static inline bool renderer_toggle_areas(void){ return false; }
-static inline bool renderer_toggle_triggers(void){ return false; }
-static inline bool renderer_toggle_fps_overlay(void){ return false; }
+static inline void renderer_set_ecs_colliders(bool v)    { (void)v; }
+static inline bool renderer_get_ecs_colliders(void)      { return false; }
+static inline void renderer_set_phys_colliders(bool v)   { (void)v; }
+static inline bool renderer_get_phys_colliders(void)     { return false; }
+static inline void renderer_set_static_colliders(bool v) { (void)v; }
+static inline bool renderer_get_static_colliders(void)   { return false; }
+static inline void renderer_set_areas(bool v)            { (void)v; }
+static inline bool renderer_get_areas(void)              { return false; }
+static inline void renderer_set_triggers(bool v)         { (void)v; }
+static inline bool renderer_get_triggers(void)           { return false; }
+static inline void renderer_set_fps_overlay(bool v)      { (void)v; }
+static inline bool renderer_get_fps_overlay(void)        { return false; }
+
+static inline void debug_command_register_renderer(void) {}
 #endif
