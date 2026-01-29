@@ -12,8 +12,9 @@ static void handle_set_visibility_culling(const char* args)
     visibility_set_culling_disabled(v == 0);
 }
 
-static void handle_get_visibility_culling(void)
+static void handle_get_visibility_culling(const char* args)
 {
+    (void)args;
     printf("visibility_culling: %d\n", visibility_is_culling_disabled() ? 0 : 1);
 }
 

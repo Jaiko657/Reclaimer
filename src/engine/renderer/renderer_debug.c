@@ -241,8 +241,9 @@ static void handle_set_show_fps(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_show_fps = v != 0;
 }
-static void handle_get_show_fps(void)
+static void handle_get_show_fps(const char* args)
 {
+    (void)args;
     printf("show_fps: %s\n", g_show_fps ? "true" : "false");
 }
 
@@ -251,8 +252,9 @@ static void handle_set_show_ecs_colliders(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_draw_ecs_colliders = v != 0;
 }
-static void handle_get_show_ecs_colliders(void)
+static void handle_get_show_ecs_colliders(const char* args)
 {
+    (void)args;
     printf("show_ecs_colliders: %s\n", g_draw_ecs_colliders ? "true" : "false");
 }
 
@@ -261,8 +263,9 @@ static void handle_set_show_physics_colliders(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_draw_phys_colliders = v != 0;
 }
-static void handle_get_show_physics_colliders(void)
+static void handle_get_show_physics_colliders(const char* args)
 {
+    (void)args;
     printf("show_physics_colliders: %s\n", g_draw_phys_colliders ? "true" : "false");
 }
 
@@ -271,8 +274,9 @@ static void handle_set_show_static_colliders(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_draw_static_colliders = v != 0;
 }
-static void handle_get_show_static_colliders(void)
+static void handle_get_show_static_colliders(const char* args)
 {
+    (void)args;
     printf("show_static_colliders: %s\n", g_draw_static_colliders ? "true" : "false");
 }
 
@@ -281,8 +285,9 @@ static void handle_set_show_areas(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_draw_areas = v != 0;
 }
-static void handle_get_show_areas(void)
+static void handle_get_show_areas(const char* args)
 {
+    (void)args;
     printf("show_areas: %s\n", g_draw_areas ? "true" : "false");
 }
 
@@ -291,8 +296,9 @@ static void handle_set_show_triggers(const char* args)
     int v = 0; sscanf(args, "%d", &v);
     g_draw_triggers = v != 0;
 }
-static void handle_get_show_triggers(void)
+static void handle_get_show_triggers(const char* args)
 {
+    (void)args;
     printf("show_triggers: %s\n", g_draw_triggers ? "true" : "false");
 }
 

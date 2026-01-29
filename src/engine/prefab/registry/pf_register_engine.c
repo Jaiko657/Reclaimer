@@ -11,4 +11,5 @@ void pf_register_engine_components(void)
     pf_register_set(pf_component_col_ops());
     pf_register_set(pf_component_trigger_ops());
     pf_register_set(pf_component_billboard_ops());
+    pf_register_set(pf_component_name_ops());
 }

@@ -9,6 +9,7 @@ typedef enum {
     ACT_LIFT,
     ACT_MOUSE_L,
     ACT_MOUSE_R,
+#if DEBUG_BUILD
     ACT_DEBUG_ASSET_PRINT,
     ACT_DEBUG_COLLIDER_ECS,
     ACT_DEBUG_COLLIDER_PHYSICS,
@@ -21,5 +22,6 @@ typedef enum {
     ACT_DEBUG_TRACE_START,
     ACT_DEBUG_TRACE_STOP,
     ACT_DEBUG_SCREENSHOT,
+#endif
     ACT_COUNT
 } action_t;

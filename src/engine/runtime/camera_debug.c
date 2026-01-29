@@ -14,8 +14,9 @@ static void handle_set_camera_zoom(const char* args)
     camera_set_config(&cfg);
 }
 
-static void handle_get_camera_zoom(void)
+static void handle_get_camera_zoom(const char* args)
 {
+    (void)args;
     printf("camera_zoom: %.2f\n", camera_get_config().zoom);
 }
 
@@ -27,8 +28,9 @@ static void handle_set_camera_target(const char* args)
     camera_set_target(e);
 }
 
-static void handle_get_camera_target(void)
+static void handle_get_camera_target(const char* args)
 {
+    (void)args;
     camera_config_t cfg = camera_get_config();
     printf("camera_target: idx=%u gen=%u\n", cfg.target.idx, cfg.target.gen);
 }

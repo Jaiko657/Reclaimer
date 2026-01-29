@@ -50,7 +50,7 @@ bool pf_component_door_build(const prefab_component_t* comp, const pf_override_c
 void pf_component_door_free(pf_component_door_t* door);
 
 typedef struct {
-    int unused;
+    const char* unpacker_name;
 } pf_component_unloader_t;
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader);
 

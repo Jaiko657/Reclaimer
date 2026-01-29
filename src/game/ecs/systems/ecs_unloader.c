@@ -5,32 +5,6 @@
 #include "game/ecs/helpers/ecs_storage_helpers.h"
 #include "engine/engine/engine_scheduler/engine_scheduler.h"
 
-#include <float.h>
-
-static ecs_entity_t find_nearest_unpacker(int unloader_idx)
-{
-    ecs_entity_t best = ecs_null();
-    float best_dist = FLT_MAX;
-
-    const bool has_pos = (ecs_mask[unloader_idx] & CMP_POS) != 0;
-    const float ux = has_pos ? cmp_pos[unloader_idx].x : 0.0f;
-    const float uy = has_pos ? cmp_pos[unloader_idx].y : 0.0f;
-
-    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & (CMP_UNPACKER | CMP_POS)) != (CMP_UNPACKER | CMP_POS)) continue;
-        float dx = cmp_pos[i].x - ux;
-        float dy = cmp_pos[i].y - uy;
-        float d2 = dx * dx + dy * dy;
-        if (d2 < best_dist) {
-            best_dist = d2;
-            best = handle_from_index(i);
-        }
-    }
-
-    return best;
-}
-
 static void unpacker_refresh_ready_state(int idx)
 {
     if ((ecs_mask[idx] & CMP_UNPACKER) == 0) return;
@@ -79,11 +53,6 @@ static void sys_unloader_tick_impl(void)
 
         ecs_entity_t unpacker = unloader->unpacker_handle;
         int unpacker_idx = ent_index_checked(unpacker);
-        if (unpacker_idx < 0 || (ecs_mask[unpacker_idx] & CMP_UNPACKER) == 0) {
-            unpacker = find_nearest_unpacker(i);
-            unloader->unpacker_handle = unpacker;
-            unpacker_idx = ent_index_checked(unpacker);
-        }
         if (unpacker_idx < 0 || (ecs_mask[unpacker_idx] & CMP_UNPACKER) == 0) continue;
         unpacker_refresh_ready_state(unpacker_idx);
         if (!cmp_unpacker[unpacker_idx].ready) continue;

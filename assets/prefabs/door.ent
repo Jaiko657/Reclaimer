@@ -3,4 +3,7 @@
   <component type="COL" override="true"/>
   <component type="TRIGGER" target_mask="PLAYER|COL"/>
   <component type="DOOR" proximity_radius="64"/>
+  <component type="NAME">
+    <property name="value" value="door"/>
+  </component>
 </prefab>

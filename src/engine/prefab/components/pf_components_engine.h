@@ -83,6 +83,11 @@ typedef struct {
 } pf_component_billboard_t;
 bool pf_component_billboard_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_billboard_t* out_billboard);
 
+typedef struct {
+    const char* name;
+} pf_component_name_t;
+bool pf_component_name_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_name_t* out_name);
+
 const pf_component_ops_t* pf_component_pos_ops(void);
 const pf_component_ops_t* pf_component_vel_ops(void);
 const pf_component_ops_t* pf_component_phys_body_ops(void);
@@ -91,3 +96,4 @@ const pf_component_ops_t* pf_component_anim_ops(void);
 const pf_component_ops_t* pf_component_col_ops(void);
 const pf_component_ops_t* pf_component_trigger_ops(void);
 const pf_component_ops_t* pf_component_billboard_ops(void);
+const pf_component_ops_t* pf_component_name_ops(void);

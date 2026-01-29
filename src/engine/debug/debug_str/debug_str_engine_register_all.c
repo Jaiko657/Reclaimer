@@ -10,6 +10,7 @@ void debug_str_register_anim(void); // in debug_str_anim.c
 void debug_str_register_col(void); // in debug_str_col.c
 void debug_str_register_trigger(void); // in debug_str_trigger.c
 void debug_str_register_billboard(void); // in debug_str_billboard.c
+void debug_str_register_name(void); // in debug_str_name.c
 
 void debug_str_engine_register_all(void)
 {
@@ -21,6 +22,7 @@ void debug_str_engine_register_all(void)
     debug_str_register_col();
     debug_str_register_trigger();
     debug_str_register_billboard();
+    debug_str_register_name();
 }
 
 #endif

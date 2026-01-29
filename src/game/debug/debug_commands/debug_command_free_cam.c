@@ -108,8 +108,9 @@ static void handle_set_free_cam(const char* args)
     freecam_set(v != 0);
 }
 
-static void handle_get_free_cam(void)
+static void handle_get_free_cam(const char* args)
 {
+    (void)args;
     printf("free_cam: %d\n", freecam_get());
 }
 
@@ -126,8 +127,9 @@ static void handle_set_free_cam_zoom(const char* args)
     }
 }
 
-static void handle_get_free_cam_zoom(void)
+static void handle_get_free_cam_zoom(const char* args)
 {
+    (void)args;
     printf("free_cam_zoom: %.2f\n", g_freecam_zoom);
 }
 

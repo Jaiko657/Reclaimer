@@ -1,8 +1,3 @@
-#ifndef ECS_ENGINE_SECTION_ANIM
-#define ECS_ENGINE_SECTION_ANIM 1
-#endif
-#if ECS_ENGINE_SECTION_ANIM
-//==== FROM ecs_anim.c ====
 #include "engine/ecs/ecs_engine.h"
 #include "engine/input/input.h"
 #include "engine/core/logger/logger.h"
@@ -299,4 +294,3 @@ static void sys_anim_sprite_impl(float dt)
 }
 
 SYSTEMS_ADAPT_DT(sys_anim_sprite_adapt, sys_anim_sprite_impl)
-#endif

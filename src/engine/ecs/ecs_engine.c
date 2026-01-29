@@ -2,6 +2,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/debug/debug_str/debug_str_engine_register_all.h"
 #include "engine/debug/debug_commands/debug_command_engine_register_all.h"
+#include "engine/runtime/entity_name_map_internal.h"
 #include <math.h>
 #include <string.h>
 
@@ -14,6 +15,7 @@ cmp_collider_t  cmp_col[ECS_MAX_ENTITIES];
 cmp_phys_body_t cmp_phys_body[ECS_MAX_ENTITIES];
 cmp_trigger_t   cmp_trigger[ECS_MAX_ENTITIES];
 cmp_billboard_t cmp_billboard[ECS_MAX_ENTITIES];
+cmp_name_t      cmp_name[ECS_MAX_ENTITIES];
 
 ecs_component_hook_fn phys_body_create_hook = NULL;
 
@@ -82,6 +84,28 @@ void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float ling
     ecs_mask[i] |= CMP_BILLBOARD;
 }
 
+void cmp_add_name(ecs_entity_t e, const char* name)
+{
+    int i = ent_index_checked(e);
+    if (i < 0) return;
+
+    bool had_name = (ecs_mask[i] & CMP_NAME) && cmp_name[i].name[0] != '\0';
+    if (had_name) {
+        // Remove previous mapping (old name -> entity) before changing/clearing.
+        entity_name_map_on_destroy_entity(i);
+    }
+
+    if (!name || name[0] == '\0') {
+        cmp_name[i].name[0] = '\0';
+        ecs_mask[i] &= ~CMP_NAME;
+        return;
+    }
+    strncpy(cmp_name[i].name, name, sizeof(cmp_name[i].name) - 1);
+    cmp_name[i].name[sizeof(cmp_name[i].name) - 1] = '\0';
+    ecs_mask[i] |= CMP_NAME;
+    entity_name_map_on_add_component(i);
+}
+
 void cmp_add_size(ecs_entity_t e, float hx, float hy)
 {
     int i = ent_index_checked(e);
@@ -114,6 +138,7 @@ void cmp_add_phys_body(ecs_entity_t e, PhysicsType type, float mass, unsigned in
 
 void ecs_register_render_component_hooks(void);
 void ecs_register_physics_component_hooks(void);
+void ecs_register_name_component_hooks(void);
 void ecs_anim_reset_allocator(void);
 void ecs_anim_shutdown_allocator(void);
 
@@ -121,6 +146,7 @@ void ecs_engine_init(void)
 {
     ecs_register_render_component_hooks();
     ecs_register_physics_component_hooks();
+    ecs_register_name_component_hooks();
     ecs_anim_reset_allocator();
     debug_str_engine_register_all();
     debug_command_engine_register_all();

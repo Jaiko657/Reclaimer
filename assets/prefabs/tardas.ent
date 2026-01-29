@@ -13,4 +13,7 @@
   <component type="TRIGGER" pad="0" target_mask="RESOURCE"/>
   <component type="BILLBOARD" text="Store item" y_offset="-12" linger="0.10" state="inactive"/>
   <component type="STORAGE" capacity="5"/>
+  <component type="NAME">
+    <property name="value" value="tardas"/>
+  </component>
 </prefab>

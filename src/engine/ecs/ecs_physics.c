@@ -1,8 +1,3 @@
-#ifndef ECS_ENGINE_SECTION_PHYSICS
-#define ECS_ENGINE_SECTION_PHYSICS 1
-#endif
-#if ECS_ENGINE_SECTION_PHYSICS
-//==== FROM ecs_physics.c ====
 #include "engine/ecs/ecs_engine.h"
 
 void ecs_phys_body_create_for_entity(int idx)
@@ -31,4 +26,3 @@ void ecs_phys_destroy_all(void)
         ecs_phys_body_destroy_for_entity(i);
     }
 }
-#endif

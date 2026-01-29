@@ -69,4 +69,7 @@
       <frame col="7" row="1"/>
     </anim>
   </component>
+  <component type="NAME">
+    <property name="value" value="player"/>
+  </component>
 </prefab>

@@ -1,8 +1,3 @@
-#ifndef ECS_ENGINE_SECTION_ITERATORS
-#define ECS_ENGINE_SECTION_ITERATORS 1
-#endif
-#if ECS_ENGINE_SECTION_ITERATORS
-//==== FROM ecs_iterators.c ====
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_render.h"
 #include "engine/core/logger/logger.h"
@@ -128,4 +123,3 @@ bool ecs_billboards_next(ecs_billboard_iter_t* it, ecs_billboard_view_t* out)
     }
     return false;
 }
-#endif

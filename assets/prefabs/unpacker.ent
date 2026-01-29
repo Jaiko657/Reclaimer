@@ -14,4 +14,7 @@
   <component type="CONVEYOR" dir="south" speed="50" block_player_input="true"/>
   <component type="TRIGGER" pad="0" target_mask="RESOURCE" />
   <component type="COL" hx="6" hy="28"/>
+  <component type="NAME">
+    <property name="value" value="unpacker"/>
+  </component>
 </prefab>

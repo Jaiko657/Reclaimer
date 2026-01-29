@@ -25,8 +25,9 @@ static void handle_set_log_level(const char* args)
     log_set_min_level(lvl);
 }
 
-static void handle_get_log_level(void)
+static void handle_get_log_level(const char* args)
 {
+    (void)args;
     printf("log_level is runtime-configurable; current min cannot be queried directly\n");
 }
 

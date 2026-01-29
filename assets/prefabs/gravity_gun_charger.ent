@@ -4,4 +4,7 @@
   <component type="TRIGGER" pad="6" target_mask="PLAYER"/>
   <component type="BILLBOARD" text="E to place gun in charger" y_offset="-12" linger="0.10" state="inactive"/>
   <component type="GUN_CHARGER"/>
+  <component type="NAME">
+    <property name="value" value="gravity_gun_charger"/>
+  </component>
 </prefab>

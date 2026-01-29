@@ -1,8 +1,3 @@
-#ifndef ECS_ENGINE_SECTION_PHYSICS_SYSTEM
-#define ECS_ENGINE_SECTION_PHYSICS_SYSTEM 1
-#endif
-#if ECS_ENGINE_SECTION_PHYSICS_SYSTEM
-//==== FROM ecs_physics_system.c ====
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_physics.h"
 #include "engine/world/world_map.h"
@@ -185,4 +180,3 @@ void sys_physics_integrate_impl(float dt)
 }
 
 SYSTEMS_ADAPT_DT(sys_physics_adapt, sys_physics_integrate_impl)
-#endif

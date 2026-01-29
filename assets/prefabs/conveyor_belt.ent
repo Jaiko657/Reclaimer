@@ -8,4 +8,7 @@
   </component>
   <component type="CONVEYOR" dir="west" speed="50" block_player_input="true"/>
   <component type="TRIGGER" pad="1" target_mask="RESOURCE" match="or"/>
+  <component type="NAME">
+    <property name="value" value="conveyor_belt"/>
+  </component>
 </prefab>

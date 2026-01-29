@@ -75,3 +75,4 @@ void cmp_add_trigger  (ecs_entity_t e, float pad, ComponentMask target_mask, tri
 void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float linger, billboard_state_t state);
 void cmp_add_size     (ecs_entity_t e, float hx, float hy); // AABB half-extents
 void cmp_add_phys_body(ecs_entity_t e, PhysicsType type, float mass, unsigned int category_bits, unsigned int mask_bits);
+void cmp_add_name     (ecs_entity_t e, const char* name);

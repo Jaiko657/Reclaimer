@@ -58,6 +58,10 @@ typedef struct {
     billboard_state_t state;
 } cmp_billboard_t;
 
+typedef struct {
+    char name[64];
+} cmp_name_t;
+
 // ===== Engine component storage =====
 extern cmp_position_t cmp_pos[ECS_MAX_ENTITIES];
 extern cmp_velocity_t cmp_vel[ECS_MAX_ENTITIES];
@@ -67,6 +71,15 @@ extern cmp_collider_t cmp_col[ECS_MAX_ENTITIES];
 extern cmp_phys_body_t cmp_phys_body[ECS_MAX_ENTITIES];
 extern cmp_trigger_t cmp_trigger[ECS_MAX_ENTITIES];
 extern cmp_billboard_t cmp_billboard[ECS_MAX_ENTITIES];
+extern cmp_name_t cmp_name[ECS_MAX_ENTITIES];
 
 void ecs_engine_init(void);
 void ecs_engine_shutdown(void);
+
+void cmp_add_position (ecs_entity_t e, float x, float y);
+void cmp_add_velocity(ecs_entity_t e, float x, float y, facing_t direction);
+void cmp_add_trigger  (ecs_entity_t e, float pad, ComponentMask target_mask, trigger_match_t match);
+void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float linger, billboard_state_t state);
+void cmp_add_size     (ecs_entity_t e, float hx, float hy);
+void cmp_add_phys_body(ecs_entity_t e, PhysicsType type, float mass, unsigned int category_bits, unsigned int mask_bits);
+void cmp_add_name     (ecs_entity_t e, const char* name);

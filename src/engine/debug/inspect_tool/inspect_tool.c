@@ -98,8 +98,9 @@ static void handle_set_inspect_mode(const char* args)
     s_enabled = v != 0;
 }
 
-static void handle_get_inspect_mode(void)
+static void handle_get_inspect_mode(const char* args)
 {
+    (void)args;
     printf("inspect_mode: %s\n", s_enabled ? "true" : "false");
 }
 

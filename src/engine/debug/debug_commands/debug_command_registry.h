@@ -3,7 +3,7 @@
 #include <stdbool.h>
 
 typedef void (*dbgcmd_set_fn)(const char* args);
-typedef void (*dbgcmd_get_fn)(void);
+typedef void (*dbgcmd_get_fn)(const char* args);
 typedef void (*dbgcmd_run_fn)(void);
 
 #if DEBUG_BUILD

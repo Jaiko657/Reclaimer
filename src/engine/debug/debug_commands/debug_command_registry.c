@@ -87,7 +87,7 @@ void debug_command(const char* cmd)
     } else if (strcmp(verb, "get") == 0) {
         for (int i = 0; i < s_get_count; ++i) {
             if (strcmp(s_get_reg[i].name, target) == 0) {
-                s_get_reg[i].fn();
+                s_get_reg[i].fn(args);
                 return;
             }
         }

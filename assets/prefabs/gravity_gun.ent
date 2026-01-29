@@ -5,4 +5,7 @@
   <component type="TRIGGER" pad="6" target_mask="PLAYER"/>
   <component type="BILLBOARD" text="E to pick up" y_offset="-10" linger="0.10" state="inactive"/>
   <component type="GRAV_GUN"/>
+  <component type="NAME">
+    <property name="value" value="gravity_gun"/>
+  </component>
 </prefab>

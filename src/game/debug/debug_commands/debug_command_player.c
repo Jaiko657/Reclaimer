@@ -12,25 +12,133 @@
 
 static void handle_set_player_pos(const char* args)
 {
-    float x = 0.0f, y = 0.0f;
-    if (sscanf(args, "%f %f", &x, &y) != 2) return;
+    if (!args) return;
     ecs_entity_t player = ecs_find_player();
     int idx = ent_index_checked(player);
     if (idx < 0) return;
-    if (!(ecs_mask[idx] & CMP_POS)) return;
-    cmp_pos[idx].x = x;
-    cmp_pos[idx].y = y;
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "set entity_pos %u %u %s", player.idx, player.gen, args);
+    debug_command(cmd);
 }
 
-static void handle_get_player_pos(void)
+static void handle_get_player_pos(const char* args)
 {
+    (void)args;
     ecs_entity_t player = ecs_find_player();
     int idx = ent_index_checked(player);
-    if (idx < 0 || !(ecs_mask[idx] & CMP_POS)) {
+    if (idx < 0) {
         printf("player_pos: none\n");
         return;
     }
-    printf("player_pos: %.1f %.1f\n", cmp_pos[idx].x, cmp_pos[idx].y);
+
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "get entity_pos %u %u", player.idx, player.gen);
+    debug_command(cmd);
+}
+
+static void handle_set_player_vel(const char* args)
+{
+    if (!args) return;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) return;
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "set entity_vel %u %u %s", player.idx, player.gen, args);
+    debug_command(cmd);
+}
+
+static void handle_get_player_vel(const char* args)
+{
+    (void)args;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) {
+        printf("player_vel: none\n");
+        return;
+    }
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "get entity_vel %u %u", player.idx, player.gen);
+    debug_command(cmd);
+}
+
+static void handle_set_player_phys_body(const char* args)
+{
+    if (!args) return;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) return;
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "set entity_phys_body %u %u %s", player.idx, player.gen, args);
+    debug_command(cmd);
+}
+
+static void handle_get_player_phys_body(const char* args)
+{
+    (void)args;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) {
+        printf("player_phys_body: none\n");
+        return;
+    }
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "get entity_phys_body %u %u", player.idx, player.gen);
+    debug_command(cmd);
+}
+
+static void handle_set_player_col(const char* args)
+{
+    if (!args) return;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) return;
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "set entity_col %u %u %s", player.idx, player.gen, args);
+    debug_command(cmd);
+}
+
+static void handle_get_player_col(const char* args)
+{
+    (void)args;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) {
+        printf("player_col: none\n");
+        return;
+    }
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "get entity_col %u %u", player.idx, player.gen);
+    debug_command(cmd);
+}
+
+static void handle_set_player_name(const char* args)
+{
+    if (!args) return;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) return;
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "set entity_name %u %u %s", player.idx, player.gen, args);
+    debug_command(cmd);
+}
+
+static void handle_get_player_name(const char* args)
+{
+    (void)args;
+    ecs_entity_t player = ecs_find_player();
+    int idx = ent_index_checked(player);
+    if (idx < 0) {
+        printf("player_name: none\n");
+        return;
+    }
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "get entity_name %u %u", player.idx, player.gen);
+    debug_command(cmd);
 }
 
 static bool find_player_with_storage(int* out_idx)
@@ -67,8 +175,9 @@ static void handle_set_player_storage_metal(const char* args)
     cmp_storage[idx].counts[RESOURCE_TYPE_METAL] = value;
 }
 
-static void handle_get_player_storage_plastic(void)
+static void handle_get_player_storage_plastic(const char* args)
 {
+    (void)args;
     int idx = -1;
     if (!find_player_with_storage(&idx) || idx < 0) {
         printf("player_storage_plastic: none\n");
@@ -77,8 +186,9 @@ static void handle_get_player_storage_plastic(void)
     printf("player_storage_plastic: %d\n", cmp_storage[idx].counts[RESOURCE_TYPE_PLASTIC]);
 }
 
-static void handle_get_player_storage_metal(void)
+static void handle_get_player_storage_metal(const char* args)
 {
+    (void)args;
     int idx = -1;
     if (!find_player_with_storage(&idx) || idx < 0) {
         printf("player_storage_metal: none\n");
@@ -91,6 +201,14 @@ void debug_command_register_player(void)
 {
     dbgcmd_register_set("player_pos", handle_set_player_pos);
     dbgcmd_register_get("player_pos", handle_get_player_pos);
+    dbgcmd_register_set("player_vel", handle_set_player_vel);
+    dbgcmd_register_get("player_vel", handle_get_player_vel);
+    dbgcmd_register_set("player_phys_body", handle_set_player_phys_body);
+    dbgcmd_register_get("player_phys_body", handle_get_player_phys_body);
+    dbgcmd_register_set("player_col", handle_set_player_col);
+    dbgcmd_register_get("player_col", handle_get_player_col);
+    dbgcmd_register_set("player_name", handle_set_player_name);
+    dbgcmd_register_get("player_name", handle_get_player_name);
     dbgcmd_register_set("player_storage_plastic", handle_set_player_storage_plastic);
     dbgcmd_register_get("player_storage_plastic", handle_get_player_storage_plastic);
     dbgcmd_register_set("player_storage_metal", handle_set_player_storage_metal);

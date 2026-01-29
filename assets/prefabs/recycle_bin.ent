@@ -4,4 +4,7 @@
   <component type="COL" hx="8" hy="10"/>
   <component type="TRIGGER" pad="0" target_mask="RESOURCE"/>
   <component type="RECYCLE_BIN"/>
+  <component type="NAME">
+    <property name="value" value="recycle_bin"/>
+  </component>
 </prefab>

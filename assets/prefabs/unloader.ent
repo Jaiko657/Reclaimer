@@ -3,5 +3,10 @@
   <component type="POS" override="true"/>
   <component type="COL" override="true"/>
   <component type="TRIGGER" pad="0" target_mask="STORAGE|LIFTABLE"/>
-  <component type="UNLOADER"/>
+  <component type="UNLOADER">
+    <property name="unpacker_name" value="unpacker_a"/>
+  </component>
+  <component type="NAME">
+    <property name="value" value="unloader"/>
+  </component>
 </prefab>

@@ -1,8 +1,3 @@
-#ifndef ECS_ENGINE_SECTION_RENDER
-#define ECS_ENGINE_SECTION_RENDER 1
-#endif
-#if ECS_ENGINE_SECTION_RENDER
-//==== FROM ecs_render_components.c ====
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_render.h"
 #include "engine/asset/asset.h"
@@ -49,4 +44,3 @@ void cmp_add_sprite_path(ecs_entity_t e, const char* path, gfx_rect src, float o
     cmp_add_sprite_handle(e, h, src, ox, oy);
     asset_release_texture(h);
 }
-#endif
