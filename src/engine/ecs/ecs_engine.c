@@ -2,7 +2,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/debug/debug_str/debug_str_engine_register_all.h"
 #include "engine/debug/debug_commands/debug_command_engine_register_all.h"
-#include "engine/runtime/entity_name_map_internal.h"
+#include "engine/runtime/name_entity_map_internal.h"
 #include <math.h>
 #include <string.h>
 
@@ -92,7 +92,7 @@ void cmp_add_name(ecs_entity_t e, const char* name)
     bool had_name = (ecs_mask[i] & CMP_NAME) && cmp_name[i].name[0] != '\0';
     if (had_name) {
         // Remove previous mapping (old name -> entity) before changing/clearing.
-        entity_name_map_on_destroy_entity(i);
+        name_entity_map_on_destroy_entity(i);
     }
 
     if (!name || name[0] == '\0') {
@@ -103,7 +103,7 @@ void cmp_add_name(ecs_entity_t e, const char* name)
     strncpy(cmp_name[i].name, name, sizeof(cmp_name[i].name) - 1);
     cmp_name[i].name[sizeof(cmp_name[i].name) - 1] = '\0';
     ecs_mask[i] |= CMP_NAME;
-    entity_name_map_on_add_component(i);
+    name_entity_map_on_add_component(i);
 }
 
 void cmp_add_size(ecs_entity_t e, float hx, float hy)

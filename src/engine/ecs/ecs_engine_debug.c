@@ -2,7 +2,10 @@
 
 #include "engine/ecs/ecs_engine.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/runtime/entity_name_map.h"
+#include "engine/runtime/name_entity_map.h"
+#include "engine/runtime/name_entity_map_internal.h"
+#include "engine/runtime/room_entity_map.h"
+#include "engine/world/world_areas.h"
 #include "shared/components_meta.h"
 
 #include <string.h>
@@ -348,9 +351,45 @@ static void handle_get_entity_billboard(const char* args)
            idx, gen, b->text, b->y_offset, b->linger, billboard_state_short(b->state));
 }
 
+static void handle_get_room_entity_map(const char* args)
+{
+    (void)args;
+    const world_areas_t* areas = world_areas_get();
+    if (!areas) {
+        printf("room_entity_map: world_areas not loaded\n");
+        return;
+    }
+
+    for (int ri = 0; ri < areas->room_count; ++ri) {
+        int room_id = areas->rooms[ri].id;
+        const room_entity_list_t* list = room_entity_map_get(room_id);
+        if (!list) continue;
+
+        printf("room %d: ", room_id);
+        if (list->count == 0) {
+            printf("(empty)\n");
+        } else {
+            for (int i = 0; i < list->count; ++i) {
+                int e = list->entity_idx[i];
+                if (i > 0) printf(", ");
+                printf("%d", e);
+            }
+            printf("\n");
+        }
+    }
+}
+
+static void handle_get_name_entity_map(const char* args)
+{
+    (void)args;
+    name_entity_map_debug_print_all();
+}
+
 void debug_command_register_ecs(void)
 {
     dbgcmd_register_get("ecs_details", handle_get_ecs_details);
+    dbgcmd_register_get("room_entity_map", handle_get_room_entity_map);
+    dbgcmd_register_get("name_entity_map", handle_get_name_entity_map);
     dbgcmd_register_set("entity_name", handle_set_entity_name);
     dbgcmd_register_get("entity_name", handle_get_entity_name);
     dbgcmd_register_set("entity_pos", handle_set_entity_pos);

@@ -22,6 +22,7 @@ struct platform_window {
 };
 
 static platform_window g_window = {0};
+static int g_target_fps = 60;
 static void log_working_dir(void)
 {
     char buf[PATH_MAX];
@@ -124,4 +125,16 @@ bool platform_take_screenshot(const char* path)
 {
     (void)path;
     return false;
+}
+
+void platform_set_target_fps(int fps)
+{
+    if (fps > 0) {
+        g_target_fps = fps;
+    }
+}
+
+int platform_get_target_fps(void)
+{
+    return g_target_fps;
 }

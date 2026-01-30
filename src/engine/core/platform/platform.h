@@ -23,3 +23,7 @@ bool platform_file_exists(const char* path);
 
 // Screenshot capture (path should be a writable file).
 bool platform_take_screenshot(const char* path);
+
+// FPS control.
+void platform_set_target_fps(int fps);
+int platform_get_target_fps(void);

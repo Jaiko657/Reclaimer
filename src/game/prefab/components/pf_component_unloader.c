@@ -1,6 +1,6 @@
 #include "game/prefab/pf_components_game.h"
 #include "game/ecs/ecs_game.h"
-#include "engine/runtime/entity_name_map.h"
+#include "engine/runtime/name_entity_map.h"
 #include "engine/core/logger/logger.h"
 
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader)
@@ -18,9 +18,9 @@ static void pf_component_unloader_apply(ecs_entity_t e, const void* component)
     const pf_component_unloader_t* cfg = (const pf_component_unloader_t*)component;
     ecs_entity_t unpacker = ecs_null();
     if (cfg && cfg->unpacker_name && cfg->unpacker_name[0] != '\0') {
-        if (!entity_name_map_get(cfg->unpacker_name, &unpacker)) {
+        if (!name_entity_map_get(cfg->unpacker_name, &unpacker)) {
             LOGC(LOGCAT_PREFAB, LOG_LVL_WARN,
-                 "unloader: unpacker_name '%s' not found in entity_name_map", cfg->unpacker_name);
+                 "unloader: unpacker_name '%s' not found in name_entity_map", cfg->unpacker_name);
             unpacker = ecs_null();
         }
     }

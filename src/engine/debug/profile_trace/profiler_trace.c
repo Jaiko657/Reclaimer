@@ -353,8 +353,9 @@ static bool trace_next_prefix(char* out_prefix, size_t cap)
     return false;
 }
 
-static void handle_run_trace_start(void)
+static void handle_run_trace_start(const char* args)
 {
+    (void)args;
     if (prof_trace_is_active()) {
         ui_toast(1.0f, "Trace already active");
         return;
@@ -363,8 +364,9 @@ static void handle_run_trace_start(void)
     ui_toast(1.0f, "Trace started");
 }
 
-static void handle_run_trace_end(void)
+static void handle_run_trace_end(const char* args)
 {
+    (void)args;
     if (!prof_trace_is_active()) {
         ui_toast(1.0f, "Trace not active");
         return;
@@ -381,10 +383,10 @@ static void handle_run_trace_end(void)
     ui_toast(1.0f, "Saved trace: %s_trace.json", prefix);
 }
 
-static void handle_run_trace_for_ticks(void)
+static void handle_run_trace_for_ticks(const char* args)
 {
     int ticks = 0;
-    if (scanf("%d", &ticks) != 1 || ticks <= 0) {
+    if (sscanf(args, "%d", &ticks) != 1 || ticks <= 0) {
         ui_toast(1.0f, "trace_for_ticks: expected positive tick count");
         return;
     }

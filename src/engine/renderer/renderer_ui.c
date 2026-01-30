@@ -2,6 +2,8 @@
 #include "engine/runtime/toast.h"
 #include "engine/renderer/renderer.h"
 #include "engine/utils/dynarray.h"
+#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/ecs_engine.h"
 
 typedef struct {
     renderer_ui_layer_fn fn;
@@ -75,14 +77,20 @@ void draw_screen_space_ui(const render_view_t* view)
         int sh = gfx_screen_height();
         gfx_rect screen_bounds = {0, 0, (float)sw, (float)sh};
 
-        for (ecs_billboard_iter_t it = ecs_billboards_begin(); ; ) {
-            ecs_billboard_view_t v;
-            if (!ecs_billboards_next(&it, &v)) break;
+        for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
+            if (!ecs_alive_idx(e)) continue;
+            if ((ecs_mask[e] & (CMP_POS | CMP_BILLBOARD)) != (CMP_POS | CMP_BILLBOARD)) continue;
+            if (cmp_billboard[e].state != BILLBOARD_ACTIVE) continue;
+            if (cmp_billboard[e].timer <= 0.0f) continue;
 
-            gfx_vec2 world_pos = { v.x, v.y + v.y_offset };
+            float alpha = 1.0f;
+            if (cmp_billboard[e].linger > 0.0f)
+                alpha = clampf(cmp_billboard[e].timer / cmp_billboard[e].linger, 0.0f, 1.0f);
+
+            gfx_vec2 world_pos = { cmp_pos[e].x, cmp_pos[e].y + cmp_billboard[e].y_offset };
             gfx_vec2 screen_pos = gfx_world_to_screen(world_pos, &view->cam);
 
-            int tw = gfx_measure_text(v.text, fs);
+            int tw = gfx_measure_text(cmp_billboard[e].text, fs);
             float bb_w = (float)(tw + 12);
             float bb_h = 26.0f;
             gfx_rect bb = {
@@ -97,13 +105,11 @@ void draw_screen_space_ui(const render_view_t* view)
             int x = (int)(bb.x + 6.0f);
             int y = (int)screen_pos.y;
 
-            unsigned char a = u8(v.alpha);
-            float alpha = (float)a / 255.0f;
-            gfx_color bg = (gfx_color){ .r = 0.0f, .g = 0.0f, .b = 0.0f, .a = alpha * (120.0f / 255.0f)  }; // softer background
-            gfx_color fg = (gfx_color){ .r = 1.0f, .g = 1.0f, .b = 1.0f, .a = alpha  };
+            gfx_color bg = (gfx_color){ .r = 0.0f, .g = 0.0f, .b = 0.0f, .a = alpha * (120.0f / 255.0f) };
+            gfx_color fg = (gfx_color){ .r = 1.0f, .g = 1.0f, .b = 1.0f, .a = alpha };
 
             gfx_draw_rect(bb, bg);
-            gfx_draw_text(v.text, x, y, fs, fg);
+            gfx_draw_text(cmp_billboard[e].text, x, y, fs, fg);
         }
     }
     renderer_ui_run_layers(view);

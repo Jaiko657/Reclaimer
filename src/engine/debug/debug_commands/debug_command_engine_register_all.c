@@ -2,6 +2,7 @@
 
 #include "engine/debug/debug_commands/debug_command_engine_register_all.h"
 
+void debug_command_register_platform(void); // in platform_debug.c
 void debug_command_register_renderer(void); // in renderer_debug.c
 void debug_command_register_camera(void); // in camera_debug.c
 void debug_command_register_inspect_tool(void); // in inspect_tool.c
@@ -15,6 +16,7 @@ void debug_command_register_logger(void); // in logger_debug.c
 
 void debug_command_engine_register_all(void)
 {
+    debug_command_register_platform();
     debug_command_register_renderer();
     debug_command_register_camera();
     debug_command_register_inspect_tool();

@@ -4,7 +4,7 @@
 
 typedef void (*dbgcmd_set_fn)(const char* args);
 typedef void (*dbgcmd_get_fn)(const char* args);
-typedef void (*dbgcmd_run_fn)(void);
+typedef void (*dbgcmd_run_fn)(const char* args);
 
 #if DEBUG_BUILD
 void dbgcmd_register_set(const char* name, dbgcmd_set_fn fn);

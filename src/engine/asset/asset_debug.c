@@ -4,14 +4,16 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/runtime/toast.h"
 
-static void handle_run_assets_reload(void)
+static void handle_run_assets_reload(const char* args)
 {
+    (void)args;
     asset_reload_all();
     ui_toast(1.0f, "Assets reloaded");
 }
 
-static void handle_run_assets_log(void)
+static void handle_run_assets_log(const char* args)
 {
+    (void)args;
     asset_log_debug();
     ui_toast(1.0f, "Assets logged");
 }

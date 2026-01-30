@@ -2,6 +2,10 @@
 #include "engine/renderer/renderer_internal.h"
 #include "engine/world/world_query.h"
 #include "engine/world/world_areas.h"
+#include "engine/runtime/visibility.h"
+#include "engine/runtime/room_entity_map.h"
+#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/ecs_engine.h"
 #include "engine/core/time/time.h"
 
 #include <math.h>
@@ -108,7 +112,8 @@ static void draw_dynamic_colliders(const render_view_t* view, gfx_color color)
 void draw_debug_collision_overlays(const render_view_t* view)
 {
     if (!g_draw_ecs_colliders && !g_draw_phys_colliders && !g_draw_static_colliders) return;
-    gfx_color ecs_color    = GFX_RED;
+    gfx_color ecs_hidden_color = GFX_BLACK;
+    gfx_color ecs_visible_color = GFX_RED;
     gfx_color phys_color   = GFX_BLUE;
     gfx_color static_color = GFX_WHITE;
 
@@ -118,17 +123,48 @@ void draw_debug_collision_overlays(const render_view_t* view)
     }
 
     if (g_draw_ecs_colliders || g_draw_phys_colliders) {
-        for (ecs_collider_iter_t it = ecs_colliders_begin(); ; ) {
-            ecs_collider_view_t c;
-            if (!ecs_colliders_next(&it, &c)) break;
-
-            if (g_draw_ecs_colliders) {
-                gfx_rect bounds = collider_bounds_at(c.ecs_x, c.ecs_y, c.hx, c.hy);
-                draw_collider_outline(bounds, &view->padded_view, ecs_color);
+        // First pass: draw all ECS colliders in black (not rendered)
+        if (g_draw_ecs_colliders) {
+            for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
+                if (!ecs_alive_idx(e)) continue;
+                if ((ecs_mask[e] & (CMP_POS | CMP_COL)) != (CMP_POS | CMP_COL)) continue;
+                gfx_rect bounds = collider_bounds_at(cmp_pos[e].x, cmp_pos[e].y, cmp_col[e].hx, cmp_col[e].hy);
+                draw_collider_outline(bounds, &view->padded_view, ecs_hidden_color);
             }
+        }
 
-            if (g_draw_phys_colliders && c.has_phys) {
-                gfx_rect bounds = collider_bounds_at(c.phys_x, c.phys_y, c.hx, c.hy);
+        // Second pass: draw colliders of entities in visible rooms (via room_entity_map)
+        if (g_draw_ecs_colliders) {
+            const world_areas_t* areas = world_areas_get();
+            if (areas) {
+                for (int ri = 0; ri < areas->room_count; ++ri) {
+                    int room_id = areas->rooms[ri].id;
+                    if (visibility_get_room_alpha(room_id) <= 0.0f) continue;
+
+                    const room_entity_list_t* list = room_entity_map_get(room_id);
+                    if (!list) continue;
+
+                    for (int i = 0; i < list->count; ++i) {
+                        int e = list->entity_idx[i];
+                        if (!ecs_alive_idx(e)) continue;
+                        if (!(ecs_mask[e] & CMP_COL)) continue;
+
+                        gfx_rect bounds = collider_bounds_at(
+                            cmp_pos[e].x, cmp_pos[e].y,
+                            cmp_col[e].hx, cmp_col[e].hy);
+                        draw_collider_outline(bounds, &view->padded_view, ecs_visible_color);
+                    }
+                }
+            }
+        }
+
+        // Physics colliders (separate from visibility)
+        if (g_draw_phys_colliders) {
+            for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
+                if (!ecs_alive_idx(e)) continue;
+                if ((ecs_mask[e] & (CMP_POS | CMP_COL)) != (CMP_POS | CMP_COL)) continue;
+                if (!(ecs_mask[e] & CMP_PHYS_BODY) || !cmp_phys_body[e].created) continue;
+                gfx_rect bounds = collider_bounds_at(cmp_pos[e].x, cmp_pos[e].y, cmp_col[e].hx, cmp_col[e].hy);
                 draw_collider_outline(bounds, &view->padded_view, phys_color);
             }
         }
@@ -181,15 +217,17 @@ void draw_debug_areas_overlay(const render_view_t* view)
 void draw_debug_trigger_overlays(const render_view_t* view)
 {
     if (!g_draw_triggers) return;
-    for (ecs_trigger_iter_t it = ecs_triggers_begin(); ; ) {
-        ecs_trigger_view_t c;
-        if (!ecs_triggers_next(&it, &c)) break;
-
+    for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
+        if (!ecs_alive_idx(e)) continue;
+        if ((ecs_mask[e] & (CMP_POS | CMP_TRIGGER)) != (CMP_POS | CMP_TRIGGER)) continue;
+        float hx = (ecs_mask[e] & CMP_COL) ? cmp_col[e].hx : 0.0f;
+        float hy = (ecs_mask[e] & CMP_COL) ? cmp_col[e].hy : 0.0f;
+        float pad = cmp_trigger[e].pad;
         gfx_rect bounds = (gfx_rect){
-            .x = c.x - c.hx - c.pad,
-            .y = c.y - c.hy - c.pad,
-            .w = 2.f * c.hx + 2.f * c.pad,
-            .h = 2.f * c.hy + 2.f * c.pad
+            .x = cmp_pos[e].x - hx - pad,
+            .y = cmp_pos[e].y - hy - pad,
+            .w = 2.f * hx + 2.f * pad,
+            .h = 2.f * hy + 2.f * pad
         };
         if (!rects_intersect(bounds, view->padded_view)) continue;
         gfx_draw_rect_lines(bounds, GFX_GREEN);
@@ -208,8 +246,8 @@ void renderer_debug_draw_ui(const render_view_t* view)
 
     int fs = 18;
     int tw = gfx_measure_text(buf, fs);
-    int x  = (gfx_screen_width() - tw)/2;
-    int y  = gfx_screen_height() - fs - 6;
+    int x  = gfx_screen_width() - tw - 8;
+    int y  = 6;
 
     gfx_draw_rect((gfx_rect){
         .x = (float)(x - 8),

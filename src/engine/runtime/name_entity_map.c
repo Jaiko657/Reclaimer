@@ -1,6 +1,7 @@
-#include "engine/runtime/entity_name_map_internal.h"
+#include "engine/runtime/name_entity_map_internal.h"
 
 #include <string.h>
+#include <stdio.h>
 
 typedef enum {
     NAME_SLOT_EMPTY = 0,
@@ -19,6 +20,13 @@ typedef struct {
 
 static name_slot_t g_name_map[NAME_MAP_CAPACITY];
 
+// Debug-only: track active names for easy printing
+#if DEBUG_BUILD
+#define DEBUG_NAME_LIST_CAPACITY 256
+static char g_debug_names[DEBUG_NAME_LIST_CAPACITY][64];
+static int g_debug_names_count = 0;
+#endif
+
 static void name_map_reset(void)
 {
     for (int i = 0; i < NAME_MAP_CAPACITY; ++i) {
@@ -27,6 +35,46 @@ static void name_map_reset(void)
         g_name_map[i].state = NAME_SLOT_EMPTY;
     }
 }
+
+#if DEBUG_BUILD
+static void debug_names_add(const char* name)
+{
+    if (!name || name[0] == '\0') return;
+    // Check if already in list
+    for (int i = 0; i < g_debug_names_count; ++i) {
+        if (strcmp(g_debug_names[i], name) == 0) return;
+    }
+    // Add to list
+    if (g_debug_names_count < DEBUG_NAME_LIST_CAPACITY) {
+        strncpy(g_debug_names[g_debug_names_count], name, sizeof(g_debug_names[0]) - 1);
+        g_debug_names[g_debug_names_count][sizeof(g_debug_names[0]) - 1] = '\0';
+        g_debug_names_count++;
+    }
+}
+
+static void debug_names_remove(const char* name)
+{
+    if (!name || name[0] == '\0') return;
+    for (int i = 0; i < g_debug_names_count; ++i) {
+        if (strcmp(g_debug_names[i], name) == 0) {
+            // Shift remaining names
+            for (int j = i; j < g_debug_names_count - 1; ++j) {
+                strcpy(g_debug_names[j], g_debug_names[j + 1]);
+            }
+            g_debug_names_count--;
+            return;
+        }
+    }
+}
+
+static void debug_names_reset(void)
+{
+    for (int i = 0; i < DEBUG_NAME_LIST_CAPACITY; ++i) {
+        g_debug_names[i][0] = '\0';
+    }
+    g_debug_names_count = 0;
+}
+#endif
 
 static uint32_t name_hash(const char* s)
 {
@@ -77,6 +125,9 @@ static bool name_map_insert(const char* name, ecs_entity_t ent)
     slot->name[sizeof(slot->name) - 1] = '\0';
     slot->entity = ent;
     slot->state = NAME_SLOT_OCCUPIED;
+#if DEBUG_BUILD
+    debug_names_add(name);
+#endif
     return true;
 }
 
@@ -96,6 +147,9 @@ static bool name_map_remove(const char* name, ecs_entity_t ent)
     slot->name[0] = '\0';
     slot->entity = ecs_null();
     slot->state = NAME_SLOT_TOMBSTONE;
+#if DEBUG_BUILD
+    debug_names_remove(name);
+#endif
     return true;
 }
 
@@ -119,22 +173,44 @@ static bool name_map_lookup(const char* name, ecs_entity_t* out_entity)
     return true;
 }
 
-void entity_name_map_init(void)
+void name_entity_map_init(void)
 {
     name_map_reset();
+#if DEBUG_BUILD
+    debug_names_reset();
+#endif
 }
 
-void entity_name_map_shutdown(void)
+void name_entity_map_shutdown(void)
 {
     name_map_reset();
+#if DEBUG_BUILD
+    debug_names_reset();
+#endif
 }
 
-bool entity_name_map_get(const char* name, ecs_entity_t* out_entity)
+bool name_entity_map_get(const char* name, ecs_entity_t* out_entity)
 {
     return name_map_lookup(name, out_entity);
 }
 
-void entity_name_map_on_add_component(int idx)
+#if DEBUG_BUILD
+void name_entity_map_debug_print_all(void)
+{
+    if (g_debug_names_count == 0) {
+        printf("name_entity_map: (empty)\n");
+        return;
+    }
+    for (int i = 0; i < g_debug_names_count; ++i) {
+        ecs_entity_t e = ecs_null();
+        if (name_map_lookup(g_debug_names[i], &e)) {
+            printf("  \"%s\" -> %u:%u\n", g_debug_names[i], e.idx, e.gen);
+        }
+    }
+}
+#endif
+
+void name_entity_map_on_add_component(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     if (!ecs_alive_idx(idx)) return;
@@ -147,7 +223,7 @@ void entity_name_map_on_add_component(int idx)
     name_map_insert(name, e);
 }
 
-void entity_name_map_on_destroy_entity(int idx)
+void name_entity_map_on_destroy_entity(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
 
@@ -157,4 +233,3 @@ void entity_name_map_on_destroy_entity(int idx)
     ecs_entity_t e = handle_from_index(idx);
     name_map_remove(name, e);
 }
-

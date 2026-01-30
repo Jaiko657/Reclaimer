@@ -5,8 +5,9 @@
 #include "engine/world/world_query.h"
 #include "engine/runtime/toast.h"
 
-static void handle_run_tiled_reload(void)
+static void handle_run_tiled_reload(const char* args)
 {
+    (void)args;
     bool ok = engine_reload_world();
     int w = 0, h = 0;
     if (!world_size_tiles(&w, &h)) { w = 0; h = 0; }

@@ -96,7 +96,7 @@ void debug_command(const char* cmd)
     } else if (strcmp(verb, "run") == 0) {
         for (int i = 0; i < s_run_count; ++i) {
             if (strcmp(s_run_reg[i].name, target) == 0) {
-                s_run_reg[i].fn();
+                s_run_reg[i].fn(args);
                 return;
             }
         }

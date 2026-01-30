@@ -47,8 +47,9 @@ void screenshot_post_frame(void)
     ui_toast(2.0f, "Screenshot failed: no free filename");
 }
 
-static void handle_run_screenshot(void)
+static void handle_run_screenshot(const char* args)
 {
+    (void)args;
     screenshot_trigger();
 }
 

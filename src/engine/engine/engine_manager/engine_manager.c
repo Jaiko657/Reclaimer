@@ -12,7 +12,8 @@
 #include "engine/world/world_map.h"
 #include "engine/world/world_areas.h"
 #include "engine/runtime/visibility.h"
-#include "engine/runtime/entity_name_map.h"
+#include "engine/runtime/name_entity_map.h"
+#include "engine/runtime/room_entity_map.h"
 #include "engine/engine/engine_scheduler/engine_scheduler.h"
 #include "engine/engine/engine_scheduler/engine_register_systems.h"
 #include "engine/core/platform/platform.h"
@@ -102,7 +103,8 @@ static bool engine_init_subsystems(const char *title)
     asset_init();
     ecs_init();
     ecs_engine_init();
-    entity_name_map_init();
+    name_entity_map_init();
+    room_entity_map_init();
     camera_init();
     visibility_init();
     pf_register_engine_components(); // adds the handlers for engine components to prefab module
@@ -189,7 +191,8 @@ void engine_shutdown(void)
     world_areas_shutdown();
     world_shutdown();
     visibility_shutdown();
-    entity_name_map_shutdown();
+    name_entity_map_shutdown();
+    room_entity_map_shutdown();
 }
 
 bool engine_reload_world(void)

@@ -24,6 +24,7 @@ struct platform_window {
 };
 
 static platform_window *g_window_ptr = NULL;
+static int g_target_fps = 60;
 
 void platform_init(void)
 {
@@ -161,4 +162,24 @@ bool platform_take_screenshot(const char *path)
     /* Screenshot requires GL context; handled in gfx backend. */
     (void)path;
     return false;
+}
+
+void platform_set_target_fps(int fps)
+{
+    if (fps > 0) {
+        g_target_fps = fps;
+        if (g_window_ptr && g_window_ptr->handle) {
+            glfwSwapInterval(1);
+        }
+    } else {
+        g_target_fps = 0;
+        if (g_window_ptr && g_window_ptr->handle) {
+            glfwSwapInterval(0);
+        }
+    }
+}
+
+int platform_get_target_fps(void)
+{
+    return g_target_fps;
 }

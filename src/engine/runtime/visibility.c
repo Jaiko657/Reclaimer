@@ -55,9 +55,16 @@ void visibility_set_current_room(int room_id)
     if (g_in_doorway) {
         g_in_doorway = false;
         int old_room  = g_doorway_old;
+        int new_room  = g_doorway_new;
+        float fade_t  = g_doorway_t;
         g_doorway_old = -1;
         g_doorway_new = -1;
-        if (room_id == g_current_room) return; // returned to the room they came from
+        if (room_id == g_current_room) {
+            // Returned to the room they came from — fade out the partially-visible new room.
+            g_previous_room = new_room;
+            g_transition_t  = 1.0f - fade_t; // start fade-out from where fade-in stopped
+            return;
+        }
         // Exiting into new room — new room is already visible, fade out the old one.
         g_previous_room = old_room;
         g_current_room  = room_id;

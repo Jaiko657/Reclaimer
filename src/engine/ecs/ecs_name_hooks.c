@@ -1,11 +1,11 @@
 #include "engine/ecs/ecs_core.h"
-#include "engine/runtime/entity_name_map_internal.h"
+#include "engine/runtime/name_entity_map_internal.h"
 
 static void ecs_name_destroy_for_entity(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     if (!(ecs_mask[idx] & CMP_NAME)) return;
-    entity_name_map_on_destroy_entity(idx);
+    name_entity_map_on_destroy_entity(idx);
 }
 
 void ecs_register_name_component_hooks(void)

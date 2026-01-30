@@ -91,3 +91,13 @@ bool platform_take_screenshot(const char* path)
     TakeScreenshot(path);
     return true;
 }
+
+void platform_set_target_fps(int fps)
+{
+    if (fps > 0) SetTargetFPS(fps);
+}
+
+int platform_get_target_fps(void)
+{
+    return GetFPS();
+}
