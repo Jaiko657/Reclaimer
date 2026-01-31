@@ -445,6 +445,34 @@ void gfx_draw_line(gfx_vec2 a, gfx_vec2 b, float thickness, gfx_color color)
         0, 0, 1, 1, r_, g_, b_, a_);
 }
 
+void gfx_draw_circle(gfx_vec2 center, float radius, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)color;
+    LOGC(LOGCAT_REND, LOG_LVL_WARN, "gfx_draw_circle: not implemented for OpenGL backend");
+}
+
+void gfx_draw_circle_lines(gfx_vec2 center, float radius, float thickness, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)thickness;
+    (void)color;
+    LOGC(LOGCAT_REND, LOG_LVL_WARN, "gfx_draw_circle_lines: not implemented for OpenGL backend");
+}
+
+void gfx_draw_arc(gfx_vec2 center, float radius, float start_angle, float end_angle, float thickness, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)start_angle;
+    (void)end_angle;
+    (void)thickness;
+    (void)color;
+    LOGC(LOGCAT_REND, LOG_LVL_WARN, "gfx_draw_arc: not implemented for OpenGL backend");
+}
+
 static int fixed_char_width(int font_size)
 {
     (void)font_size;

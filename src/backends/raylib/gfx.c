@@ -144,6 +144,36 @@ void gfx_draw_line(gfx_vec2 a, gfx_vec2 b, float thickness, gfx_color color)
     DrawLineEx(to_rl_vec2(a), to_rl_vec2(b), thickness, to_rl_color(color));
 }
 
+void gfx_draw_circle(gfx_vec2 center, float radius, gfx_color color)
+{
+    DrawCircle((int)center.x, (int)center.y, radius, to_rl_color(color));
+}
+
+void gfx_draw_circle_lines(gfx_vec2 center, float radius, float thickness, gfx_color color)
+{
+    DrawCircleLines((int)center.x, (int)center.y, radius, to_rl_color(color));
+    (void)thickness; // raylib doesn't support line thickness for circles
+}
+
+void gfx_draw_arc(gfx_vec2 center, float radius, float start_angle, float end_angle, float thickness, gfx_color color)
+{
+    const int segments = 32;
+    Color c = to_rl_color(color);
+    float angle_step = (end_angle - start_angle) / segments;
+
+    for (int i = 0; i < segments; ++i) {
+        float a1 = start_angle + angle_step * i;
+        float a2 = start_angle + angle_step * (i + 1);
+
+        float x1 = center.x + cosf(a1 * (3.14159265f / 180.0f)) * radius;
+        float y1 = center.y + sinf(a1 * (3.14159265f / 180.0f)) * radius;
+        float x2 = center.x + cosf(a2 * (3.14159265f / 180.0f)) * radius;
+        float y2 = center.y + sinf(a2 * (3.14159265f / 180.0f)) * radius;
+
+        DrawLineEx((Vector2){x1, y1}, (Vector2){x2, y2}, thickness, c);
+    }
+}
+
 void gfx_draw_text(const char* text, int x, int y, int font_size, gfx_color color)
 {
     DrawText(text, x, y, font_size, to_rl_color(color));

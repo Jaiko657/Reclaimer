@@ -102,6 +102,31 @@ void gfx_draw_line(gfx_vec2 a, gfx_vec2 b, float thickness, gfx_color color)
     (void)color;
 }
 
+void gfx_draw_circle(gfx_vec2 center, float radius, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)color;
+}
+
+void gfx_draw_circle_lines(gfx_vec2 center, float radius, float thickness, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)thickness;
+    (void)color;
+}
+
+void gfx_draw_arc(gfx_vec2 center, float radius, float start_angle, float end_angle, float thickness, gfx_color color)
+{
+    (void)center;
+    (void)radius;
+    (void)start_angle;
+    (void)end_angle;
+    (void)thickness;
+    (void)color;
+}
+
 void gfx_draw_text(const char* text, int x, int y, int font_size, gfx_color color)
 {
     (void)text;

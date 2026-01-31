@@ -39,6 +39,9 @@ void gfx_draw_texture_pro(const gfx_texture* tex, gfx_rect src, gfx_rect dst, gf
 void gfx_draw_rect(gfx_rect r, gfx_color color);
 void gfx_draw_rect_lines(gfx_rect r, gfx_color color);
 void gfx_draw_line(gfx_vec2 a, gfx_vec2 b, float thickness, gfx_color color);
+void gfx_draw_circle(gfx_vec2 center, float radius, gfx_color color);
+void gfx_draw_circle_lines(gfx_vec2 center, float radius, float thickness, gfx_color color);
+void gfx_draw_arc(gfx_vec2 center, float radius, float start_angle, float end_angle, float thickness, gfx_color color);
 
 void gfx_draw_text(const char* text, int x, int y, int font_size, gfx_color color);
 int gfx_measure_text(const char* text, int font_size);
