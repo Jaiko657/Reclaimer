@@ -202,6 +202,7 @@ static void draw_or_enqueue_resolved(const resolved_gid_t* r,
             .y     = dst.y,
             .ox    = 0.0f,
             .oy    = 0.0f,
+            .rotation_deg = 0.0f,
             .alpha = alpha,
         };
         Item item = { .v = v, .key = painter_key, .seq = seq };

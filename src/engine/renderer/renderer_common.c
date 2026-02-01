@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#define DEG2RAD (3.14159265358979323846f / 180.0f)
+
 unsigned char u8(float x)
 {
     if (x < 0.f) x = 0.f;
@@ -41,5 +43,32 @@ gfx_rect sprite_bounds(const ecs_sprite_view_t* v)
 {
     float w = fabsf(v->src.w);
     float h = fabsf(v->src.h);
-    return (gfx_rect){ .x = v->x - v->ox, .y = v->y - v->oy, .w = w, .h = h  };
+    float theta = v->rotation_deg * DEG2RAD;
+    if (fabsf(theta) < 1e-6f) {
+        return (gfx_rect){ .x = v->x - v->ox, .y = v->y - v->oy, .w = w, .h = h  };
+    }
+
+    float c = cosf(theta);
+    float s = sinf(theta);
+    float dx[4] = { -v->ox, w - v->ox, w - v->ox, -v->ox };
+    float dy[4] = { -v->oy, -v->oy, h - v->oy, h - v->oy };
+
+    float min_x = 0.0f;
+    float max_x = 0.0f;
+    float min_y = 0.0f;
+    float max_y = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        float wx = v->x + dx[i] * c - dy[i] * s;
+        float wy = v->y + dx[i] * s + dy[i] * c;
+        if (i == 0) {
+            min_x = max_x = wx;
+            min_y = max_y = wy;
+        } else {
+            min_x = fminf(min_x, wx);
+            max_x = fmaxf(max_x, wx);
+            min_y = fminf(min_y, wy);
+            max_y = fmaxf(max_y, wy);
+        }
+    }
+    return (gfx_rect){ .x = min_x, .y = min_y, .w = max_x - min_x, .h = max_y - min_y };
 }

@@ -5,8 +5,6 @@
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_core.h"
 
-#include <math.h>
-
 static const float FRONT_KEY_BIAS = 1000000.0f;
 
 void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter_ctx)
@@ -36,6 +34,7 @@ void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter
                 .y     = cmp_pos[e].y,
                 .ox    = cmp_spr[e].ox,
                 .oy    = cmp_spr[e].oy,
+                .rotation_deg = cmp_spr[e].rotation_deg,
                 .alpha = alpha,
                 .highlighted         = cmp_spr[e].fx.highlighted,
                 .highlight_color     = cmp_spr[e].fx.highlight_color,
@@ -46,7 +45,7 @@ void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter
             gfx_rect bounds = sprite_bounds(&v);
             if (!rects_intersect(bounds, view->padded_view)) continue;
 
-            float feetY = v.y - v.oy + fabsf(v.src.h);
+            float feetY = bounds.y + bounds.h;
             float key = feetY;
             if (v.front) key += FRONT_KEY_BIAS;
             Item item = { .v = v, .key = key, .seq = (int)painter_ctx->queue->size };

@@ -32,6 +32,8 @@ bool pf_component_spr_build(const prefab_component_t* comp, const pf_override_ct
     float ox = 0.0f, oy = 0.0f;
     pf_parse_float(pf_combined_value(comp, ovr, "ox"), &ox);
     pf_parse_float(pf_combined_value(comp, ovr, "oy"), &oy);
+    float rotation_deg = 0.0f;
+    pf_parse_float(pf_combined_value(comp, ovr, "rotation"), &rotation_deg);
 
     if (!path) return false;
 
@@ -40,6 +42,7 @@ bool pf_component_spr_build(const prefab_component_t* comp, const pf_override_ct
         .src = src,
         .ox = ox,
         .oy = oy,
+        .rotation_deg = rotation_deg,
     };
     return true;
 }
@@ -47,7 +50,7 @@ bool pf_component_spr_build(const prefab_component_t* comp, const pf_override_ct
 static void pf_component_spr_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_spr_t* spr = (const pf_component_spr_t*)component;
-    cmp_add_sprite_path(e, spr->path, spr->src, spr->ox, spr->oy);
+    cmp_add_sprite_path(e, spr->path, spr->src, spr->ox, spr->oy, spr->rotation_deg);
 }
 
 const pf_component_ops_t* pf_component_spr_ops(void)

@@ -134,7 +134,7 @@ void test_ecs_destroy_releases_resources(void)
     cmp_add_position(e, 1.0f, 2.0f);
     cmp_add_size(e, 3.0f, 4.0f);
     cmp_add_phys_body(e, PHYS_DYNAMIC, 2.0f);
-    cmp_add_sprite_handle(e, (tex_handle_t){2, 3}, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f);
+    cmp_add_sprite_handle(e, (tex_handle_t){2, 3}, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f, 0.0f);
     door_tile_xy_t tiles[1] = { {1, 1} };
     cmp_add_door(e, 5.0f, 1, tiles);
 
@@ -149,7 +149,7 @@ void test_ecs_mark_cleanup_and_destroy_pipeline(void)
 {
     ecs_entity_t e = ecs_create();
     cmp_add_position(e, 1.0f, 2.0f);
-    cmp_add_sprite_handle(e, (tex_handle_t){2, 3}, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f);
+    cmp_add_sprite_handle(e, (tex_handle_t){2, 3}, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f, 0.0f);
 
     ecs_mark_destroy(e);
     ecs_cleanup_marked();
@@ -180,7 +180,7 @@ void test_cmp_add_phys_body_creates_when_requirements_met(void)
 void test_cmp_add_sprite_path_addrefs_and_releases(void)
 {
     ecs_entity_t e = ecs_create();
-    cmp_add_sprite_path(e, "dummy.png", rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.5f, 0.5f);
+    cmp_add_sprite_path(e, "dummy.png", rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.5f, 0.5f, 0.0f);
 
     TEST_ASSERT_EQUAL_INT(1, g_asset_acquire_calls);
     TEST_ASSERT_EQUAL_INT(1, g_asset_addref_calls);
@@ -254,6 +254,6 @@ void test_cmp_add_sprite_handle_skips_invalid_addref(void)
 {
     ecs_entity_t e = ecs_create();
     g_asset_valid_result = false;
-    cmp_add_sprite_handle(e, (tex_handle_t){ 1, 1 }, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f);
+    cmp_add_sprite_handle(e, (tex_handle_t){ 1, 1 }, rectf_xywh(0.0f, 0.0f, 1.0f, 1.0f), 0.0f, 0.0f, 0.0f);
     TEST_ASSERT_EQUAL_INT(0, g_asset_addref_calls);
 }

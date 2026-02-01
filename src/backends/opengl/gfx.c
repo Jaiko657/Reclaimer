@@ -375,8 +375,9 @@ void gfx_draw_texture_pro(const gfx_texture *tex, gfx_rect src, gfx_rect dst, gf
     /* Pivot at (dst.x, dst.y); top-left = pivot + R*(-origin) to match raylib. */
     float cx = dst.x;
     float cy = dst.y;
-    float c = cosf(rotation);
-    float s = sinf(rotation);
+    float rotation_rad = rotation * (float)DEG2RAD;
+    float c = cosf(rotation_rad);
+    float s = sinf(rotation_rad);
     float dx0 = -origin.x;
     float dy0 = -origin.y;
     float dx1 = dst.w - origin.x;

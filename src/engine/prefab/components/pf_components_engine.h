@@ -28,6 +28,7 @@ typedef struct {
     const char* path;
     gfx_rect src;
     float ox, oy;
+    float rotation_deg;
 } pf_component_spr_t;
 bool pf_component_spr_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_spr_t* out_spr);
 

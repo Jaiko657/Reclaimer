@@ -74,7 +74,7 @@ void cmp_add_position(ecs_entity_t e, float x, float y)
     ecs_mask[i] |= CMP_POS;
 }
 
-void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, rectf src, float ox, float oy)
+void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, rectf src, float ox, float oy, float rotation_deg)
 {
     int i = ent_index_checked(e);
     if (i < 0) return;
@@ -82,7 +82,8 @@ void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, rectf src, float ox, 
         .tex = h,
         .src = src,
         .ox = ox,
-        .oy = oy
+        .oy = oy,
+        .rotation_deg = rotation_deg
     };
     ecs_mask[i] |= CMP_SPR;
 }

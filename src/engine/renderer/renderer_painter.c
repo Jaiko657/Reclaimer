@@ -11,7 +11,7 @@ static float clampf_local(float v, float lo, float hi)
     return (v < lo) ? lo : ((v > hi) ? hi : v);
 }
 
-static void draw_sprite_highlight(const gfx_texture* tex, gfx_rect src, gfx_rect dst, gfx_vec2 origin, gfx_color color)
+static void draw_sprite_highlight(const gfx_texture* tex, gfx_rect src, gfx_rect dst, gfx_vec2 origin, float rotation_deg, gfx_color color)
 {
     if (color.a <= 0.0f) return;
 
@@ -20,7 +20,7 @@ static void draw_sprite_highlight(const gfx_texture* tex, gfx_rect src, gfx_rect
     float pulse = (60.0f + t * 120.0f) * base_a;
     gfx_color tint = (gfx_color){ .r = color.r, .g = color.g, .b = color.b, .a = pulse / 255.0f  };
 
-    gfx_draw_texture_pro(tex, src, dst, origin, 0.0f, tint);
+    gfx_draw_texture_pro(tex, src, dst, origin, rotation_deg, tint);
 }
 
 void renderer_painter_prepare(renderer_ctx_t* ctx, int max_items)
@@ -88,11 +88,11 @@ void flush_painter_queue(painter_queue_ctx_t* painter_ctx)
         gfx_vec2 origin = (gfx_vec2){ .x = v.ox, .y = v.oy  };
 
         gfx_color tint = { 1.0f, 1.0f, 1.0f, v.alpha };
-        gfx_draw_texture_pro(t, src, dst, origin, 0.0f, tint);
+        gfx_draw_texture_pro(t, src, dst, origin, v.rotation_deg, tint);
         if (v.highlighted && v.highlight_color.a > 0.0f) {
             gfx_color highlight_tint = v.highlight_color;
             highlight_tint.a *= v.alpha;
-            draw_sprite_highlight(t, src, dst, origin, highlight_tint);
+            draw_sprite_highlight(t, src, dst, origin, v.rotation_deg, highlight_tint);
         }
     }
 }

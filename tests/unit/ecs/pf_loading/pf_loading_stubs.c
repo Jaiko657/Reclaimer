@@ -96,9 +96,9 @@ void cmp_add_size(ecs_entity_t e, float hx, float hy)
     g_cmp_add_size_last_hy = hy;
 }
 
-void cmp_add_sprite_path(ecs_entity_t e, const char* path, rectf src, float ox, float oy)
+void cmp_add_sprite_path(ecs_entity_t e, const char* path, rectf src, float ox, float oy, float rotation_deg)
 {
-    (void)e; (void)path; (void)src; (void)ox; (void)oy;
+    (void)e; (void)path; (void)src; (void)ox; (void)oy; (void)rotation_deg;
 }
 
 void cmp_add_anim(ecs_entity_t e, int frame_w, int frame_h, int anim_count, const int* frames_per_anim, const anim_frame_coord_t* frames, int frame_buffer_width, float fps)

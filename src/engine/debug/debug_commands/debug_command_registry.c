@@ -2,6 +2,8 @@
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/core/logger/logger.h"
+#include "engine/runtime/name_entity_map.h"
+#include "engine/ecs/ecs_core.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -107,4 +109,42 @@ void debug_command(const char* cmd)
     }
 }
 
+
+const char* skip_ws(const char* s)
+{
+    if (!s) return NULL;
+    while (*s == ' ' || *s == '\t') s++;
+    return s;
+}
+
+// Parses either "<idx> <gen>" or "<name>" from *args and advances it to the next token.
+bool get_handle(const char** args, ecs_entity_t* out_handle)
+{
+    if (!args || !*args || !out_handle) return false;
+
+    const char* p = skip_ws(*args);
+    if (!p || *p == '\0') return false;
+
+    char token[64] = {0};
+    int token_n = 0;
+    if (sscanf(p, "%63s%n", token, &token_n) != 1 || token_n <= 0) return false;
+
+    ecs_entity_t by_name = ecs_null();
+    if (name_entity_map_get(token, &by_name) && ecs_alive_handle(by_name)) {
+        *out_handle = by_name;
+        *args = skip_ws(p + token_n);
+        return true;
+    }
+
+    unsigned int idx = 0, gen = 0;
+    int pair_n = 0;
+    if (sscanf(p, "%u %u%n", &idx, &gen, &pair_n) != 2 || pair_n <= 0) return false;
+
+    ecs_entity_t by_pair = { .idx = idx, .gen = gen };
+    if (!ecs_alive_handle(by_pair)) return false;
+
+    *out_handle = by_pair;
+    *args = skip_ws(p + pair_n);
+    return true;
+}
 #endif

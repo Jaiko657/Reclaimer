@@ -186,7 +186,8 @@ static void charger_assume_gun_sprite(int charger_idx, int gun_idx)
                           cmp_spr[gun_idx].tex,
                           cmp_spr[gun_idx].src,
                           cmp_spr[gun_idx].ox,
-                          cmp_spr[gun_idx].oy);
+                          cmp_spr[gun_idx].oy,
+                          cmp_spr[gun_idx].rotation_deg);
 }
 
 static void tool_pickup(int gun_idx, ecs_entity_t player, int player_idx)

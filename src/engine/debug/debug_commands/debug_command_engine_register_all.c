@@ -12,6 +12,8 @@ void debug_command_register_profiler(void); // in profiler_trace.c
 void debug_command_register_screenshot(void); // in screenshot.c
 void debug_command_register_visibility(void); // in visibility_debug.c
 void debug_command_register_ecs(void); // in ecs_engine_debug.c
+void debug_command_register_name_entity_map(void); // in name_entity_map.c
+void debug_command_register_room_entity_map(void); // in room_entity_map_debug.c
 void debug_command_register_logger(void); // in logger_debug.c
 
 void debug_command_engine_register_all(void)

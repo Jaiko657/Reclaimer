@@ -17,7 +17,7 @@ void ecs_register_render_component_hooks(void)
     ecs_register_component_destroy_hook(ENUM_SPR, ecs_sprite_destroy_hook);
 }
 
-void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float ox, float oy)
+void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float ox, float oy, float rotation_deg)
 {
     int i = ent_index_checked(e);
     if (i < 0) return;
@@ -27,6 +27,7 @@ void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float o
         .src = src,
         .ox = ox,
         .oy = oy,
+        .rotation_deg = rotation_deg,
         .fx = {
             .highlighted = false,
             .highlight_color = (gfx_color){ .r = 0.470588f, .g = 0.784314f, .b = 1.0f, .a = 1.0f  },
@@ -38,9 +39,9 @@ void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float o
     ecs_mask[i] |= CMP_SPR;
 }
 
-void cmp_add_sprite_path(ecs_entity_t e, const char* path, gfx_rect src, float ox, float oy)
+void cmp_add_sprite_path(ecs_entity_t e, const char* path, gfx_rect src, float ox, float oy, float rotation_deg)
 {
     tex_handle_t h = asset_acquire_texture(path);
-    cmp_add_sprite_handle(e, h, src, ox, oy);
+    cmp_add_sprite_handle(e, h, src, ox, oy, rotation_deg);
     asset_release_texture(h);
 }

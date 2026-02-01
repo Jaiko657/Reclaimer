@@ -24,6 +24,7 @@ typedef struct {
     tex_handle_t tex;
     gfx_rect src;
     float ox, oy;
+    float rotation_deg;
     cmp_sprite_fx_t fx;
 } cmp_sprite_t;
 

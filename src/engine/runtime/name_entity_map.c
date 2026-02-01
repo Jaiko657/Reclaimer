@@ -194,22 +194,6 @@ bool name_entity_map_get(const char* name, ecs_entity_t* out_entity)
     return name_map_lookup(name, out_entity);
 }
 
-#if DEBUG_BUILD
-void name_entity_map_debug_print_all(void)
-{
-    if (g_debug_names_count == 0) {
-        printf("name_entity_map: (empty)\n");
-        return;
-    }
-    for (int i = 0; i < g_debug_names_count; ++i) {
-        ecs_entity_t e = ecs_null();
-        if (name_map_lookup(g_debug_names[i], &e)) {
-            printf("  \"%s\" -> %u:%u\n", g_debug_names[i], e.idx, e.gen);
-        }
-    }
-}
-#endif
-
 void name_entity_map_on_add_component(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
@@ -233,3 +217,32 @@ void name_entity_map_on_destroy_entity(int idx)
     ecs_entity_t e = handle_from_index(idx);
     name_map_remove(name, e);
 }
+
+
+#if DEBUG_BUILD
+#include "engine/debug/debug_commands/debug_command_registry.h"
+void name_entity_map_debug_print_all(void)
+{
+    if (g_debug_names_count == 0) {
+        printf("name_entity_map: (empty)\n");
+        return;
+    }
+    for (int i = 0; i < g_debug_names_count; ++i) {
+        ecs_entity_t e = ecs_null();
+        if (name_map_lookup(g_debug_names[i], &e)) {
+            printf("  \"%s\" -> %u:%u\n", g_debug_names[i], e.idx, e.gen);
+        }
+    }
+}
+
+static void handle_get_name_entity_map(const char* args)
+{
+    (void)args;
+    name_entity_map_debug_print_all();
+}
+
+void debug_command_register_name_entity_map(void)
+{
+    dbgcmd_register_run("room_entity_map_log", handle_get_name_entity_map);
+}
+#endif
