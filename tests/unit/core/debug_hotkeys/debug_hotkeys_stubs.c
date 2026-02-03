@@ -4,16 +4,16 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "engine/asset/asset.h"
-#include "engine/runtime/camera.h"
-#include "engine/engine/engine_manager/engine_manager.h"
+#include "engine/core/asset/asset.h"
+#include "engine/services/camera/camera.h"
+#include "engine/app/engine_manager/engine_manager.h"
 #include "game/ecs/helpers/ecs_storage_helpers.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/core/logger/logger.h"
 #include "engine/renderer/renderer.h"
-#include "engine/runtime/toast.h"
+#include "engine/services/toast/toast.h"
 #include "engine/world/world_query.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 
 int g_asset_reload_calls = 0;
 int g_asset_log_calls = 0;

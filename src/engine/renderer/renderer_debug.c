@@ -2,8 +2,8 @@
 #include "engine/renderer/renderer_internal.h"
 #include "engine/world/world_query.h"
 #include "engine/world/world_areas.h"
-#include "engine/runtime/visibility.h"
-#include "engine/runtime/room_entity_map.h"
+#include "engine/services/visibility/visibility.h"
+#include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/core/time/time.h"
@@ -259,7 +259,7 @@ void renderer_debug_draw_ui(const render_view_t* view)
 }
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/runtime/toast.h"
+#include "engine/services/toast/toast.h"
 
 void renderer_set_ecs_colliders(bool v)    { g_draw_ecs_colliders = v; }
 bool renderer_get_ecs_colliders(void)      { return g_draw_ecs_colliders; }

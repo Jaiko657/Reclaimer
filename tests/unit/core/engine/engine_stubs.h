@@ -3,7 +3,7 @@
 #include <stdbool.h>
 
 #include "engine/ecs/ecs.h"
-#include "engine/runtime/camera.h"
+#include "engine/services/camera/camera.h"
 
 extern int g_platform_init_calls;
 extern int g_logger_backend_init_calls;

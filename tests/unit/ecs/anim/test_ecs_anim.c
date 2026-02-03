@@ -3,7 +3,7 @@
 #include "engine/ecs/ecs.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/utils/bump_alloc.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 
 #include <string.h>
 

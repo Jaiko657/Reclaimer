@@ -1,6 +1,6 @@
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_render.h"
-#include "engine/asset/asset.h"
+#include "engine/core/asset/asset.h"
 
 static void ecs_sprite_destroy_hook(int idx)
 {

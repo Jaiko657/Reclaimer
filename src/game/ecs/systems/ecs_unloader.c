@@ -3,7 +3,7 @@
 #include "engine/prefab/loading/pf_loading.h"
 #include "engine/ecs/ecs_proximity.h"
 #include "game/ecs/helpers/ecs_storage_helpers.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 
 static void unpacker_refresh_ready_state(int idx)
 {

@@ -1,7 +1,7 @@
 #include "engine/renderer/renderer_internal.h"
 #include "engine/world/world_areas.h"
-#include "engine/runtime/visibility.h"
-#include "engine/runtime/room_entity_map.h"
+#include "engine/services/visibility/visibility.h"
+#include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_core.h"
 

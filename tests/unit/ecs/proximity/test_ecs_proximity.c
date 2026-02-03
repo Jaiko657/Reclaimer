@@ -3,7 +3,7 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/ecs_billboards_filter.h"
 #include "engine/ecs/ecs_proximity.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 
 #include <string.h>
 

@@ -4,15 +4,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "engine/asset/asset.h"
+#include "engine/core/asset/asset.h"
 #include "engine/ecs/ecs.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_physics.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "engine/core/logger/logger.h"
 #include "engine/core/platform/platform.h"
 #include "engine/renderer/renderer.h"
-#include "engine/runtime/toast.h"
+#include "engine/services/toast/toast.h"
 #include "engine/world/world_query.h"
 
 int g_platform_init_calls = 0;

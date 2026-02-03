@@ -1,8 +1,8 @@
 #include "game/ui/ui_internal.h"
-#include "engine/gfx/gfx.h"
+#include "engine/core/gfx/gfx.h"
 #include "engine/renderer/renderer.h"
-#include "engine/asset/asset.h"
-#include "engine/asset/asset_renderer_internal.h"
+#include "engine/core/asset/asset.h"
+#include "engine/core/asset/asset_renderer_internal.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 
 #include <stddef.h>

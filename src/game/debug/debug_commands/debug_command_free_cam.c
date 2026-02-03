@@ -4,8 +4,8 @@
 #include "engine/ecs/ecs.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
-#include "engine/runtime/camera.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/services/camera/camera.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "shared/components_meta.h"
 
 #include <stdio.h>

@@ -2,7 +2,7 @@
 
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_physics.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 
 void sys_input(float dt, const input_t* in);
 void sys_physics_integrate_impl(float dt);

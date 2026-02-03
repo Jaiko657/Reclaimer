@@ -3,8 +3,8 @@
 #include "game/ecs/ecs_game_internal.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/ecs/helpers/ecs_resource_helpers.h"
-#include "engine/engine/engine_phases/engine_phase.h"
-#include "engine/runtime/camera.h"
+#include "engine/app/engine_phases/engine_phase.h"
+#include "engine/services/camera/camera.h"
 #include "engine/world/world_query.h"
 #include "engine/core/logger/logger.h"
 

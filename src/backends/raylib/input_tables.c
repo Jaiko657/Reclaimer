@@ -1,4 +1,4 @@
-#include "engine/input/input_tables.h"
+#include "engine/core/input/input_tables.h"
 
 #if !defined(HEADLESS)
 

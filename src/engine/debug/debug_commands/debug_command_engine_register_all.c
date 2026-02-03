@@ -15,6 +15,7 @@ void debug_command_register_ecs(void); // in ecs_engine_debug.c
 void debug_command_register_name_entity_map(void); // in name_entity_map.c
 void debug_command_register_room_entity_map(void); // in room_entity_map_debug.c
 void debug_command_register_logger(void); // in logger_debug.c
+void debug_command_register_engine_scenes(void); // in engine_scenes_debug.c
 
 void debug_command_engine_register_all(void)
 {
@@ -29,6 +30,7 @@ void debug_command_engine_register_all(void)
     debug_command_register_visibility();
     debug_command_register_ecs();
     debug_command_register_logger();
+    debug_command_register_engine_scenes();
 }
 
 #endif

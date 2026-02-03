@@ -188,11 +188,19 @@ static char* join_relative_path(const char* base_path, const char* rel)
     return buf;
 }
 
-size_t pf_spawn_from_map(const world_map_t* map, const char* tmx_path)
+bool pf_spawn_from_map_tracked(const world_map_t* map,
+                               const char* tmx_path,
+                               pf_spawned_entity_fn on_spawned,
+                               void* user,
+                               pf_spawn_from_map_result_t* out_result)
 {
-    if (!map) return 0;
+    pf_spawn_from_map_result_t result = {0};
 
-    size_t spawned = 0;
+    if (!map) {
+        if (out_result) *out_result = result;
+        return true;
+    }
+
     for (size_t i = 0; i < map->object_count; ++i) {
         const tiled_object_t* obj = &map->objects[i];
         const char* prefab_rel = tiled_object_get_property_value(obj, "entityprefab");
@@ -202,9 +210,23 @@ size_t pf_spawn_from_map(const world_map_t* map, const char* tmx_path)
         const char* path = resolved ? resolved : prefab_rel;
         ecs_entity_t ent = pf_spawn_entity_from_path(path, obj);
         if (resolved) free(resolved);
-        int idx = ent_index_checked(ent);
-        if (idx >= 0) spawned++;
+        if (ent_index_checked(ent) >= 0) {
+            result.spawned_count++;
+            if (on_spawned) {
+                on_spawned(ent, user);
+            }
+        } else {
+            result.failed_count++;
+        }
     }
 
-    return spawned;
+    if (out_result) *out_result = result;
+    return result.failed_count == 0;
+}
+
+size_t pf_spawn_from_map(const world_map_t* map, const char* tmx_path)
+{
+    pf_spawn_from_map_result_t result = {0};
+    (void)pf_spawn_from_map_tracked(map, tmx_path, NULL, NULL, &result);
+    return result.spawned_count;
 }

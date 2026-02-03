@@ -2,9 +2,9 @@
 
 #include "engine/ecs/ecs_engine.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/runtime/name_entity_map.h"
-#include "engine/runtime/name_entity_map_internal.h"
-#include "engine/runtime/room_entity_map.h"
+#include "engine/services/name_entity_map/name_entity_map.h"
+#include "engine/services/name_entity_map/name_entity_map_internal.h"
+#include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/world/world_areas.h"
 #include "shared/components_meta.h"
 

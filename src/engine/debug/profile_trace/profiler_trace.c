@@ -331,7 +331,7 @@ void prof_trace_system_end(int tid, uint32_t frame_id)
 }
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/runtime/toast.h"
+#include "engine/services/toast/toast.h"
 
 static bool trace_next_prefix(char* out_prefix, size_t cap)
 {

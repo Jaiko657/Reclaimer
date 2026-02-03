@@ -2,8 +2,8 @@
 #include "engine/ecs/ecs_proximity.h"
 #include "engine/renderer/renderer.h"
 #include "engine/world/world.h"
-#include "engine/asset/asset.h"
-#include "engine/runtime/toast.h"
+#include "engine/core/asset/asset.h"
+#include "engine/services/toast/toast.h"
 
 ComponentMask   ecs_mask[ECS_MAX_ENTITIES];
 uint32_t        ecs_gen[ECS_MAX_ENTITIES];

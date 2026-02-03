@@ -2,13 +2,13 @@
 #if DEBUG_BUILD
 
 #include "engine/renderer/renderer.h"
-#include "engine/input/input.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/core/input/input.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/inspect_tool/inspect_tool.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/debug/screenshot/screenshot.h"
-#include "engine/runtime/toast.h"
+#include "engine/services/toast/toast.h"
 #include "shared/actions.h"
 
 #include <stdio.h>

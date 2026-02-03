@@ -1,7 +1,7 @@
 #include "unity.h"
 
 #include "game/ecs/ecs_game.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "shared/actions.h"
 #include "ecs_liftable_stubs.h"
 

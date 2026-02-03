@@ -4,8 +4,8 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_render.h"
 #include "ecs_core_stubs.h"
-#include "engine/input/input.h"
-#include "engine/engine/engine_scheduler/engine_register_systems.h"
+#include "engine/core/input/input.h"
+#include "engine/app/engine_scheduler/engine_register_systems.h"
 #include "game/ecs/game_register_systems.h"
 
 void setUp(void)

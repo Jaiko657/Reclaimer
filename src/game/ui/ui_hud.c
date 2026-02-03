@@ -1,5 +1,5 @@
 #include "game/ui/ui_internal.h"
-#include "engine/gfx/gfx.h"
+#include "engine/core/gfx/gfx.h"
 #include "engine/renderer/renderer.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 

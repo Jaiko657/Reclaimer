@@ -88,7 +88,7 @@ int main(int argc, char **argv)
     Nob_File_Paths sources = {0};
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
     nob_da_append(&sources, "tests/unit/core/input/raylib_stubs.c");
-    nob_da_append(&sources, "src/engine/input/input.c");
+    nob_da_append(&sources, "src/engine/core/input/input.c");
     nob_da_append(&sources, "src/backends/raylib/input.c");
     nob_da_append(&sources, "src/backends/raylib/input_tables.c");
     nob_da_append(&sources, "tests/unit/core/input/test_input.c");

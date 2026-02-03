@@ -5,7 +5,7 @@
 #include "game/ui/ui.h"
 #include "game/debug/debug_str/debug_str_game_register_all.h"
 #include "game/debug/debug_commands/debug_command_game_register_all.h"
-#include "engine/engine/engine_manager/engine_manager.h"
+#include "engine/app/engine_manager/engine_manager.h"
 #include "game/ecs/game_register_systems.h"
 
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.

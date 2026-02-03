@@ -3,10 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "engine/gfx/gfx_types.h"
+#include "engine/core/gfx/gfx_types.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_physics_types.h"
-#include "engine/asset/tex_handle.h"
+#include "engine/core/asset/tex_handle.h"
 
 // ===== Engine component storage types =====
 typedef struct { float x, y; } cmp_position_t;

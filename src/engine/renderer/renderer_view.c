@@ -1,5 +1,5 @@
 #include "engine/renderer/renderer_internal.h"
-#include "engine/runtime/camera.h"
+#include "engine/services/camera/camera.h"
 
 static gfx_rect camera_view_rect(const gfx_camera2d* cam)
 {

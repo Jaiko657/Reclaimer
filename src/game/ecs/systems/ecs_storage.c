@@ -3,8 +3,8 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_resource_helpers.h"
 #include "engine/ecs/ecs_proximity.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
-#include "engine/runtime/toast.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "engine/services/toast/toast.h"
 static void sys_storage_deposit_impl(void)
 {
     ecs_prox_iter_t it = ecs_prox_stay_begin();

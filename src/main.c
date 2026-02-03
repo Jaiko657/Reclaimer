@@ -1,5 +1,5 @@
-#include "engine/engine/engine_manager/engine_manager.h"
-#include "engine/engine/engine_phases/engine_phase.h"
+#include "engine/app/engine_manager/engine_manager.h"
+#include "engine/app/engine_phases/engine_phase.h"
 #include "game/game.h"
 
 static void game_init_phase(engine_phase_t phase, void* data)

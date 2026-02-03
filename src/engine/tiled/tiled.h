@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine/asset/tex_handle.h"
+#include "engine/core/asset/tex_handle.h"
 #include "engine/tiled/tiled_types.h"
 #include "engine/world/world_map.h"
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/ecs/ecs.h"
-#include "engine/asset/asset.h"
+#include "engine/core/asset/asset.h"
 
 // Sprite view — used by the painter queue.
 typedef struct {

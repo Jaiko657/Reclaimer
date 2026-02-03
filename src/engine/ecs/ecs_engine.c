@@ -2,7 +2,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/debug/debug_str/debug_str_engine_register_all.h"
 #include "engine/debug/debug_commands/debug_command_engine_register_all.h"
-#include "engine/runtime/name_entity_map_internal.h"
+#include "engine/services/name_entity_map/name_entity_map_internal.h"
 #include <math.h>
 #include <string.h>
 

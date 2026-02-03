@@ -1,9 +1,9 @@
 #include "engine/renderer/renderer_internal.h"
-#include "engine/asset/asset_renderer_internal.h"
+#include "engine/core/asset/asset_renderer_internal.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
 #include "engine/world/world_areas.h"
-#include "engine/runtime/visibility.h"
+#include "engine/services/visibility/visibility.h"
 
 #include <limits.h>
 #include <math.h>

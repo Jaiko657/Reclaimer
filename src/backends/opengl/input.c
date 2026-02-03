@@ -1,5 +1,5 @@
-#include "engine/input/input_backend.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input_backend.h"
+#include "engine/core/input/input.h"
 #include "opengl_ctx.h"
 
 #include <GLFW/glfw3.h>

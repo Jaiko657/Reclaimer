@@ -2,7 +2,7 @@
 
 #include "ecs_registration_stubs.h"
 #include "engine/ecs/ecs.h"
-#include "engine/engine/engine_scheduler/engine_register_systems.h"
+#include "engine/app/engine_scheduler/engine_register_systems.h"
 #include "game/ecs/game_register_systems.h"
 
 static void assert_registration(int idx, systems_phase_t phase, int order, const char* name)

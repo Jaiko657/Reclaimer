@@ -1,5 +1,5 @@
 #include "engine/renderer/renderer_internal.h"
-#include "engine/runtime/effects.h"
+#include "engine/services/effects/effects.h"
 
 #include <math.h>
 

@@ -1,8 +1,8 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/world/world_areas.h"
-#include "engine/runtime/visibility.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/services/visibility/visibility.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 
 void sys_room_tracker(float dt, const input_t *in)
 {

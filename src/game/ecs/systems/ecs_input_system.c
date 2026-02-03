@@ -1,8 +1,8 @@
 //==== FROM ecs_input_system.c ====
 #include "game/ecs/ecs_game.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "shared/actions.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 
 static facing_t dir_from_input(const input_t* in, facing_t fallback)
 {

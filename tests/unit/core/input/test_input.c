@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "raylib.h"
 
 static void reset_input_state(void)

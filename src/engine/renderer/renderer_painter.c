@@ -1,5 +1,5 @@
 #include "engine/renderer/renderer_internal.h"
-#include "engine/asset/asset_renderer_internal.h"
+#include "engine/core/asset/asset_renderer_internal.h"
 #include "engine/core/logger/logger.h"
 #include "engine/core/time/time.h"
 

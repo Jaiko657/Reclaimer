@@ -88,7 +88,7 @@ int main(int argc, char **argv)
     Nob_File_Paths sources = {0};
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
     nob_da_append(&sources, "src/engine/core/logger/logger.c");
-    nob_da_append(&sources, "src/engine/engine/engine_scheduler/engine_scheduler.c");
+    nob_da_append(&sources, "src/engine/app/engine_scheduler/engine_scheduler.c");
     nob_da_append(&sources, "tests/unit/ecs/test_ecs_systems.c");
     nob_da_append(&sources, runner_path);
 

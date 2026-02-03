@@ -1,6 +1,6 @@
 #include "game/prefab/pf_components_game.h"
 #include "game/ecs/ecs_game.h"
-#include "engine/runtime/name_entity_map.h"
+#include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/core/logger/logger.h"
 
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader)

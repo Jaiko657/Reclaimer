@@ -1,7 +1,7 @@
 #include "engine/renderer/renderer.h"
 #include "engine/renderer/renderer_internal.h"
 #include "engine/core/logger/logger.h"
-#include "engine/runtime/camera.h"
+#include "engine/services/camera/camera.h"
 #include "engine/core/platform/platform.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"

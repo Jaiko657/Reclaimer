@@ -3,11 +3,11 @@
 
 #include <string.h>
 
-#include "engine/asset/asset.h"
-#include "engine/runtime/camera.h"
-#include "engine/runtime/toast.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
-#include "engine/engine/engine_scheduler/engine_register_systems.h"
+#include "engine/core/asset/asset.h"
+#include "engine/services/camera/camera.h"
+#include "engine/services/toast/toast.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_register_systems.h"
 #include "game/ecs/game_register_systems.h"
 #include "engine/core/logger/logger.h"
 #include "engine/world/world.h"

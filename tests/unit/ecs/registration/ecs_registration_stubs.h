@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 
 typedef struct {
     systems_phase_t phase;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine/gfx/gfx.h"
+#include "engine/core/gfx/gfx.h"
 #include "engine/ecs/ecs.h"
 #include "engine/ecs/ecs_render.h"
 #include "engine/utils/dynarray.h"

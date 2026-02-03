@@ -1,7 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
-#include "engine/gfx/gfx.h"
+#include "engine/core/gfx/gfx.h"
 
 typedef enum {
     WORLD_TILE_VOID = 0,   // out of bounds / unknown

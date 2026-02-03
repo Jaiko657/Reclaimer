@@ -2,7 +2,7 @@
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/core/logger/logger.h"
-#include "engine/runtime/name_entity_map.h"
+#include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/ecs/ecs_core.h"
 
 #include <stdio.h>

@@ -1,6 +1,6 @@
 #include "game/ecs/game_register_systems.h"
 
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 
 // Find wrapper definitions via `SYSTEMS_ADAPT_*(sys_*_adapt`.
 // The definitions are in their respective modules.

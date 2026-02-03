@@ -1,5 +1,5 @@
 #include "engine/ecs/ecs_core.h"
-#include "engine/runtime/name_entity_map_internal.h"
+#include "engine/services/name_entity_map/name_entity_map_internal.h"
 
 static void ecs_name_destroy_for_entity(int idx)
 {

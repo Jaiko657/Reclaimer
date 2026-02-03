@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "debug_hotkeys_stubs.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "shared/actions.h"
 #include "game/ecs/ecs_game.h"
 

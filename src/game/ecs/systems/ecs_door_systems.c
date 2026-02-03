@@ -1,9 +1,9 @@
 //==== FROM ecs_door_systems.c ====
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_proximity.h"
-#include "engine/input/input.h"
+#include "engine/core/input/input.h"
 #include "shared/actions.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_map.h"
 
 static void sys_doors_tick(float dt);

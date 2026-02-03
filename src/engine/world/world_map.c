@@ -1,5 +1,5 @@
 #include "engine/world/world_map.h"
-#include "engine/engine/engine_scheduler/engine_scheduler.h"
+#include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_collision_internal.h"
 #include "engine/core/logger/logger.h"
 #include "engine/utils/dynarray.h"
