@@ -3,13 +3,10 @@
 #if DEBUG_BUILD
 
 void debug_command_register_free_cam(void);
-void debug_command_register_player(void);
 
 void debug_command_game_register_all(void)
 {
     debug_command_register_free_cam();
-    debug_command_register_player();
 }
 
 #endif
-
