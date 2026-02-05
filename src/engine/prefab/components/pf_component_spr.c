@@ -55,11 +55,12 @@ static void pf_component_spr_apply(ecs_entity_t e, const void* component)
 
 const pf_component_ops_t* pf_component_spr_ops(void)
 {
-    static const pf_component_ops_t ops = {
-        .id = ENUM_SPR,
+    static pf_component_ops_t ops = {
+        .id = 0,
         .component_size = sizeof(pf_component_spr_t),
         .build = (pf_build_fn)pf_component_spr_build,
         .apply = pf_component_spr_apply,
     };
+    ops.id = CMP_SPR;
     return &ops;
 }

@@ -22,5 +22,5 @@ void cmp_add_liftable(ecs_entity_t e)
         .recycle_active     = false,
         .recycle_target_y   = 0.0f
     };
-    ecs_mask[i] |= CMP_LIFTABLE;
+    ecs_mask[i] |= CMP_MASK(CMP_LIFTABLE);
 }

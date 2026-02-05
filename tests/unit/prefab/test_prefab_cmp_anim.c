@@ -7,7 +7,7 @@
 static prefab_component_t make_anim_comp(const char* type_name, prefab_anim_def_t* anim)
 {
     return (prefab_component_t){
-        .id = ENUM_COMPONENT_COUNT,
+        .id = ECS_MAX_COMPONENTS,
         .type_name = (char*)type_name,
         .props = NULL,
         .prop_count = 0,

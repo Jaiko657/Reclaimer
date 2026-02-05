@@ -127,7 +127,7 @@ void draw_debug_collision_overlays(const render_view_t* view)
         if (g_draw_ecs_colliders) {
             for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
                 if (!ecs_alive_idx(e)) continue;
-                if ((ecs_mask[e] & (CMP_POS | CMP_COL)) != (CMP_POS | CMP_COL)) continue;
+                if ((ecs_mask[e] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) continue;
                 gfx_rect bounds = collider_bounds_at(cmp_pos[e].x, cmp_pos[e].y, cmp_col[e].hx, cmp_col[e].hy);
                 draw_collider_outline(bounds, &view->padded_view, ecs_hidden_color);
             }
@@ -147,7 +147,7 @@ void draw_debug_collision_overlays(const render_view_t* view)
                     for (int i = 0; i < list->count; ++i) {
                         int e = list->entity_idx[i];
                         if (!ecs_alive_idx(e)) continue;
-                        if (!(ecs_mask[e] & CMP_COL)) continue;
+                        if (!(ecs_mask[e] & CMP_MASK(CMP_COL))) continue;
 
                         gfx_rect bounds = collider_bounds_at(
                             cmp_pos[e].x, cmp_pos[e].y,
@@ -162,8 +162,8 @@ void draw_debug_collision_overlays(const render_view_t* view)
         if (g_draw_phys_colliders) {
             for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
                 if (!ecs_alive_idx(e)) continue;
-                if ((ecs_mask[e] & (CMP_POS | CMP_COL)) != (CMP_POS | CMP_COL)) continue;
-                if (!(ecs_mask[e] & CMP_PHYS_BODY) || !cmp_phys_body[e].created) continue;
+                if ((ecs_mask[e] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) continue;
+                if (!(ecs_mask[e] & CMP_MASK(CMP_PHYS_BODY)) || !cmp_phys_body[e].created) continue;
                 gfx_rect bounds = collider_bounds_at(cmp_pos[e].x, cmp_pos[e].y, cmp_col[e].hx, cmp_col[e].hy);
                 draw_collider_outline(bounds, &view->padded_view, phys_color);
             }
@@ -219,9 +219,9 @@ void draw_debug_trigger_overlays(const render_view_t* view)
     if (!g_draw_triggers) return;
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        if ((ecs_mask[e] & (CMP_POS | CMP_TRIGGER)) != (CMP_POS | CMP_TRIGGER)) continue;
-        float hx = (ecs_mask[e] & CMP_COL) ? cmp_col[e].hx : 0.0f;
-        float hy = (ecs_mask[e] & CMP_COL) ? cmp_col[e].hy : 0.0f;
+        if ((ecs_mask[e] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_TRIGGER))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_TRIGGER))) continue;
+        float hx = (ecs_mask[e] & CMP_MASK(CMP_COL)) ? cmp_col[e].hx : 0.0f;
+        float hy = (ecs_mask[e] & CMP_MASK(CMP_COL)) ? cmp_col[e].hy : 0.0f;
         float pad = cmp_trigger[e].pad;
         gfx_rect bounds = (gfx_rect){
             .x = cmp_pos[e].x - hx - pad,

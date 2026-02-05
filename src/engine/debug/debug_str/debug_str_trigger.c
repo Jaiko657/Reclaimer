@@ -18,7 +18,7 @@ static bool debug_str_trigger(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_trigger(void)
 {
-    debug_str_register(ENUM_TRIGGER, debug_str_trigger);
+    debug_str_register(CMP_TRIGGER, debug_str_trigger);
 }
 
 #endif

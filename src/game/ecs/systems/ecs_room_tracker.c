@@ -10,7 +10,7 @@ void sys_room_tracker(float dt, const input_t *in)
 
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        if ((ecs_mask[e] & (CMP_PLAYER | CMP_POS)) != (CMP_PLAYER | CMP_POS)) continue;
+        if ((ecs_mask[e] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS))) != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS))) continue;
 
         float px = cmp_pos[e].x;
         float py = cmp_pos[e].y;

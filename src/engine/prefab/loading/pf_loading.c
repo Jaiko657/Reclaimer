@@ -23,15 +23,15 @@ typedef struct pf_loading_built_entity_t {
     ComponentMask present_mask;
     ComponentMask built_mask;
     ComponentMask override_mask;
-    void* component_data[ENUM_COMPONENT_COUNT];
+    void* component_data[ECS_MAX_COMPONENTS];
 } pf_loading_built_entity_t;
 
 static void pf_loading_built_entity_free(pf_loading_built_entity_t* built)
 {
     if (!built) return;
-    for (int i = 0; i < ENUM_COMPONENT_COUNT; ++i) {
+    for (int i = 0; i < ECS_MAX_COMPONENTS; ++i) {
         if (!built->component_data[i]) continue;
-        const pf_component_ops_t* ops = pf_register_get((ComponentEnum)i);
+        const pf_component_ops_t* ops = pf_register_get((ecs_component_t)i);
         if (ops && ops->free) {
             ops->free(built->component_data[i]);
         }
@@ -46,8 +46,8 @@ static void pf_loading_build_entity_components(pf_loading_built_entity_t* built,
 
     for (size_t i = 0; i < prefab->component_count; ++i) {
         const prefab_component_t* comp = &prefab->components[i];
-        built->present_mask |= (1ull << comp->id);
-        if (comp->override_after_spawn) built->override_mask |= (1ull << comp->id);
+        built->present_mask |= CMP_MASK(comp->id);
+        if (comp->override_after_spawn) built->override_mask |= CMP_MASK(comp->id);
 
         const pf_component_ops_t* ops = pf_register_get(comp->id);
         if (!ops) {
@@ -66,19 +66,19 @@ static void pf_loading_build_entity_components(pf_loading_built_entity_t* built,
                 free(data);
                 data = NULL;
             } else {
-                built->built_mask |= (1ull << comp->id);
+                built->built_mask |= CMP_MASK(comp->id);
             }
             built->component_data[comp->id] = data;
         } else {
             bool ok = ops->build ? ops->build(comp, ovr, NULL) : true;
             if (ok) {
-                built->built_mask |= (1ull << comp->id);
+                built->built_mask |= CMP_MASK(comp->id);
             }
         }
     }
 }
 
-static void ensure_component_slot(pf_loading_built_entity_t* built, ComponentEnum id)
+static void ensure_component_slot(pf_loading_built_entity_t* built, ecs_component_t id)
 {
     if (built->component_data[id]) return;
     const pf_component_ops_t* ops = pf_register_get(id);
@@ -91,23 +91,24 @@ static void ensure_component_slot(pf_loading_built_entity_t* built, ComponentEnu
         LOGC(LOGCAT_PREFAB, LOG_LVL_FATAL, "prefab: allocation failed for component %d", (int)id);
         abort();
     }
-    built->built_mask |= (1ull << id);
+    built->built_mask |= CMP_MASK(id);
 }
 
 static void pf_loading_apply_overrides(pf_loading_built_entity_t* built, const pf_override_ctx_t* ovr)
 {
     if (!built || !ovr || !ovr->enabled) return;
 
-    for (int i = 0; i < ENUM_COMPONENT_COUNT; ++i) {
-        const pf_component_ops_t* ops = pf_register_get((ComponentEnum)i);
+    const int component_count = ecs_component_count();
+    for (int i = 0; i < component_count; ++i) {
+        const pf_component_ops_t* ops = pf_register_get((ecs_component_t)i);
         if (!ops || !ops->override) continue;
 
-        const bool has_component = (built->built_mask & (1ull << i)) != 0;
-        const bool override_flag = (built->override_mask & (1ull << i)) != 0;
+        const bool has_component = (built->built_mask & CMP_MASK(i)) != 0;
+        const bool override_flag = (built->override_mask & CMP_MASK(i)) != 0;
         const bool override_missing = (!has_component && ops->override_if_missing);
         if (!override_flag && !override_missing) continue;
 
-        ensure_component_slot(built, (ComponentEnum)i);
+        ensure_component_slot(built, (ecs_component_t)i);
         ops->override(ovr, built->component_data[i]);
     }
 }
@@ -116,9 +117,10 @@ static void pf_loading_add_to_ecs(ecs_entity_t e, const pf_loading_built_entity_
 {
     if (!built) return;
 
-    for (int i = 0; i < ENUM_COMPONENT_COUNT; ++i) {
-        if ((built->built_mask & (1ull << i)) == 0) continue;
-        const pf_component_ops_t* ops = pf_register_get((ComponentEnum)i);
+    const int component_count = ecs_component_count();
+    for (int i = 0; i < component_count; ++i) {
+        if ((built->built_mask & CMP_MASK(i)) == 0) continue;
+        const pf_component_ops_t* ops = pf_register_get((ecs_component_t)i);
         if (!ops || !ops->apply) {
             LOGC(LOGCAT_PREFAB, LOG_LVL_FATAL, "prefab: missing apply for component %d", i);
             abort();
@@ -126,7 +128,7 @@ static void pf_loading_add_to_ecs(ecs_entity_t e, const pf_loading_built_entity_
         ops->apply(e, built->component_data[i]);
     }
 
-    if ((built->present_mask & CMP_SPR) != 0 && (built->built_mask & CMP_SPR) == 0) {
+    if ((built->present_mask & CMP_MASK(CMP_SPR)) != 0 && (built->built_mask & CMP_MASK(CMP_SPR)) == 0) {
         LOGC(LOGCAT_PREFAB, LOG_LVL_WARN, "prefab spr missing path");
     }
 }

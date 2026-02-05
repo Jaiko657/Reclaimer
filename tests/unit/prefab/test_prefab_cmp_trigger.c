@@ -7,7 +7,7 @@
 static prefab_component_t make_comp(const char* type_name, prefab_kv_t* props, size_t prop_count)
 {
     return (prefab_component_t){
-        .id = ENUM_COMPONENT_COUNT,
+        .id = ECS_MAX_COMPONENTS,
         .type_name = (char*)type_name,
         .props = props,
         .prop_count = prop_count,
@@ -52,6 +52,6 @@ void test_prefab_cmp_trigger_build_uses_object_proximity_radius_when_pad_missing
     pf_component_trigger_t out = {0};
     TEST_ASSERT_TRUE(pf_component_trigger_build(&comp, &ovr, &out));
     TEST_ASSERT_EQUAL_FLOAT(12.5f, out.pad);
-    TEST_ASSERT_TRUE((out.target_mask & CMP_RESOURCE) != 0);
-    TEST_ASSERT_TRUE((out.target_mask & CMP_COL) != 0);
+    TEST_ASSERT_TRUE((out.target_mask & CMP_MASK(CMP_RESOURCE)) != 0);
+    TEST_ASSERT_TRUE((out.target_mask & CMP_MASK(CMP_COL)) != 0);
 }

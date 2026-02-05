@@ -18,7 +18,7 @@ static bool debug_str_anim(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_anim(void)
 {
-    debug_str_register(ENUM_ANIM, debug_str_anim);
+    debug_str_register(CMP_ANIM, debug_str_anim);
 }
 
 #endif

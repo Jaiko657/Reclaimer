@@ -10,7 +10,7 @@ typedef struct {
 } prefab_kv_t;
 
 typedef struct prefab_component_t {
-    ComponentEnum id;
+    ecs_component_t id;
     char* type_name;
     char* xml;
     prefab_kv_t* props;

@@ -8,5 +8,5 @@ void cmp_add_unpacker(ecs_entity_t e)
         .ready = true,
         .spawned_entity = ecs_null()
     };
-    ecs_mask[i] |= CMP_UNPACKER;
+    ecs_mask[i] |= CMP_MASK(CMP_UNPACKER);
 }

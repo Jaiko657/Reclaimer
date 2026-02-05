@@ -14,8 +14,8 @@ static void sys_storage_deposit_impl(void)
         int ib = ent_index_checked(v.matched_entity);
         if (ia < 0 || ib < 0) continue;
 
-        if ((ecs_mask[ia] & CMP_STORAGE) == 0) continue;
-        if ((ecs_mask[ib] & (CMP_RESOURCE | CMP_LIFTABLE)) != (CMP_RESOURCE | CMP_LIFTABLE)) continue;
+        if ((ecs_mask[ia] & CMP_MASK(CMP_STORAGE)) == 0) continue;
+        if ((ecs_mask[ib] & (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) continue;
 
         cmp_liftable_t* g = &cmp_liftable[ib];
         if (g->state == GRAV_GUN_STATE_HELD) continue;
@@ -45,7 +45,7 @@ static void sys_storage_deposit_impl(void)
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_LIFTABLE) == 0) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_LIFTABLE)) == 0) continue;
         cmp_liftable[i].just_dropped = false;
     }
 }

@@ -8,5 +8,5 @@ void cmp_add_gun_charger(ecs_entity_t e)
         .stored_gun = ecs_null(),
         .flash_timer = 0.0f
     };
-    ecs_mask[i] |= CMP_GUN_CHARGER;
+    ecs_mask[i] |= CMP_MASK(CMP_GUN_CHARGER);
 }

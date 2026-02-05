@@ -17,7 +17,7 @@ static bool debug_str_spr(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_spr(void)
 {
-    debug_str_register(ENUM_SPR, debug_str_spr);
+    debug_str_register(CMP_SPR, debug_str_spr);
 }
 
 #endif

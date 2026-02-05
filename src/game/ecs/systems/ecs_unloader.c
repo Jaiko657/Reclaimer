@@ -7,7 +7,7 @@
 
 static void unpacker_refresh_ready_state(int idx)
 {
-    if ((ecs_mask[idx] & CMP_UNPACKER) == 0) return;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_UNPACKER)) == 0) return;
     cmp_unpacker_t* u = &cmp_unpacker[idx];
     if (!u->ready && !ecs_alive_handle(u->spawned_entity)) {
         u->ready = true;
@@ -19,7 +19,7 @@ static void sys_unloader_tick_impl(void)
 {
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_UNPACKER) == 0) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_UNPACKER)) == 0) continue;
         unpacker_refresh_ready_state(i);
     }
 
@@ -35,8 +35,8 @@ static void sys_unloader_tick_impl(void)
         int ia = ent_index_checked(v.trigger_owner);
         int ib = ent_index_checked(v.matched_entity);
         if (ia < 0 || ib < 0) continue;
-        if ((ecs_mask[ia] & CMP_UNLOADER) == 0) continue;
-        if ((ecs_mask[ib] & (CMP_STORAGE | CMP_LIFTABLE)) != (CMP_STORAGE | CMP_LIFTABLE)) continue;
+        if ((ecs_mask[ia] & CMP_MASK(CMP_UNLOADER)) == 0) continue;
+        if ((ecs_mask[ib] & (CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE))) continue;
 
         if (!has_target[ia]) {
             has_target[ia] = true;
@@ -46,14 +46,14 @@ static void sys_unloader_tick_impl(void)
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_UNLOADER) == 0) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_UNLOADER)) == 0) continue;
         if (!has_target[i]) continue;
 
         cmp_unloader_t* unloader = &cmp_unloader[i];
 
         ecs_entity_t unpacker = unloader->unpacker_handle;
         int unpacker_idx = ent_index_checked(unpacker);
-        if (unpacker_idx < 0 || (ecs_mask[unpacker_idx] & CMP_UNPACKER) == 0) continue;
+        if (unpacker_idx < 0 || (ecs_mask[unpacker_idx] & CMP_MASK(CMP_UNPACKER)) == 0) continue;
         unpacker_refresh_ready_state(unpacker_idx);
         if (!cmp_unpacker[unpacker_idx].ready) continue;
 
@@ -62,9 +62,9 @@ static void sys_unloader_tick_impl(void)
             continue;
         }
 
-        float spawn_x = (ecs_mask[i] & CMP_POS) ? cmp_pos[i].x : 0.0f;
-        float spawn_y = (ecs_mask[i] & CMP_POS) ? cmp_pos[i].y : 0.0f;
-        if ((ecs_mask[unpacker_idx] & CMP_POS) != 0) {
+        float spawn_x = (ecs_mask[i] & CMP_MASK(CMP_POS)) ? cmp_pos[i].x : 0.0f;
+        float spawn_y = (ecs_mask[i] & CMP_MASK(CMP_POS)) ? cmp_pos[i].y : 0.0f;
+        if ((ecs_mask[unpacker_idx] & CMP_MASK(CMP_POS)) != 0) {
             spawn_x = cmp_pos[unpacker_idx].x;
             spawn_y = cmp_pos[unpacker_idx].y;
         }

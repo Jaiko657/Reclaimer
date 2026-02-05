@@ -94,9 +94,9 @@ void test_debug_hotkeys_inspect_click_logs_components(void)
 {
     int idx = 1;
     g_ecs_alive[idx] = true;
-    ecs_mask[idx] = CMP_POS | CMP_COL | CMP_VEL | CMP_PHYS_BODY | CMP_SPR | CMP_ANIM |
-                    CMP_PLAYER | CMP_STORAGE |
-                    CMP_TRIGGER | CMP_BILLBOARD | CMP_LIFTABLE | CMP_DOOR;
+    ecs_mask[idx] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_PHYS_BODY) |
+                    CMP_MASK(CMP_SPR) | CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_STORAGE) |
+                    CMP_MASK(CMP_TRIGGER) | CMP_MASK(CMP_BILLBOARD) | CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_DOOR);
 
     cmp_pos[idx].x = 5.0f;
     cmp_pos[idx].y = 5.0f;
@@ -128,7 +128,7 @@ void test_debug_hotkeys_inspect_click_logs_components(void)
     cmp_anim[idx].current_time = 0.0f;
 
     cmp_trigger[idx].pad = 1.0f;
-    cmp_trigger[idx].target_mask = CMP_RESOURCE;
+    cmp_trigger[idx].target_mask = CMP_MASK(CMP_RESOURCE);
 
     cmp_billboard[idx].y_offset = 1.0f;
     cmp_billboard[idx].linger = 2.0f;

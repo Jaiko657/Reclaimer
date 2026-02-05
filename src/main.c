@@ -2,6 +2,8 @@
 #include "engine/app/engine_phases/engine_phase.h"
 #include "game/game.h"
 
+#include <stddef.h>
+
 static void game_init_phase(engine_phase_t phase, void* data)
 {
     (void)phase;

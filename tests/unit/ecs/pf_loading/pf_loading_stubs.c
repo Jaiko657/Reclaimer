@@ -75,7 +75,7 @@ void cmp_add_position(ecs_entity_t e, float x, float y)
     if (idx < 0) return;
     g_cmp_add_position_calls++;
     cmp_pos[idx] = (cmp_position_t){ x, y };
-    ecs_mask[idx] |= CMP_POS;
+    ecs_mask[idx] |= CMP_MASK(CMP_POS);
 }
 
 void cmp_add_velocity(ecs_entity_t e, float x, float y, facing_t direction)
@@ -126,21 +126,21 @@ void cmp_add_liftable(ecs_entity_t e)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
-    ecs_mask[idx] |= CMP_LIFTABLE;
+    ecs_mask[idx] |= CMP_MASK(CMP_LIFTABLE);
 }
 
 void cmp_add_grav_gun(ecs_entity_t e)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
-    ecs_mask[idx] |= CMP_GRAV_GUN;
+    ecs_mask[idx] |= CMP_MASK(CMP_GRAV_GUN);
 }
 
 void cmp_add_gun_charger(ecs_entity_t e)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
-    ecs_mask[idx] |= CMP_GUN_CHARGER;
+    ecs_mask[idx] |= CMP_MASK(CMP_GUN_CHARGER);
 }
 
 void cmp_add_trigger(ecs_entity_t e, float pad, ComponentMask target_mask, trigger_match_t match)
@@ -324,7 +324,7 @@ static void stub_noop_apply(ecs_entity_t e, const void* component)
 void pf_register_engine_components(void)
 {
     pf_register_set(&(pf_component_ops_t){
-        .id = ENUM_POS,
+        .id = 0,
         .component_size = sizeof(pf_component_pos_t),
         .build = (pf_build_fn)pf_component_pos_build,
         .apply = stub_pos_apply,
@@ -333,7 +333,7 @@ void pf_register_engine_components(void)
     });
 
     pf_register_set(&(pf_component_ops_t){
-        .id = ENUM_COL,
+        .id = 0,
         .component_size = sizeof(pf_component_col_t),
         .build = (pf_build_fn)pf_component_col_build,
         .apply = stub_col_apply,
@@ -342,7 +342,7 @@ void pf_register_engine_components(void)
     });
 
     pf_register_set(&(pf_component_ops_t){
-        .id = ENUM_SPR,
+        .id = 0,
         .component_size = sizeof(pf_component_spr_t),
         .build = (pf_build_fn)pf_component_spr_build,
         .apply = stub_noop_apply,
@@ -365,7 +365,7 @@ void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...)
     if (lvl == LOG_LVL_WARN) g_log_warn_calls++;
 }
 
-void ecs_register_component_destroy_hook(ComponentEnum comp, ecs_component_hook_fn fn)
+void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hook_fn fn)
 {
     (void)comp;
     (void)fn;

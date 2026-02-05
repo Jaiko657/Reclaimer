@@ -16,7 +16,7 @@ static bool debug_str_name(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_name(void)
 {
-    debug_str_register(ENUM_NAME, debug_str_name);
+    debug_str_register(CMP_NAME, debug_str_name);
 }
 
 #endif

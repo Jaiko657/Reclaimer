@@ -134,7 +134,7 @@ static void door_init_tiles(cmp_door_t* d, const door_tile_xy_t* tile_xy, int ti
 void ecs_door_on_destroy(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
-    if (!(ecs_mask[idx] & CMP_DOOR)) return;
+    if (!(ecs_mask[idx] & CMP_MASK(CMP_DOOR))) return;
     door_release_tiles(&cmp_door[idx]);
 }
 
@@ -157,5 +157,5 @@ void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_
     d->state = DOOR_CLOSED;
     d->anim_time_ms = 0.0f;
     d->intent_open = false;
-    ecs_mask[i] |= CMP_DOOR;
+    ecs_mask[i] |= CMP_MASK(CMP_DOOR);
 }

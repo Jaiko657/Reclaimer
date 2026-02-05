@@ -44,7 +44,7 @@ void room_entity_map_rebuild(void)
     // 2. For each entity with CMP_POS:
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        if (!(ecs_mask[e] & CMP_POS)) continue;
+        if (!(ecs_mask[e] & CMP_MASK(CMP_POS))) continue;
 
         float x = cmp_pos[e].x;
         float y = cmp_pos[e].y;

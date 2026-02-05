@@ -1,5 +1,4 @@
 #include "engine/prefab/components/pf_component_helpers.h"
-#include "shared/components_meta.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -20,10 +19,15 @@ ComponentMask pf_parse_mask(const char* s, bool* out_ok)
         while (*p && *p != '|' && *p != ',' && !isspace((unsigned char)*p)) p++;
         size_t len = (size_t)(p - start);
         if (len > 0) {
-            ComponentMask part = 0;
-            if (component_mask_from_strn(start, len, &part)) {
-                mask |= part;
-                if (out_ok) *out_ok = true;
+            char name[64];
+            if (len < sizeof(name)) {
+                memcpy(name, start, len);
+                name[len] = '\0';
+                ecs_component_t id = 0;
+                if (ecs_component_from_string(name, &id)) {
+                    mask |= ecs_component_mask(id);
+                    if (out_ok) *out_ok = true;
+                }
             }
         }
         while (*p && (*p == '|' || *p == ',' || isspace((unsigned char)*p))) p++;

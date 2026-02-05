@@ -28,8 +28,8 @@ void test_prefab_parse_mask_parses_names_and_sets_out_ok(void)
     bool ok = false;
     ComponentMask mask = pf_parse_mask("RESOURCE|COL", &ok);
     TEST_ASSERT_TRUE(ok);
-    TEST_ASSERT_TRUE((mask & CMP_RESOURCE) != 0);
-    TEST_ASSERT_TRUE((mask & CMP_COL) != 0);
+    TEST_ASSERT_TRUE((mask & CMP_MASK(CMP_RESOURCE)) != 0);
+    TEST_ASSERT_TRUE((mask & CMP_MASK(CMP_COL)) != 0);
 }
 
 void test_prefab_parse_mask_accepts_commas_spaces_and_numeric_fallback(void)
@@ -37,8 +37,8 @@ void test_prefab_parse_mask_accepts_commas_spaces_and_numeric_fallback(void)
     bool ok = false;
     ComponentMask mask = pf_parse_mask(" RESOURCE , COL ", &ok);
     TEST_ASSERT_TRUE(ok);
-    TEST_ASSERT_TRUE((mask & CMP_RESOURCE) != 0);
-    TEST_ASSERT_TRUE((mask & CMP_COL) != 0);
+    TEST_ASSERT_TRUE((mask & CMP_MASK(CMP_RESOURCE)) != 0);
+    TEST_ASSERT_TRUE((mask & CMP_MASK(CMP_COL)) != 0);
 
     ok = false;
     mask = pf_parse_mask("0x3", &ok);

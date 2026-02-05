@@ -8,7 +8,6 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
 #include "engine/core/logger/logger.h"
 #include "engine/services/toast/toast.h"
-#include "shared/components_meta.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -34,17 +33,17 @@ void inspect_tool_on_click(float world_x, float world_y)
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
         ComponentMask mask = ecs_mask[i];
-        if ((mask & CMP_POS) == 0) continue;
+        if ((mask & CMP_MASK(CMP_POS)) == 0) continue;
 
         float cx = cmp_pos[i].x;
         float cy = cmp_pos[i].y;
         float hx = 8.0f;
         float hy = 8.0f;
 
-        if (mask & CMP_COL) {
+        if (mask & CMP_MASK(CMP_COL)) {
             if (cmp_col[i].hx > 0.0f) hx = cmp_col[i].hx;
             if (cmp_col[i].hy > 0.0f) hy = cmp_col[i].hy;
-        } else if (mask & CMP_SPR) {
+        } else if (mask & CMP_MASK(CMP_SPR)) {
             float w = fabsf(cmp_spr[i].src.w);
             float h = fabsf(cmp_spr[i].src.h);
             if (w > 0.0f) hx = w * 0.5f;
@@ -72,14 +71,15 @@ void inspect_tool_on_click(float world_x, float world_y)
              "[inspect] entity=%u gen=%u mask=0x%016" PRIX64 " pos=(%.1f, %.1f) click_world=(%.1f, %.1f)",
              h.idx, h.gen, (uint64_t)mask, cmp_pos[best].x, cmp_pos[best].y, world_x, world_y);
 
-        for (int comp = 0; comp < ENUM_COMPONENT_COUNT; ++comp) {
-            ComponentMask bit = 1ull << comp;
+        const int component_count = ecs_component_count();
+        for (int comp = 0; comp < component_count; ++comp) {
+            ComponentMask bit = CMP_MASK(comp);
             if ((mask & bit) == 0) continue;
             char info[256];
-            if (debug_str_component((ComponentEnum)comp, h, info, sizeof(info))) {
+            if (debug_str_component((ecs_component_t)comp, h, info, sizeof(info))) {
                 LOGC(LOGCAT_ECS, LOG_LVL_INFO, "  %s", info);
             } else {
-                const char* name = component_name_from_id((ComponentEnum)comp);
+                const char* name = ecs_component_name((ecs_component_t)comp);
                 if (name) {
                     LOGC(LOGCAT_ECS, LOG_LVL_INFO, "  %s()", name);
                 }

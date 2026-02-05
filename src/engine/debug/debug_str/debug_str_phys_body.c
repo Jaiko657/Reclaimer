@@ -32,7 +32,7 @@ static bool debug_str_phys_body(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_phys_body(void)
 {
-    debug_str_register(ENUM_PHYS_BODY, debug_str_phys_body);
+    debug_str_register(CMP_PHYS_BODY, debug_str_phys_body);
 }
 
 #endif

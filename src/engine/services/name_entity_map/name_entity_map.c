@@ -213,7 +213,7 @@ void name_entity_map_on_add_component(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     if (!ecs_alive_idx(idx)) return;
-    if (!(ecs_mask[idx] & CMP_NAME)) return;
+    if (!(ecs_mask[idx] & CMP_MASK(CMP_NAME))) return;
 
     const char* name = cmp_name[idx].name;
     if (!name || name[0] == '\0') return;

@@ -17,7 +17,7 @@ static bool debug_str_vel(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_vel(void)
 {
-    debug_str_register(ENUM_VEL, debug_str_vel);
+    debug_str_register(CMP_VEL, debug_str_vel);
 }
 
 #endif

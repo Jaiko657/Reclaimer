@@ -20,11 +20,12 @@ static void pf_component_vel_apply(ecs_entity_t e, const void* component)
 
 const pf_component_ops_t* pf_component_vel_ops(void)
 {
-    static const pf_component_ops_t ops = {
-        .id = ENUM_VEL,
+    static pf_component_ops_t ops = {
+        .id = 0,
         .component_size = sizeof(pf_component_vel_t),
         .build = (pf_build_fn)pf_component_vel_build,
         .apply = pf_component_vel_apply,
     };
+    ops.id = CMP_VEL;
     return &ops;
 }

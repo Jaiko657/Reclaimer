@@ -22,5 +22,5 @@ float clampf(float v, float a, float b);
 typedef void (*ecs_component_hook_fn)(int idx);
 extern ecs_component_hook_fn phys_body_create_hook;
 
-void ecs_register_component_destroy_hook(ComponentEnum comp, ecs_component_hook_fn fn);
+void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hook_fn fn);
 void ecs_register_phys_body_create_hook(ecs_component_hook_fn fn);

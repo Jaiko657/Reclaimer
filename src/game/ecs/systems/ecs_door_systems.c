@@ -62,28 +62,28 @@ static void sys_doors_tick(float dt)
     ecs_prox_view_t v;
     while (ecs_prox_stay_next(&stay_it, &v)) {
         int a = ent_index_checked(v.trigger_owner);
-        if (a >= 0 && (ecs_mask[a] & CMP_DOOR)) {
+        if (a >= 0 && (ecs_mask[a] & CMP_MASK(CMP_DOOR))) {
             door_should_open[a] = true;
         }
     }
     ecs_prox_iter_t enter_it = ecs_prox_enter_begin();
     while (ecs_prox_enter_next(&enter_it, &v)) {
         int a = ent_index_checked(v.trigger_owner);
-        if (a >= 0 && (ecs_mask[a] & CMP_DOOR)) {
+        if (a >= 0 && (ecs_mask[a] & CMP_MASK(CMP_DOOR))) {
             door_should_open[a] = true;
         }
     }
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_DOOR) != CMP_DOOR) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
         d->intent_open = door_should_open[i];
     }
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_DOOR) != CMP_DOOR) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
 
         int primary_total = d->primary_anim_total_ms;

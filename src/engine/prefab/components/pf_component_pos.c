@@ -42,13 +42,14 @@ static void pf_component_pos_apply(ecs_entity_t e, const void* component)
 
 const pf_component_ops_t* pf_component_pos_ops(void)
 {
-    static const pf_component_ops_t ops = {
-        .id = ENUM_POS,
+    static pf_component_ops_t ops = {
+        .id = 0,
         .component_size = sizeof(pf_component_pos_t),
         .build = (pf_build_fn)pf_component_pos_build,
         .apply = pf_component_pos_apply,
         .override = pf_component_pos_override,
         .override_if_missing = true,
     };
+    ops.id = CMP_POS;
     return &ops;
 }

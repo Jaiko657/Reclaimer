@@ -1,4 +1,5 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
+#include "game/ecs/ecs_game_components.h"
 
 #if DEBUG_BUILD
 
@@ -17,7 +18,7 @@ static bool debug_str_grav_gun(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_grav_gun(void)
 {
-    debug_str_register(ENUM_GRAV_GUN, debug_str_grav_gun);
+    debug_str_register(CMP_GRAV_GUN, debug_str_grav_gun);
 }
 
 #endif

@@ -20,7 +20,7 @@ cmp_name_t      cmp_name[ECS_MAX_ENTITIES];
 ecs_component_hook_fn phys_body_create_hook = NULL;
 
 static void try_create_phys_body(int i){
-    const ComponentMask req = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+    const ComponentMask req = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
     if ((ecs_mask[i] & req) != req) return;
     if (cmp_phys_body[i].created) return;
     if (phys_body_create_hook) {
@@ -30,7 +30,7 @@ static void try_create_phys_body(int i){
 
 bool ecs_get_position(ecs_entity_t e, gfx_vec2* out_pos){
     int idx = ent_index_checked(e);
-    if (idx < 0 || !(ecs_mask[idx] & CMP_POS)) return false;
+    if (idx < 0 || !(ecs_mask[idx] & CMP_MASK(CMP_POS))) return false;
     if (out_pos) {
         *out_pos = gfx_vec2_make(cmp_pos[idx].x, cmp_pos[idx].y);
     }
@@ -41,7 +41,7 @@ void cmp_add_position(ecs_entity_t e, float x, float y)
 {
     int i = ent_index_checked(e);
     if (i < 0) return;
-    ecs_mask[i] |= CMP_POS;
+    ecs_mask[i] |= CMP_MASK(CMP_POS);
     cmp_pos[i] = (cmp_position_t){ .x = x, .y = y };
     try_create_phys_body(i);
 }
@@ -57,7 +57,7 @@ void cmp_add_velocity(ecs_entity_t e, float x, float y, facing_t direction)
         .candidateTime = 0.0f
     };
     cmp_vel[i] = (cmp_velocity_t){ .x = x, .y = y, .facing = smoothed_dir };
-    ecs_mask[i] |= CMP_VEL;
+    ecs_mask[i] |= CMP_MASK(CMP_VEL);
 }
 
 void cmp_add_trigger(ecs_entity_t e, float pad, ComponentMask target_mask, trigger_match_t match)
@@ -65,14 +65,14 @@ void cmp_add_trigger(ecs_entity_t e, float pad, ComponentMask target_mask, trigg
     int i = ent_index_checked(e);
     if (i < 0) return;
     cmp_trigger[i] = (cmp_trigger_t){ .pad = pad, .target_mask = target_mask, .match = match };
-    ecs_mask[i] |= CMP_TRIGGER;
+    ecs_mask[i] |= CMP_MASK(CMP_TRIGGER);
 }
 
 void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float linger, billboard_state_t state)
 {
     int i = ent_index_checked(e);
     if (i < 0) return;
-    if ((ecs_mask[i] & (CMP_TRIGGER)) != (CMP_TRIGGER)) {
+    if ((ecs_mask[i] & (CMP_MASK(CMP_TRIGGER))) != (CMP_MASK(CMP_TRIGGER))) {
         LOGC(LOGCAT_ECS, LOG_LVL_WARN, "Billboard added to entity without trigger. ENTITY: %i, %i", e.idx, e.gen);
     }
     strncpy(cmp_billboard[i].text, text, sizeof(cmp_billboard[i].text) - 1);
@@ -81,7 +81,7 @@ void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float ling
     cmp_billboard[i].linger   = linger;
     cmp_billboard[i].timer    = 0.0f;
     cmp_billboard[i].state    = state;
-    ecs_mask[i] |= CMP_BILLBOARD;
+    ecs_mask[i] |= CMP_MASK(CMP_BILLBOARD);
 }
 
 void cmp_add_name(ecs_entity_t e, const char* name)
@@ -89,7 +89,7 @@ void cmp_add_name(ecs_entity_t e, const char* name)
     int i = ent_index_checked(e);
     if (i < 0) return;
 
-    bool had_name = (ecs_mask[i] & CMP_NAME) && cmp_name[i].name[0] != '\0';
+    bool had_name = (ecs_mask[i] & CMP_MASK(CMP_NAME)) && cmp_name[i].name[0] != '\0';
     if (had_name) {
         // Remove previous mapping (old name -> entity) before changing/clearing.
         name_entity_map_on_destroy_entity(i);
@@ -97,12 +97,12 @@ void cmp_add_name(ecs_entity_t e, const char* name)
 
     if (!name || name[0] == '\0') {
         cmp_name[i].name[0] = '\0';
-        ecs_mask[i] &= ~CMP_NAME;
+        ecs_mask[i] &= ~CMP_MASK(CMP_NAME);
         return;
     }
     strncpy(cmp_name[i].name, name, sizeof(cmp_name[i].name) - 1);
     cmp_name[i].name[sizeof(cmp_name[i].name) - 1] = '\0';
-    ecs_mask[i] |= CMP_NAME;
+    ecs_mask[i] |= CMP_MASK(CMP_NAME);
     name_entity_map_on_add_component(i);
 }
 
@@ -111,7 +111,7 @@ void cmp_add_size(ecs_entity_t e, float hx, float hy)
     int i = ent_index_checked(e);
     if (i < 0) return;
     cmp_col[i] = (cmp_collider_t){ .hx = hx, .hy = hy };
-    ecs_mask[i] |= CMP_COL;
+    ecs_mask[i] |= CMP_MASK(CMP_COL);
     try_create_phys_body(i);
 }
 
@@ -132,7 +132,7 @@ void cmp_add_phys_body(ecs_entity_t e, PhysicsType type, float mass, unsigned in
         .default_type = type,
         .created = false
     };
-    ecs_mask[i] |= CMP_PHYS_BODY;
+    ecs_mask[i] |= CMP_MASK(CMP_PHYS_BODY);
     try_create_phys_body(i);
 }
 

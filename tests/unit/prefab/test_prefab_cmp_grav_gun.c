@@ -5,7 +5,7 @@
 static prefab_component_t make_comp(const char* type_name, prefab_kv_t* props, size_t prop_count)
 {
     return (prefab_component_t){
-        .id = ENUM_COMPONENT_COUNT,
+        .id = ECS_MAX_COMPONENTS,
         .type_name = (char*)type_name,
         .props = props,
         .prop_count = prop_count,

@@ -19,12 +19,12 @@ typedef struct {
     pf_component_ops_t ops;
 } pf_registry_slot_t;
 
-static pf_registry_slot_t g_registry[ENUM_COMPONENT_COUNT];
+static pf_registry_slot_t g_registry[ECS_MAX_COMPONENTS];
 
 bool pf_register_set(const pf_component_ops_t* ops)
 {
     if (!ops) return false;
-    if ((int)ops->id < 0 || ops->id >= ENUM_COMPONENT_COUNT) return false;
+    if (ops->id >= ECS_MAX_COMPONENTS) return false;
     if (!ops->apply) return false;
     pf_registry_slot_t* slot = &g_registry[ops->id];
     if (slot->registered) {
@@ -36,9 +36,9 @@ bool pf_register_set(const pf_component_ops_t* ops)
     return true;
 }
 
-const pf_component_ops_t* pf_register_get(ComponentEnum id)
+const pf_component_ops_t* pf_register_get(ecs_component_t id)
 {
-    if ((int)id < 0 || id >= ENUM_COMPONENT_COUNT) return NULL;
+    if (id >= ECS_MAX_COMPONENTS) return NULL;
     const pf_registry_slot_t* slot = &g_registry[id];
     return slot->registered ? &slot->ops : NULL;
 }

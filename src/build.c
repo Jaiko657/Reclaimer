@@ -343,6 +343,13 @@ static bool build_backend_target(build_backend_t backend, bool debug_build)
     nob_cmd_append(&cmd, "gcc");
     nob_cmd_append(&cmd, "-std=c99", "-Wall", "-Wextra", "-fno-fast-math", "-fno-finite-math-only");
     cmd_append_flags(&cmd, effective_debug);
+    if (cfg->id == BACKEND_RAYLIB) {
+        nob_cmd_append(&cmd, "-DBACKEND_RAYLIB=1");
+    } else if (cfg->id == BACKEND_HEADLESS) {
+        nob_cmd_append(&cmd, "-DBACKEND_HEADLESS=1");
+    } else if (cfg->id == BACKEND_OPENGL) {
+        nob_cmd_append(&cmd, "-DBACKEND_OPENGL=1");
+    }
     if (cfg->define_headless) {
         nob_cmd_append(&cmd, "-DHEADLESS=1");
     }

@@ -30,12 +30,12 @@ void tearDown(void)
 void test_grav_gun_grab_and_release(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_POS | CMP_PLAYER | CMP_PHYS_BODY;
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_PHYS_BODY);
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
     cmp_phys_body[0].category_bits = PHYS_CAT_PLAYER;
 
     ecs_gen[1] = 1;
-    ecs_mask[1] = CMP_POS | CMP_PHYS_BODY | CMP_COL | CMP_LIFTABLE;
+    ecs_mask[1] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PHYS_BODY) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_LIFTABLE);
     cmp_pos[1] = (cmp_position_t){ 10.0f, 0.0f };
     cmp_col[1] = (cmp_collider_t){ 3.0f, 3.0f };
     cmp_phys_body[1].type = PHYS_DYNAMIC;
@@ -44,7 +44,7 @@ void test_grav_gun_grab_and_release(void)
     cmp_liftable[1].pickup_radius = 5.0f;
 
     ecs_gen[2] = 1;
-    ecs_mask[2] = CMP_GRAV_GUN;
+    ecs_mask[2] = CMP_MASK(CMP_GRAV_GUN);
     cmp_grav_gun[2].held = true;
     cmp_grav_gun[2].holder = (ecs_entity_t){0, 1};
     cmp_grav_gun[2].charge = 1.0f;
@@ -76,11 +76,11 @@ void test_grav_gun_grab_and_release(void)
 void test_grav_gun_motion_updates_velocity(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_POS | CMP_PLAYER | CMP_PHYS_BODY;
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_PHYS_BODY);
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
 
     ecs_gen[1] = 1;
-    ecs_mask[1] = CMP_POS | CMP_PHYS_BODY | CMP_LIFTABLE;
+    ecs_mask[1] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PHYS_BODY) | CMP_MASK(CMP_LIFTABLE);
     cmp_pos[1] = (cmp_position_t){ 0.0f, 0.0f };
     cmp_phys_body[1].type = PHYS_DYNAMIC;
     cmp_liftable[1].state = GRAV_GUN_STATE_HELD;
@@ -91,7 +91,7 @@ void test_grav_gun_motion_updates_velocity(void)
     cmp_liftable[1].damping = 1.0f;
 
     ecs_gen[2] = 1;
-    ecs_mask[2] = CMP_GRAV_GUN;
+    ecs_mask[2] = CMP_MASK(CMP_GRAV_GUN);
     cmp_grav_gun[2].held = true;
     cmp_grav_gun[2].holder = (ecs_entity_t){0, 1};
     cmp_grav_gun[2].charge = 1.0f;
@@ -104,7 +104,7 @@ void test_grav_gun_motion_updates_velocity(void)
     in.mouse.y = 0.0f;
     sys_grav_gun_motion_adapt(1.0f, &in);
 
-    TEST_ASSERT_TRUE((ecs_mask[1] & CMP_VEL) != 0);
+    TEST_ASSERT_TRUE((ecs_mask[1] & CMP_MASK(CMP_VEL)) != 0);
     TEST_ASSERT_TRUE(cmp_vel[1].x > 0.0f);
     TEST_ASSERT_EQUAL_INT(GRAV_GUN_STATE_HELD, cmp_liftable[1].state);
 }

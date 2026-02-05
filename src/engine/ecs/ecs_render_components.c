@@ -5,7 +5,7 @@
 static void ecs_sprite_destroy_hook(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
-    if (!(ecs_mask[idx] & CMP_SPR)) return;
+    if (!(ecs_mask[idx] & CMP_MASK(CMP_SPR))) return;
     if (asset_texture_valid(cmp_spr[idx].tex)) {
         asset_release_texture(cmp_spr[idx].tex);
         cmp_spr[idx].tex = (tex_handle_t){ .idx = 0, .gen = 0 };
@@ -14,7 +14,7 @@ static void ecs_sprite_destroy_hook(int idx)
 
 void ecs_register_render_component_hooks(void)
 {
-    ecs_register_component_destroy_hook(ENUM_SPR, ecs_sprite_destroy_hook);
+    ecs_register_component_destroy_hook(CMP_SPR, ecs_sprite_destroy_hook);
 }
 
 void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float ox, float oy, float rotation_deg)
@@ -36,7 +36,7 @@ void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, gfx_rect src, float o
             .highlight_thickness = 1,
         },
     };
-    ecs_mask[i] |= CMP_SPR;
+    ecs_mask[i] |= CMP_MASK(CMP_SPR);
 }
 
 void cmp_add_sprite_path(ecs_entity_t e, const char* path, gfx_rect src, float ox, float oy, float rotation_deg)

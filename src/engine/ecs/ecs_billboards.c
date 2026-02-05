@@ -36,7 +36,7 @@ static void sys_billboards_impl(float dt)
 {
     (void)dt;
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i) || !(ecs_mask[i] & CMP_BILLBOARD)) continue;
+        if (!ecs_alive_idx(i) || !(ecs_mask[i] & CMP_MASK(CMP_BILLBOARD))) continue;
         cmp_billboard[i].state = BILLBOARD_INACTIVE;
         cmp_billboard[i].timer = 0.0f;
     }
@@ -47,7 +47,7 @@ static void sys_billboards_impl(float dt)
         int trigger_idx = ent_index_checked(v.trigger_owner);
         int matched_idx = ent_index_checked(v.matched_entity);
         if (trigger_idx < 0 || matched_idx < 0) continue;
-        if ((ecs_mask[trigger_idx] & CMP_BILLBOARD) == 0) continue;
+        if ((ecs_mask[trigger_idx] & CMP_MASK(CMP_BILLBOARD)) == 0) continue;
         if (!billboard_filters_pass(trigger_idx, matched_idx)) continue;
 
         cmp_billboard[trigger_idx].state = BILLBOARD_ACTIVE;

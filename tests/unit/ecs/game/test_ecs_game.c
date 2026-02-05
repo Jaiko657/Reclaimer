@@ -45,7 +45,7 @@ void test_sys_storage_deposit_moves_plastic_into_tardas(void)
 
     cmp_add_storage(tardas, 2);
     cmp_add_resource(plastic, RESOURCE_TYPE_PLASTIC);
-    ecs_mask[plastic.idx] |= CMP_LIFTABLE;
+    ecs_mask[plastic.idx] |= CMP_MASK(CMP_LIFTABLE);
     cmp_liftable[plastic.idx].state = GRAV_GUN_STATE_FREE;
     cmp_liftable[plastic.idx].just_dropped = true;
 
@@ -72,7 +72,7 @@ void test_sys_doors_intent_and_present_updates_state(void)
     g_world_tiled_map = &map;
     ecs_gen[2] = 1;
     ecs_entity_t door = {2, 1};
-    ecs_mask[door.idx] = CMP_DOOR;
+    ecs_mask[door.idx] = CMP_MASK(CMP_DOOR);
     cmp_door[door.idx].state = DOOR_CLOSED;
     cmp_door[door.idx].world_handle = 7u;
 

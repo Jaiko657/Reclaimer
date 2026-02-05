@@ -173,7 +173,7 @@ ecs_entity_t handle_from_index(int i)
     return (ecs_entity_t){ (uint32_t)i, 1 };
 }
 
-void ecs_register_component_destroy_hook(ComponentEnum comp, ecs_component_hook_fn fn)
+void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hook_fn fn)
 {
     (void)comp;
     (void)fn;

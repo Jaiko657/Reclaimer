@@ -264,12 +264,13 @@ static void pf_component_anim_free_component(void* component)
 
 const pf_component_ops_t* pf_component_anim_ops(void)
 {
-    static const pf_component_ops_t ops = {
-        .id = ENUM_ANIM,
+    static pf_component_ops_t ops = {
+        .id = 0,
         .component_size = sizeof(pf_component_anim_t),
         .build = (pf_build_fn)pf_component_anim_build,
         .apply = pf_component_anim_apply,
         .free = pf_component_anim_free_component,
     };
+    ops.id = CMP_ANIM;
     return &ops;
 }

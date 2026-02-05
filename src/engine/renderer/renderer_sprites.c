@@ -25,7 +25,7 @@ void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter
         for (int i = 0; i < list->count; ++i) {
             int e = list->entity_idx[i];
             if (!ecs_alive_idx(e)) continue;
-            if ((ecs_mask[e] & (CMP_POS | CMP_SPR)) != (CMP_POS | CMP_SPR)) continue;
+            if ((ecs_mask[e] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_SPR))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_SPR))) continue;
 
             ecs_sprite_view_t v = {
                 .tex   = cmp_spr[e].tex,

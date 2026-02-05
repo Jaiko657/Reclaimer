@@ -12,6 +12,7 @@
 void game_init(void)
 {
     engine_set_world_tmx_path("assets/maps/start.tmx");
+    ecs_game_register_components();
     pf_register_game_components();
     game_ui_register_layers();
 

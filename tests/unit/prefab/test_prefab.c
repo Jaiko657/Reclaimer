@@ -43,7 +43,7 @@ static void setup_prefab_fixture_path(char *out_dir, size_t out_dir_sz, char *ou
     snprintf(out_path, out_path_sz, "%s/test.ent", out_dir);
 }
 
-static const prefab_component_t *find_comp(const prefab_t *p, ComponentEnum id)
+static const prefab_component_t *find_comp(const prefab_t *p, ecs_component_t id)
 {
     if (!p || !p->components) return NULL;
     for (size_t i = 0; i < p->component_count; ++i) {
@@ -97,26 +97,26 @@ void test_prefab_load_parses_all_component_types_and_varieties(void)
     TEST_ASSERT_EQUAL_STRING("everything", p.name);
     TEST_ASSERT_EQUAL_UINT32(11, (uint32_t)p.component_count);
 
-    const prefab_component_t *pos = find_comp(&p, ENUM_POS);
+    const prefab_component_t *pos = find_comp(&p, CMP_POS);
     TEST_ASSERT_NOT_NULL(pos);
     TEST_ASSERT_EQUAL_STRING("POS", pos->type_name);
     TEST_ASSERT_EQUAL_STRING("1", find_prop(pos, "x"));
     TEST_ASSERT_EQUAL_STRING("2", find_prop(pos, "y"));
 
-    const prefab_component_t *phys = find_comp(&p, ENUM_PHYS_BODY);
+    const prefab_component_t *phys = find_comp(&p, CMP_PHYS_BODY);
     TEST_ASSERT_NOT_NULL(phys);
     TEST_ASSERT_EQUAL_STRING("dynamic", find_prop(phys, "type"));
 
-    const prefab_component_t *spr = find_comp(&p, ENUM_SPR);
+    const prefab_component_t *spr = find_comp(&p, CMP_SPR);
     TEST_ASSERT_NOT_NULL(spr);
     TEST_ASSERT_EQUAL_STRING("tex.png", find_prop(spr, "path"));
     TEST_ASSERT_EQUAL_STRING("0,0,16,16", find_prop(spr, "src"));
 
-    const prefab_component_t *player = find_comp(&p, ENUM_PLAYER);
+    const prefab_component_t *player = find_comp(&p, CMP_PLAYER);
     TEST_ASSERT_NOT_NULL(player);
     TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)player->prop_count);
 
-    const prefab_component_t *anim = find_comp(&p, ENUM_ANIM);
+    const prefab_component_t *anim = find_comp(&p, CMP_ANIM);
     TEST_ASSERT_NOT_NULL(anim);
     TEST_ASSERT_NOT_NULL(anim->anim);
     TEST_ASSERT_EQUAL_INT(16, anim->anim->frame_w);

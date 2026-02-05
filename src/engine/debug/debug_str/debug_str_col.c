@@ -16,7 +16,7 @@ static bool debug_str_col(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_col(void)
 {
-    debug_str_register(ENUM_COL, debug_str_col);
+    debug_str_register(CMP_COL, debug_str_col);
 }
 
 #endif

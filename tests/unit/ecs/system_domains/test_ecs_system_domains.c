@@ -25,7 +25,7 @@ void tearDown(void)
 void test_sys_input_updates_velocity_and_facing(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_PLAYER | CMP_VEL;
+    ecs_mask[0] = CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL);
     cmp_vel[0].facing = (smoothed_facing_t){
         .rawDir = DIR_SOUTH,
         .facingDir = DIR_SOUTH,
@@ -48,7 +48,7 @@ void test_sys_input_updates_velocity_and_facing(void)
 void test_sys_physics_integrate_applies_velocity_and_clears(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_POS | CMP_VEL | CMP_COL | CMP_PHYS_BODY;
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY);
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
     cmp_vel[0] = (cmp_velocity_t){ 10.0f, 0.0f, {0} };
     cmp_col[0] = (cmp_collider_t){ 1.0f, 1.0f };
@@ -66,7 +66,7 @@ void test_sys_physics_integrate_applies_velocity_and_clears(void)
 void test_sys_physics_integrate_creates_missing_body(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_POS | CMP_COL | CMP_PHYS_BODY;
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY);
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
     cmp_col[0] = (cmp_collider_t){ 1.0f, 1.0f };
     cmp_phys_body[0] = (cmp_phys_body_t){ .type = PHYS_DYNAMIC, .mass = 1.0f, .inv_mass = 1.0f, .created = false };

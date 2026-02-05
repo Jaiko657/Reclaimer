@@ -18,11 +18,15 @@ static void pf_component_gun_charger_apply(ecs_entity_t e, const void* component
 // Returns a pointer to the static ops struct for this component type.
 const pf_component_ops_t* pf_component_gun_charger_ops(void)
 {
-    static const pf_component_ops_t ops = {
-        .id = ENUM_GUN_CHARGER,
+    static pf_component_ops_t ops = {
+        .id = 0,
         .component_size = 0,
         .build = pf_component_gun_charger_build,
         .apply = pf_component_gun_charger_apply,
     };
+    // above is used to be static const with enum id,
+    // but we need to set the id at runtime,
+    // so set it here but keep rest of the struct compile-time constant.
+    ops.id = CMP_GUN_CHARGER;
     return &ops;
 }

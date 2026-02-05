@@ -63,7 +63,7 @@ void cmp_add_velocity(ecs_entity_t e, float x, float y, facing_t direction)
         .candidateTime = 0.0f
     };
     cmp_vel[i] = (cmp_velocity_t){ x, y, smoothed_dir };
-    ecs_mask[i] |= CMP_VEL;
+    ecs_mask[i] |= CMP_MASK(CMP_VEL);
 }
 
 void cmp_add_position(ecs_entity_t e, float x, float y)
@@ -71,7 +71,7 @@ void cmp_add_position(ecs_entity_t e, float x, float y)
     int i = ent_index_checked(e);
     if (i < 0) return;
     cmp_pos[i] = (cmp_position_t){ x, y };
-    ecs_mask[i] |= CMP_POS;
+    ecs_mask[i] |= CMP_MASK(CMP_POS);
 }
 
 void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, rectf src, float ox, float oy, float rotation_deg)
@@ -85,7 +85,7 @@ void cmp_add_sprite_handle(ecs_entity_t e, tex_handle_t h, rectf src, float ox, 
         .oy = oy,
         .rotation_deg = rotation_deg
     };
-    ecs_mask[i] |= CMP_SPR;
+    ecs_mask[i] |= CMP_MASK(CMP_SPR);
 }
 
 bool renderer_screen_to_world(float screen_x, float screen_y, float* out_x, float* out_y)
@@ -141,7 +141,7 @@ bool ecs_prox_stay_next(ecs_prox_iter_t* it, ecs_prox_view_t* out)
     return false;
 }
 
-void ecs_register_component_destroy_hook(ComponentEnum comp, ecs_component_hook_fn fn)
+void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hook_fn fn)
 {
     (void)comp;
     (void)fn;

@@ -1,4 +1,5 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
+#include "game/ecs/ecs_game_components.h"
 
 #if DEBUG_BUILD
 
@@ -13,7 +14,7 @@ static bool debug_str_recycle_bin(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_recycle_bin(void)
 {
-    debug_str_register(ENUM_RECYCLE_BIN, debug_str_recycle_bin);
+    debug_str_register(CMP_RECYCLE_BIN, debug_str_recycle_bin);
 }
 
 #endif

@@ -6,7 +6,6 @@
 #include "engine/services/name_entity_map/name_entity_map_internal.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/world/world_areas.h"
-#include "shared/components_meta.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -19,14 +18,14 @@ static void handle_get_ecs_details(const char* args)
         if (ecs_alive_idx(i)) alive++;
     }
     printf("entities_alive: %d\n", alive);
-    const size_t n = sizeof(k_component_meta) / sizeof(k_component_meta[0]);
-    for (size_t c = 0; c < n; ++c) {
-        const ComponentMask m = k_component_meta[c].mask;
+    const int component_count = ecs_component_count();
+    for (int c = 0; c < component_count; ++c) {
+        const ComponentMask m = ecs_component_mask((ecs_component_t)c);
         int count = 0;
         for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
             if (ecs_alive_idx(i) && (ecs_mask[i] & m)) count++;
         }
-        printf("  %s: %d\n", k_component_meta[c].name, count);
+        printf("  %s: %d\n", ecs_component_name((ecs_component_t)c), count);
     }
 }
 
@@ -56,7 +55,7 @@ static void handle_get_entity_name(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_NAME) || cmp_name[i].name[0] == '\0') {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_NAME)) || cmp_name[i].name[0] == '\0') {
         printf("entity_name: %u:%u -> <none>\n", e.idx, e.gen);
         return;
     }
@@ -74,7 +73,7 @@ static void handle_set_entity_pos(const char* args)
     int i = ent_index_checked(e);
     if (i < 0) return;
 
-    if (!(ecs_mask[i] & CMP_POS)) {
+    if (!(ecs_mask[i] & CMP_MASK(CMP_POS))) {
         cmp_add_position(e, x, y);
     } else {
         cmp_pos[i].x = x;
@@ -89,7 +88,7 @@ static void handle_get_entity_pos(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_POS)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_POS))) {
         printf("entity_pos: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -117,7 +116,7 @@ static void handle_get_entity_vel(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_VEL)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_VEL))) {
         printf("entity_vel: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -143,7 +142,7 @@ static void handle_get_entity_col(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_COL)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_COL))) {
         printf("entity_col: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -187,7 +186,7 @@ static void handle_set_entity_phys_body(const char* args)
         // Preserve existing bits if present.
         int i = ent_index_checked(e);
         unsigned int cur_cat = 0, cur_mask = 0;
-        if (i >= 0 && (ecs_mask[i] & CMP_PHYS_BODY)) {
+        if (i >= 0 && (ecs_mask[i] & CMP_MASK(CMP_PHYS_BODY))) {
             cur_cat  = cmp_phys_body[i].category_bits;
             cur_mask = cmp_phys_body[i].mask_bits;
         }
@@ -205,7 +204,7 @@ static void handle_get_entity_phys_body(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_PHYS_BODY)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_PHYS_BODY))) {
         printf("entity_phys_body: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -223,7 +222,7 @@ static void handle_set_entity_trigger(const char* args)
     if (sscanf(args, "%f", &pad) != 1) return;
 
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_TRIGGER)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_TRIGGER))) {
         printf("entity_trigger: %u:%u -> none (no trigger component)\n", e.idx, e.gen);
         return;
     }
@@ -237,7 +236,7 @@ static void handle_get_entity_trigger(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_TRIGGER)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_TRIGGER))) {
         printf("entity_trigger: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -275,7 +274,7 @@ static void handle_set_entity_billboard(const char* args)
     const char* text = args + consumed;
     text = skip_ws(text);
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_BILLBOARD)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_BILLBOARD))) {
         printf("entity_billboard: %u:%u -> none (no billboard component)\n", e.idx, e.gen);
         return;
     }
@@ -297,7 +296,7 @@ static void handle_get_entity_billboard(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_BILLBOARD)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_BILLBOARD))) {
         printf("entity_billboard: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -315,7 +314,7 @@ static void handle_set_entity_sprite_rotation(const char* args)
     if (sscanf(args, "%f", &rotation_deg) != 1) return;
 
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_SPR)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_SPR))) {
         printf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
@@ -330,7 +329,7 @@ static void handle_get_entity_sprite_rotation(const char* args)
     ecs_entity_t e = ecs_null();
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
-    if (i < 0 || !(ecs_mask[i] & CMP_SPR)) {
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_SPR))) {
         printf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
         return;
     }

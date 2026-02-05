@@ -7,5 +7,5 @@
 // Called when a name component is added/updated for entity index idx.
 void name_entity_map_on_add_component(int idx);
 
-// Called from ECS destroy hook for ENUM_NAME before the entity slot is finalized.
+// Called from ECS destroy hook for CMP_NAME before the entity slot is finalized.
 void name_entity_map_on_destroy_entity(int idx);

@@ -161,11 +161,11 @@ static void scene_copy_position_if_present(ecs_entity_t dst, ecs_entity_t src)
     int dst_idx = ent_index_checked(dst);
     int src_idx = ent_index_checked(src);
     if (dst_idx < 0 || src_idx < 0) return;
-    if ((ecs_mask[dst_idx] & CMP_POS) == 0) return;
-    if ((ecs_mask[src_idx] & CMP_POS) == 0) return;
+    if ((ecs_mask[dst_idx] & CMP_MASK(CMP_POS)) == 0) return;
+    if ((ecs_mask[src_idx] & CMP_MASK(CMP_POS)) == 0) return;
     cmp_pos[dst_idx] = cmp_pos[src_idx];
     // Make entity face south, i knew having facing direction in velocity was weird but this works i guess
-    if ((ecs_mask[dst_idx] & CMP_VEL) != 0) {
+    if ((ecs_mask[dst_idx] & CMP_MASK(CMP_VEL)) != 0) {
         cmp_vel[dst_idx].facing.rawDir = DIR_SOUTH;
         cmp_vel[dst_idx].facing.facingDir = DIR_SOUTH;
         cmp_vel[dst_idx].facing.candidateDir = DIR_SOUTH;

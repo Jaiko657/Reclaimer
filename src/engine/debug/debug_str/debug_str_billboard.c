@@ -26,7 +26,7 @@ static bool debug_str_billboard(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_billboard(void)
 {
-    debug_str_register(ENUM_BILLBOARD, debug_str_billboard);
+    debug_str_register(CMP_BILLBOARD, debug_str_billboard);
 }
 
 #endif

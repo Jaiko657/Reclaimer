@@ -185,7 +185,7 @@ void cmp_add_anim(
         a->frame_index     = 0;
         a->current_time    = 0.0f;
         a->frame_duration  = (fps > 0.0f) ? (1.0f / fps) : 0.1f;
-        ecs_mask[i] |= CMP_ANIM;
+        ecs_mask[i] |= CMP_MASK(CMP_ANIM);
         return;
     }
 
@@ -229,7 +229,7 @@ void cmp_add_anim(
     a->current_time  = 0.0f;
     a->frame_duration = (fps > 0.0f) ? (1.0f / fps) : 0.1f;
 
-    ecs_mask[i] |= CMP_ANIM;
+    ecs_mask[i] |= CMP_MASK(CMP_ANIM);
 
     // Cache definition for future reuse (best-effort).
     if (g_anim_defs_count == g_anim_defs_cap) {
@@ -260,7 +260,7 @@ static void sys_anim_sprite_impl(float dt)
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i)
     {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & (CMP_SPR | CMP_ANIM)) != (CMP_SPR | CMP_ANIM)) continue;
+        if ((ecs_mask[i] & (CMP_MASK(CMP_SPR) | CMP_MASK(CMP_ANIM))) != (CMP_MASK(CMP_SPR) | CMP_MASK(CMP_ANIM))) continue;
 
         cmp_anim_t*   a = &cmp_anim[i];
         cmp_sprite_t* s = &cmp_spr[i];

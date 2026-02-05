@@ -4,20 +4,20 @@
 
 #include "engine/ecs/ecs_core.h"
 
-static debug_str_fn g_debug_fns[ENUM_COMPONENT_COUNT];
+static debug_str_fn g_debug_fns[ECS_MAX_COMPONENTS];
 
-bool debug_str_register(ComponentEnum id, debug_str_fn fn)
+bool debug_str_register(ecs_component_t id, debug_str_fn fn)
 {
-    if (id < 0 || id >= ENUM_COMPONENT_COUNT) return false;
+    if (id >= ECS_MAX_COMPONENTS) return false;
     g_debug_fns[id] = fn;
     return true;
 }
 
-bool debug_str_component(ComponentEnum id, ecs_entity_t e, char* out, size_t cap)
+bool debug_str_component(ecs_component_t id, ecs_entity_t e, char* out, size_t cap)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return false;
-    if (id < 0 || id >= ENUM_COMPONENT_COUNT) return false;
+    if (id >= ECS_MAX_COMPONENTS) return false;
     if (!g_debug_fns[id]) return false;
     return g_debug_fns[id](e, out, cap);
 }

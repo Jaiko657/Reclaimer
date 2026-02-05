@@ -10,7 +10,7 @@ static void sys_anim_controller_impl(void)
     int idx = ent_index_checked(player);
     if (idx < 0) return;
 
-    if ((ecs_mask[idx] & (CMP_ANIM | CMP_VEL)) != (CMP_ANIM | CMP_VEL))
+    if ((ecs_mask[idx] & (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) != (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL)))
         return;
 
     cmp_anim_t*      a = &cmp_anim[idx];

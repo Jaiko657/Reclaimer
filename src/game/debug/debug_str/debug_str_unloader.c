@@ -1,4 +1,5 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
+#include "game/ecs/ecs_game_components.h"
 
 #if DEBUG_BUILD
 
@@ -16,7 +17,7 @@ static bool debug_str_unloader(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_unloader(void)
 {
-    debug_str_register(ENUM_UNLOADER, debug_str_unloader);
+    debug_str_register(CMP_UNLOADER, debug_str_unloader);
 }
 
 #endif

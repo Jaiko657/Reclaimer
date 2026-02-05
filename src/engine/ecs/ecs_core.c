@@ -18,7 +18,7 @@ enum {
     ECS_DESTROY_CLEANED = 2
 };
 
-static ecs_component_hook_fn cmp_on_destroy_table[ENUM_COMPONENT_COUNT];
+static ecs_component_hook_fn cmp_on_destroy_table[ECS_MAX_COMPONENTS];
 
 // =============== Helpers ==================
 int ent_index_checked(ecs_entity_t e) {
@@ -45,9 +45,9 @@ static void cmp_on_destroy_noop(int idx)
     (void)idx;
 }
 
-void ecs_register_component_destroy_hook(ComponentEnum comp, ecs_component_hook_fn fn)
+void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hook_fn fn)
 {
-    if (comp < 0 || comp >= ENUM_COMPONENT_COUNT) return;
+    if (comp >= ECS_MAX_COMPONENTS) return;
     cmp_on_destroy_table[comp] = fn ? fn : cmp_on_destroy_noop;
 }
 
@@ -58,7 +58,7 @@ void ecs_register_phys_body_create_hook(ecs_component_hook_fn fn)
 
 static void ecs_init_destroy_table(void)
 {
-    for (int i = 0; i < ENUM_COMPONENT_COUNT; ++i) {
+    for (int i = 0; i < ECS_MAX_COMPONENTS; ++i) {
         cmp_on_destroy_table[i] = cmp_on_destroy_noop;
     }
     phys_body_create_hook = NULL;
@@ -66,6 +66,8 @@ static void ecs_init_destroy_table(void)
 
 // =============== Public: lifecycle ========
 void ecs_init(void){
+    ecs_component_registry_init();
+    ecs_engine_register_components();
     memset(ecs_mask, 0, sizeof(ecs_mask));
     memset(ecs_gen,  0, sizeof(ecs_gen));
     memset(ecs_next_gen, 0, sizeof(ecs_next_gen));
@@ -84,8 +86,9 @@ void ecs_shutdown(void){
 static void ecs_cleanup_entity(int idx)
 {
     ComponentMask mask = ecs_mask[idx];
-    for (int comp = 0; comp < ENUM_COMPONENT_COUNT; ++comp) {
-        if (mask & (1ull << comp)) {
+    const int component_count = ecs_component_count();
+    for (int comp = 0; comp < component_count; ++comp) {
+        if (mask & CMP_MASK(comp)) {
             cmp_on_destroy_table[comp](idx);
         }
     }

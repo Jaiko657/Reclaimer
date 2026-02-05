@@ -83,10 +83,10 @@ static bool col_overlap_padded_idx(int a, int b, float pad)
     float ax = cmp_pos[a].x, ay = cmp_pos[a].y;
     float bx = cmp_pos[b].x, by = cmp_pos[b].y;
 
-    float ahx = (ecs_mask[a] & CMP_COL) ? (cmp_col[a].hx + pad) : pad;
-    float ahy = (ecs_mask[a] & CMP_COL) ? (cmp_col[a].hy + pad) : pad;
-    float bhx = (ecs_mask[b] & CMP_COL) ? cmp_col[b].hx : 0.f;
-    float bhy = (ecs_mask[b] & CMP_COL) ? cmp_col[b].hy : 0.f;
+    float ahx = (ecs_mask[a] & CMP_MASK(CMP_COL)) ? (cmp_col[a].hx + pad) : pad;
+    float ahy = (ecs_mask[a] & CMP_MASK(CMP_COL)) ? (cmp_col[a].hy + pad) : pad;
+    float bhx = (ecs_mask[b] & CMP_MASK(CMP_COL)) ? cmp_col[b].hx : 0.f;
+    float bhy = (ecs_mask[b] & CMP_MASK(CMP_COL)) ? cmp_col[b].hy : 0.f;
 
     return fabsf(ax - bx) <= (ahx + bhx) && fabsf(ay - by) <= (ahy + bhy);
 }
@@ -103,7 +103,7 @@ static void sys_proximity_build_view_impl(void)
 
     for (int a = 0; a < ECS_MAX_ENTITIES; ++a) {
         if (!ecs_alive_idx(a)) continue;
-        if ((ecs_mask[a] & (CMP_POS | CMP_COL | CMP_TRIGGER)) != (CMP_POS | CMP_COL | CMP_TRIGGER)) continue;
+        if ((ecs_mask[a] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_TRIGGER))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_TRIGGER))) continue;
 
         const cmp_trigger_t* tr = &cmp_trigger[a];
 
@@ -122,7 +122,7 @@ static void sys_proximity_build_view_impl(void)
                 }
                 if (!matches) continue;
             }
-            if ((ecs_mask[b] & (CMP_POS | CMP_COL)) != (CMP_POS | CMP_COL)) continue;
+            if ((ecs_mask[b] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) continue;
 
             if (col_overlap_padded_idx(a, b, tr->pad)) {
                 ecs_prox_view_t v = { handle_from_index(a), handle_from_index(b) };

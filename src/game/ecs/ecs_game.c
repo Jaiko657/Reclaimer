@@ -8,6 +8,8 @@
 #include "engine/world/world_query.h"
 #include "engine/core/logger/logger.h"
 
+#include <stddef.h>
+
 // =============== ECS Storage =============
 cmp_player_t    cmp_player[ECS_MAX_ENTITIES];
 cmp_conveyor_t  cmp_conveyor[ECS_MAX_ENTITIES];
@@ -50,10 +52,11 @@ static void game_post_entities(engine_phase_t phase, void* data)
 // inits the ecs game related systems, components and hooks
 void ecs_game_init(void)
 {
+    ecs_game_register_components();
     ecs_register_grav_gun_component_hooks();
     ecs_register_liftable_component_hooks();
     ecs_register_resource_component_hooks();
-    ecs_register_component_destroy_hook(ENUM_DOOR, ecs_door_on_destroy);
+    ecs_register_component_destroy_hook(CMP_DOOR, ecs_door_on_destroy);
     ecs_billboards_register_game_filter();
     engine_phase_register(ENGINE_PHASE_POST_ENTITIES, 0, game_post_entities, NULL, "game_post_entities");
 }

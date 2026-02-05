@@ -16,7 +16,7 @@ static bool debug_str_pos(ecs_entity_t e, char* out, size_t cap)
 
 void debug_str_register_pos(void)
 {
-    debug_str_register(ENUM_POS, debug_str_pos);
+    debug_str_register(CMP_POS, debug_str_pos);
 }
 
 #endif

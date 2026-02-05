@@ -79,7 +79,7 @@ void draw_screen_space_ui(const render_view_t* view)
 
         for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
             if (!ecs_alive_idx(e)) continue;
-            if ((ecs_mask[e] & (CMP_POS | CMP_BILLBOARD)) != (CMP_POS | CMP_BILLBOARD)) continue;
+            if ((ecs_mask[e] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_BILLBOARD))) != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_BILLBOARD))) continue;
             if (cmp_billboard[e].state != BILLBOARD_ACTIVE) continue;
             if (cmp_billboard[e].timer <= 0.0f) continue;
 

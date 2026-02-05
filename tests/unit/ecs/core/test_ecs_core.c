@@ -97,7 +97,7 @@ void test_cmp_add_billboard_warns_without_trigger(void)
 
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
-    TEST_ASSERT_TRUE(ecs_mask[idx] & CMP_BILLBOARD);
+    TEST_ASSERT_TRUE(ecs_mask[idx] & CMP_MASK(CMP_BILLBOARD));
     TEST_ASSERT_EQUAL_INT(1, g_log_warn_calls);
 }
 
@@ -172,7 +172,7 @@ void test_cmp_add_phys_body_creates_when_requirements_met(void)
 
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
-    TEST_ASSERT_TRUE((ecs_mask[idx] & (CMP_POS | CMP_COL | CMP_PHYS_BODY)) == (CMP_POS | CMP_COL | CMP_PHYS_BODY));
+    TEST_ASSERT_TRUE((ecs_mask[idx] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY))) == (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY)));
     TEST_ASSERT_TRUE(cmp_phys_body[idx].created);
     TEST_ASSERT_EQUAL_INT(1, g_phys_create_calls);
 }
@@ -222,13 +222,13 @@ void test_helpers_validate_handles_and_clampf(void)
 void test_cmp_add_trigger_and_phys_body(void)
 {
     ecs_entity_t e = ecs_create();
-    cmp_add_trigger(e, 2.5f, CMP_PLAYER, TRIGGER_MATCH_ALL);
+    cmp_add_trigger(e, 2.5f, CMP_MASK(CMP_PLAYER), TRIGGER_MATCH_ALL);
 
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
-    TEST_ASSERT_TRUE(ecs_mask[idx] & CMP_TRIGGER);
+    TEST_ASSERT_TRUE(ecs_mask[idx] & CMP_MASK(CMP_TRIGGER));
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.5f, cmp_trigger[idx].pad);
-    TEST_ASSERT_EQUAL_UINT64(CMP_PLAYER, cmp_trigger[idx].target_mask);
+    TEST_ASSERT_EQUAL_UINT64(CMP_MASK(CMP_PLAYER), cmp_trigger[idx].target_mask);
 
     cmp_add_position(e, 1.0f, 1.0f);
     cmp_add_size(e, 2.0f, 3.0f);

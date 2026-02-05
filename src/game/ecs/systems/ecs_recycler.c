@@ -21,7 +21,7 @@ void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type)
     int i = ent_index_checked(e);
     if (i < 0) return;
     g_recycle_bin[i] = (cmp_recycle_bin_t){ .type = type, .storage = ecs_null() };
-    ecs_mask[i] |= CMP_RECYCLE_BIN;
+    ecs_mask[i] |= CMP_MASK(CMP_RECYCLE_BIN);
 }
 
 static void sys_recycle_bins_impl(void)
@@ -33,8 +33,8 @@ static void sys_recycle_bins_impl(void)
         int ib = ent_index_checked(v.matched_entity);
         if (ia < 0 || ib < 0) continue;
 
-        if ((ecs_mask[ia] & CMP_RECYCLE_BIN) == 0) continue;
-        if ((ecs_mask[ib] & (CMP_RESOURCE | CMP_LIFTABLE)) != (CMP_RESOURCE | CMP_LIFTABLE)) continue;
+        if ((ecs_mask[ia] & CMP_MASK(CMP_RECYCLE_BIN)) == 0) continue;
+        if ((ecs_mask[ib] & (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) continue;
 
         cmp_liftable_t* g = &cmp_liftable[ib];
         if (g->state == GRAV_GUN_STATE_HELD) continue;
@@ -50,10 +50,10 @@ static void sys_recycle_bins_impl(void)
 
         ecs_entity_t storage_entity = bin->storage;
         int storage_idx = ent_index_checked(storage_entity);
-        if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_STORAGE) == 0) {
+        if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_MASK(CMP_STORAGE)) == 0) {
             storage_entity = ecs_storage_find_player();
             storage_idx = ent_index_checked(storage_entity);
-            if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_STORAGE) == 0) continue;
+            if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_MASK(CMP_STORAGE)) == 0) continue;
             bin->storage = storage_entity;
         }
 
@@ -61,8 +61,8 @@ static void sys_recycle_bins_impl(void)
 
         float bin_x = cmp_pos[ia].x;
         float bin_y = cmp_pos[ia].y;
-        float bin_hy = (ecs_mask[ia] & CMP_COL) ? cmp_col[ia].hy : 0.0f;
-        float res_hy = (ecs_mask[ib] & CMP_COL) ? cmp_col[ib].hy : 0.0f;
+        float bin_hy = (ecs_mask[ia] & CMP_MASK(CMP_COL)) ? cmp_col[ia].hy : 0.0f;
+        float res_hy = (ecs_mask[ib] & CMP_MASK(CMP_COL)) ? cmp_col[ib].hy : 0.0f;
         float top = bin_y - bin_hy + res_hy;
         float bottom = bin_y + bin_hy - res_hy;
         if (bottom < top) bottom = top;
@@ -70,11 +70,11 @@ static void sys_recycle_bins_impl(void)
         cmp_pos[ib].x = bin_x;
         cmp_pos[ib].y = top;
 
-        if (ecs_mask[ib] & CMP_PHYS_BODY) {
+        if (ecs_mask[ib] & CMP_MASK(CMP_PHYS_BODY)) {
             ecs_phys_body_destroy_for_entity(ib);
-            ecs_mask[ib] &= ~CMP_PHYS_BODY;
+            ecs_mask[ib] &= ~CMP_MASK(CMP_PHYS_BODY);
         }
-        if (ecs_mask[ib] & CMP_VEL) {
+        if (ecs_mask[ib] & CMP_MASK(CMP_VEL)) {
             cmp_vel[ib].x = 0.0f;
             cmp_vel[ib].y = 0.0f;
         }
@@ -91,7 +91,7 @@ static void sys_recycle_anim_impl(float dt)
 {
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & (CMP_LIFTABLE | CMP_POS)) != (CMP_LIFTABLE | CMP_POS)) continue;
+        if ((ecs_mask[i] & (CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_POS))) != (CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_POS))) continue;
         cmp_liftable_t* g = &cmp_liftable[i];
         if (!g->recycle_active) continue;
 

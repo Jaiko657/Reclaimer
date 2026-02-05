@@ -5,6 +5,7 @@
 
 #include "engine/ecs/ecs_engine.h"
 #include "engine/world/door_tiles.h"
+#include "game/ecs/ecs_game_components.h"
 
 typedef enum {
     GRAV_GUN_STATE_FREE = 0,

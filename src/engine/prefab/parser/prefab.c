@@ -1,5 +1,4 @@
 #include "engine/prefab/parser/prefab.h"
-#include "shared/components_meta.h"
 #include "engine/core/logger/logger.h"
 #include "xml.h"
 
@@ -296,8 +295,8 @@ static void add_prop(prefab_component_t* comp, char* name, char* value) {
 static bool parse_component_node(struct xml_node* comp_node, prefab_component_t* out) {
     memset(out, 0, sizeof(*out));
     char* type = node_attr_strdup_local(comp_node, "type");
-    ComponentEnum id;
-    if (!type || !component_id_from_string(type, &id)) {
+    ecs_component_t id;
+    if (!type || !ecs_component_from_string(type, &id)) {
         LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR, "prefab: unknown component type");
         free(type);
         return false;

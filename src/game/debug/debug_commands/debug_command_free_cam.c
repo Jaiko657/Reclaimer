@@ -6,7 +6,6 @@
 #include "engine/ecs/ecs_engine.h"
 #include "engine/services/camera/camera.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "shared/components_meta.h"
 
 #include <stdio.h>
 
@@ -25,7 +24,7 @@ void freecam_integrate(float dt)
 {
     if (!g_freecam_active) return;
     int gi = ent_index_checked(g_ghost);
-    if (gi < 0 || !(ecs_mask[gi] & (CMP_POS | CMP_VEL))) return;
+    if (gi < 0 || !(ecs_mask[gi] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_VEL)))) return;
     cmp_pos[gi].x += cmp_vel[gi].x * dt;
     cmp_pos[gi].y += cmp_vel[gi].y * dt;
     cmp_vel[gi].x = 0.0f;
@@ -38,20 +37,20 @@ static void freecam_enter(void)
 {
     ecs_entity_t player = ecs_find_player();
     int pi = ent_index_checked(player);
-    if (pi < 0 || !(ecs_mask[pi] & CMP_PLAYER)) return;
+    if (pi < 0 || !(ecs_mask[pi] & CMP_MASK(CMP_PLAYER))) return;
 
     g_saved_player = player;
     g_saved_cmp_player = cmp_player[pi];
     g_saved_camera_config = camera_get_config();
 
-    ecs_mask[pi] &= ~CMP_PLAYER;
+    ecs_mask[pi] &= ~CMP_MASK(CMP_PLAYER);
 
     gfx_vec2 pos = { 0.0f, 0.0f };
     if (!ecs_get_position(player, &pos)) return;
 
     ecs_entity_t ghost = ecs_create();
     if (ghost.idx == UINT32_MAX) {
-        ecs_mask[pi] |= CMP_PLAYER;
+        ecs_mask[pi] |= CMP_MASK(CMP_PLAYER);
         return;
     }
     cmp_add_position(ghost, pos.x, pos.y);
@@ -75,7 +74,7 @@ static void freecam_exit(void)
     if (!g_freecam_active) return;
     int pi = ent_index_checked(g_saved_player);
     if (pi >= 0) {
-        ecs_mask[pi] |= CMP_PLAYER;
+        ecs_mask[pi] |= CMP_MASK(CMP_PLAYER);
         cmp_player[pi] = g_saved_cmp_player;
     }
     camera_set_target(g_saved_player);
@@ -150,4 +149,3 @@ void sys_freecam_integrate_adapt(float dt, const input_t* in)
 }
 
 #endif
-

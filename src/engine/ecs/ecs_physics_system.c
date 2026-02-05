@@ -7,7 +7,7 @@
 
 static void resolve_tile_penetration(int i)
 {
-    const ComponentMask req = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+    const ComponentMask req = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
     if ((ecs_mask[i] & req) != req) return;
     if (!cmp_phys_body[i].created) return;
 
@@ -31,7 +31,7 @@ void sys_physics_integrate_impl(float dt)
     // Ensure any newly-tagged entities participate in the physics-lite step.
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        const ComponentMask req = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+        const ComponentMask req = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
         if ((ecs_mask[e] & req) != req) continue;
         if (!cmp_phys_body[e].created) {
             ecs_phys_body_create_for_entity(e);
@@ -46,7 +46,7 @@ void sys_physics_integrate_impl(float dt)
     // Apply intent velocities to positions (physics-lite).
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        const ComponentMask req = (CMP_VEL | CMP_PHYS_BODY);
+        const ComponentMask req = (CMP_MASK(CMP_VEL) | CMP_MASK(CMP_PHYS_BODY));
         if ((ecs_mask[e] & req) != req) continue;
 
         cmp_velocity_t*  v  = &cmp_vel[e];
@@ -63,7 +63,7 @@ void sys_physics_integrate_impl(float dt)
                     float dx = v->x * dt;
                     float dy = v->y * dt;
 
-                    const ComponentMask tile_req = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+                    const ComponentMask tile_req = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
                     const bool can_collide_tiles = ((ecs_mask[e] & tile_req) == tile_req) && pb->created;
 
                     if (dx != 0.0f) {
@@ -98,13 +98,13 @@ void sys_physics_integrate_impl(float dt)
     for (int iter = 0; iter < 4; ++iter) {
         for (int a = 0; a < ECS_MAX_ENTITIES; ++a) {
             if (!ecs_alive_idx(a)) continue;
-            const ComponentMask reqA = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+            const ComponentMask reqA = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
             if ((ecs_mask[a] & reqA) != reqA) continue;
             if (!cmp_phys_body[a].created) continue;
 
             for (int b = a + 1; b < ECS_MAX_ENTITIES; ++b) {
                 if (!ecs_alive_idx(b)) continue;
-                const ComponentMask reqB = (CMP_POS | CMP_COL | CMP_PHYS_BODY);
+                const ComponentMask reqB = (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY));
                 if ((ecs_mask[b] & reqB) != reqB) continue;
                 if (!cmp_phys_body[b].created) continue;
 

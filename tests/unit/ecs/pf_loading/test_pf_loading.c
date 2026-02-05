@@ -86,7 +86,7 @@ void test_pf_spawn_entity_applies_position_overrides(void)
 void test_pf_spawn_entity_overrides_collider_dimensions(void)
 {
     prefab_component_t comp = {
-        .id = ENUM_COL,
+        .id = 0,
         .override_after_spawn = true,
     };
     prefab_t prefab = {
@@ -107,7 +107,7 @@ void test_pf_spawn_entity_overrides_collider_dimensions(void)
 
 void test_pf_spawn_entity_warns_on_missing_sprite_path(void)
 {
-    prefab_component_t comp = { .id = ENUM_SPR };
+    prefab_component_t comp = { .id = CMP_SPR };
     prefab_t prefab = {
         .components = &comp,
         .component_count = 1,
