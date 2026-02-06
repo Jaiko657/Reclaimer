@@ -2,7 +2,8 @@
 
 #include "game/ecs/ecs_game.h"
 #include "engine/core/input/input.h"
-#include "shared/actions.h"
+#include "engine/core/input/input_engine_actions.h"
+#include "game/game_actions.h"
 #include "ecs_liftable_stubs.h"
 
 #include <string.h>
@@ -12,6 +13,8 @@ void sys_grav_gun_motion_adapt(float dt, const input_t* in);
 
 void setUp(void)
 {
+    input_engine_register_actions();
+    input_actions_game_register();
     memset(ecs_mask, 0, sizeof(ecs_mask));
     memset(ecs_gen, 0, sizeof(ecs_gen));
     memset(cmp_pos, 0, sizeof(cmp_pos));

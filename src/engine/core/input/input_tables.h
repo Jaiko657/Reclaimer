@@ -1,6 +1,6 @@
 #pragma once
 
-#include <stdbool.h>
+#include "engine/core/input/input.h"
 
-bool key_code_from_name(const char* name, int* out_code);
-const char* key_name_from_code(int code);
+const char* input_key_name(input_key key);
+bool input_key_from_name(const char* name, input_key* out_key);

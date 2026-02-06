@@ -6,7 +6,7 @@
 void game_ui_layer_hud(const render_view_t* view, void* data);
 void game_ui_layer_grav_gun(const render_view_t* view, void* data);
 
-void game_ui_register_layers(void)
+void ui_layers_game_register_all(void)
 {
     renderer_ui_register_layer(game_ui_layer_hud, NULL, 0);
     renderer_ui_register_layer(game_ui_layer_grav_gun, NULL, 10);

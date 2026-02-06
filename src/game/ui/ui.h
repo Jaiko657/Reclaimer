@@ -1,3 +1,3 @@
 #pragma once
 
-void game_ui_register_layers(void);
+void ui_layers_game_register_all(void);

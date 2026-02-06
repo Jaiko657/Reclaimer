@@ -1,6 +1,6 @@
 #pragma once
 
-void ecs_register_grav_gun_component_hooks(void);
-void ecs_register_liftable_component_hooks(void);
-void ecs_register_resource_component_hooks(void);
+void ecs_grav_gun_on_destroy(int idx);
+void ecs_liftable_on_destroy(int idx);
+void ecs_resource_on_destroy(int idx);
 void ecs_door_on_destroy(int idx);

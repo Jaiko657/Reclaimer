@@ -1,5 +1,5 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
-#include "game/ecs/ecs_game_components.h"
+#include "game/ecs/ecs_game.h"
 
 #if DEBUG_BUILD
 

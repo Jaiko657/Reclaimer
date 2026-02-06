@@ -109,8 +109,13 @@ int main(int argc, char **argv)
 
     Nob_File_Paths sources = {0};
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
+    nob_da_append(&sources, "src/engine/core/input/input.c");
+    nob_da_append(&sources, "src/engine/core/input/input_engine_actions.c");
+    nob_da_append(&sources, "src/game/game_actions.c");
+    nob_da_append(&sources, "src/backends/headless/input.c");
+    nob_da_append(&sources, "src/backends/headless/input_tables.c");
     nob_da_append(&sources, "src/engine/app/engine_scheduler/engine_register_systems.c");
-    nob_da_append(&sources, "src/game/ecs/game_register_systems.c");
+    nob_da_append(&sources, "src/game/ecs/schedule_systems_game_register_all.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_core.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");

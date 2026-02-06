@@ -348,7 +348,7 @@ void engine_register_systems(void)
     g_systems_registration_init_calls++;
 }
 
-void game_register_systems(void)
+void schedule_systems_game_register_all(void)
 {
     ecs_register_game_systems();
 }

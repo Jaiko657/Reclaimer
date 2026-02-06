@@ -3,7 +3,7 @@
 #include "ecs_registration_stubs.h"
 #include "engine/ecs/ecs.h"
 #include "engine/app/engine_scheduler/engine_register_systems.h"
-#include "game/ecs/game_register_systems.h"
+#include "game/ecs/schedule_systems_game_register_all.h"
 
 static void assert_registration(int idx, systems_phase_t phase, int order, const char* name)
 {
@@ -28,7 +28,7 @@ void test_systems_registration_orders_and_hooks(void)
 {
     engine_scheduler_init();
     engine_register_systems();
-    game_register_systems();
+    schedule_systems_game_register_all();
 
     TEST_ASSERT_TRUE(g_systems_init_seq > 0);
 

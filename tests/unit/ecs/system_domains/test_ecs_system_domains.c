@@ -3,6 +3,7 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_physics.h"
 #include "engine/core/input/input.h"
+#include "game/game_actions.h"
 
 void sys_input(float dt, const input_t* in);
 void sys_physics_integrate_impl(float dt);
@@ -16,6 +17,7 @@ extern int g_phys_create_calls;
 void setUp(void)
 {
     ecs_system_domains_stub_reset();
+    input_actions_game_register();
 }
 
 void tearDown(void)
@@ -34,8 +36,7 @@ void test_sys_input_updates_velocity_and_facing(void)
     };
 
     input_t in = {0};
-    in.moveX = 1.0f;
-    in.moveY = 0.0f;
+    in.down = (1ull << ACT_RIGHT);
 
     sys_input(0.05f, &in);
 

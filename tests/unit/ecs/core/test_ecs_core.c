@@ -6,14 +6,14 @@
 #include "ecs_core_stubs.h"
 #include "engine/core/input/input.h"
 #include "engine/app/engine_scheduler/engine_register_systems.h"
-#include "game/ecs/game_register_systems.h"
+#include "game/ecs/schedule_systems_game_register_all.h"
 
 void setUp(void)
 {
     ecs_core_stub_reset();
     ecs_init();
     engine_register_systems();
-    game_register_systems();
+    schedule_systems_game_register_all();
 }
 
 void tearDown(void)

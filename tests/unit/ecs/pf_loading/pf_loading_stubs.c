@@ -349,7 +349,7 @@ void pf_register_engine_components(void)
     });
 }
 
-void pf_register_game_components(void)
+void pf_components_game_register_all(void)
 {
 }
 

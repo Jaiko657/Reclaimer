@@ -2,6 +2,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/core/logger/logger_backend.h"
 #include "engine/core/input/input.h"
+#include "engine/core/input/input_engine_actions.h"
 #include "engine/core/asset/asset.h"
 #include "engine/ecs/ecs.h"
 #include "engine/ecs/ecs_engine.h"
@@ -103,7 +104,8 @@ static bool engine_init_subsystems(const char *title)
 
     ui_toast_init();
     engine_scheduler_init();
-    input_init();
+    input_engine_register_actions();
+    input_engine_bind_defaults();
     asset_init();
     ecs_init();
     ecs_engine_init();
@@ -117,6 +119,7 @@ static bool engine_init_subsystems(const char *title)
     debug_stdin_init();
     engine_register_systems();
     engine_phase_run(ENGINE_PHASE_GAME_INIT);
+    input_init();
     if (!g_current_tmx_path[0]) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "No startup TMX configured. Call engine_set_world_tmx_path() in game init.");
         return false;

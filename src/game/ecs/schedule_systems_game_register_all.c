@@ -1,4 +1,4 @@
-#include "game/ecs/game_register_systems.h"
+#include "game/ecs/schedule_systems_game_register_all.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 
@@ -23,7 +23,7 @@ void sys_room_tracker_adapt(float dt, const input_t* in);
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
 #endif
 
-void game_register_systems(void)
+void schedule_systems_game_register_all(void)
 {
     engine_scheduler_register(PHASE_INPUT, -95, sys_input_adapt, "input");
     engine_scheduler_register(PHASE_INPUT, -90, sys_grav_gun_input_adapt, "grav_gun_input");

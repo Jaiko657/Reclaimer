@@ -8,7 +8,7 @@
 #include "engine/services/toast/toast.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/app/engine_scheduler/engine_register_systems.h"
-#include "game/ecs/game_register_systems.h"
+#include "game/ecs/schedule_systems_game_register_all.h"
 #include "engine/core/logger/logger.h"
 #include "engine/world/world.h"
 
@@ -172,7 +172,7 @@ void engine_register_systems(void)
 #endif
 }
 
-void game_register_systems(void)
+void schedule_systems_game_register_all(void)
 {
     engine_scheduler_register(PHASE_INPUT, -95, NULL, "input");
     engine_scheduler_register(PHASE_INPUT, -90, NULL, "grav_gun_input");

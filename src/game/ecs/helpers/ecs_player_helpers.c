@@ -2,7 +2,7 @@
 
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
-#include "game/ecs/ecs_game_components.h"
+#include "game/ecs/ecs_game.h"
 
 ecs_entity_t ecs_find_player(void)
 {

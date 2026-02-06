@@ -9,7 +9,7 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/debug/screenshot/screenshot.h"
 #include "engine/services/toast/toast.h"
-#include "shared/actions.h"
+#include "engine/core/input/input_engine_actions.h"
 
 #include <stdio.h>
 

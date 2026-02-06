@@ -62,13 +62,8 @@ bool cmp_resource_get_type(ecs_entity_t e, resource_type_t* out_type)
     return true;
 }
 
-static void resource_destroy_hook(int idx)
+void ecs_resource_on_destroy(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     cmp_resource_type[idx] = RESOURCE_TYPE_PLASTIC;
-}
-
-void ecs_register_resource_component_hooks(void)
-{
-    ecs_register_component_destroy_hook(CMP_RESOURCE, resource_destroy_hook);
 }

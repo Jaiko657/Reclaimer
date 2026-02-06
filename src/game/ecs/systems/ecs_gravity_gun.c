@@ -4,13 +4,14 @@
 #include "engine/ecs/ecs_render.h"
 #include "engine/ecs/ecs_proximity.h"
 #include "engine/core/input/input.h"
-#include "shared/actions.h"
+#include "engine/core/input/input_engine_actions.h"
 #include "engine/services/toast/toast.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/effects/effects.h"
 #include "engine/core/asset/asset.h"
 #include "engine/renderer/renderer.h"
 #include "engine/ecs/ecs_physics.h"
+#include "game/game_actions.h"
 #include <float.h>
 #include <math.h>
 
@@ -27,7 +28,7 @@ static bool grav_gun_get_mouse_world(const input_t* in, gfx_vec2* out)
     return renderer_screen_to_world(in->mouse.x, in->mouse.y, &out->x, &out->y);
 }
 
-static void grav_gun_destroy_hook(int idx)
+void ecs_grav_gun_on_destroy(int idx)
 {
     ecs_entity_t gun = handle_from_index(idx);
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
@@ -39,12 +40,7 @@ static void grav_gun_destroy_hook(int idx)
     }
 }
 
-void ecs_register_grav_gun_component_hooks(void)
-{
-    ecs_register_component_destroy_hook(CMP_GRAV_GUN, grav_gun_destroy_hook);
-}
-
-static void liftable_destroy_hook(int idx)
+void ecs_liftable_on_destroy(int idx)
 {
     ecs_entity_t liftable = handle_from_index(idx);
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
@@ -55,11 +51,6 @@ static void liftable_destroy_hook(int idx)
             cmp_player[i].held_liftable = ecs_null();
         }
     }
-}
-
-void ecs_register_liftable_component_hooks(void)
-{
-    ecs_register_component_destroy_hook(CMP_LIFTABLE, liftable_destroy_hook);
 }
 
 static int player_held_gun_index(ecs_entity_t player)

@@ -1,18 +1,14 @@
 #include "engine/core/input/input_backend.h"
 
-void input_backend_bind_defaults(void)
+bool input_backend_is_down(input_key key)
 {
-}
-
-bool input_backend_is_down(int code)
-{
-    (void)code;
+    (void)key;
     return false;
 }
 
-bool input_backend_is_pressed(int code)
+bool input_backend_is_pressed(input_key key)
 {
-    (void)code;
+    (void)key;
     return false;
 }
 

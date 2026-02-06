@@ -4,7 +4,7 @@
 #include "game/prefab/pf_components_game.h"
 
 // Register all game related prefabs parsing ops for each game component
-void pf_register_game_components(void)
+void pf_components_game_register_all(void)
 {
     pf_register_set(pf_component_player_ops());
     pf_register_set(pf_component_resource_ops());

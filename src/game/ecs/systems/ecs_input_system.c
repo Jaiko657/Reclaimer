@@ -1,28 +1,28 @@
 //==== FROM ecs_input_system.c ====
 #include "game/ecs/ecs_game.h"
 #include "engine/core/input/input.h"
-#include "shared/actions.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "game/game_actions.h"
 
-static facing_t dir_from_input(const input_t* in, facing_t fallback)
+static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
 {
-    if (in->moveX == 0.0f && in->moveY == 0.0f) {
+    if (move_x == 0.0f && move_y == 0.0f) {
         return fallback;
     }
 
-    if (in->moveY < 0.0f) {                 // NORTH half
-        if      (in->moveX < 0.0f) return DIR_NORTHWEST;
-        else if (in->moveX > 0.0f) return DIR_NORTHEAST;
+    if (move_y < 0.0f) {                 // NORTH half
+        if      (move_x < 0.0f) return DIR_NORTHWEST;
+        else if (move_x > 0.0f) return DIR_NORTHEAST;
         else                       return DIR_NORTH;
     }
-    else if (in->moveY > 0.0f) {           // SOUTH half
-        if      (in->moveX < 0.0f) return DIR_SOUTHWEST;
-        else if (in->moveX > 0.0f) return DIR_SOUTHEAST;
+    else if (move_y > 0.0f) {           // SOUTH half
+        if      (move_x < 0.0f) return DIR_SOUTHWEST;
+        else if (move_x > 0.0f) return DIR_SOUTHEAST;
         else                       return DIR_SOUTH;
     }
     else {                                 // Horizontal only
-        if      (in->moveX < 0.0f) return DIR_WEST;
-        else if (in->moveX > 0.0f) return DIR_EAST;
+        if      (move_x < 0.0f) return DIR_WEST;
+        else if (move_x > 0.0f) return DIR_EAST;
     }
     // Shuts up compiler, but not sure if it's even possible to get here.
     return fallback;
@@ -45,18 +45,22 @@ void sys_input(float dt, const input_t* in)
 
         cmp_velocity_t*      v = &cmp_vel[e];
         smoothed_facing_t*   f = &v->facing;
+        float move_x = 0.0f;
+        float move_y = 0.0f;
 
-        v->x = in->moveX * SPEED;
-        v->y = in->moveY * SPEED;
+        game_input_move_axis(in, &move_x, &move_y);
 
-        const int hasInput = (in->moveX != 0.0f || in->moveY != 0.0f);
+        v->x = move_x * SPEED;
+        v->y = move_y * SPEED;
+
+        const int hasInput = (move_x != 0.0f || move_y != 0.0f);
         if (!hasInput) {
             f->rawDir        = f->facingDir;
             f->candidateDir  = f->facingDir;
             f->candidateTime = 0.0f;
             break;
         }
-        facing_t newRaw = dir_from_input(in, f->facingDir);
+        facing_t newRaw = dir_from_axis(move_x, move_y, f->facingDir);
         f->rawDir = newRaw;
         if (newRaw == f->facingDir) {
             f->candidateDir  = f->facingDir;

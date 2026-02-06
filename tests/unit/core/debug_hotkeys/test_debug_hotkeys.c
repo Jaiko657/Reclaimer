@@ -4,12 +4,12 @@
 
 #include "debug_hotkeys_stubs.h"
 #include "engine/core/input/input.h"
-#include "shared/actions.h"
+#include "engine/core/input/input_engine_actions.h"
 #include "game/ecs/ecs_game.h"
 
 void sys_debug_binds(const input_t* in);
 
-static input_t make_input_pressed(action_t b)
+static input_t make_input_pressed(input_action b)
 {
     input_t in = {0};
     in.pressed = (1ull << b);
@@ -18,6 +18,7 @@ static input_t make_input_pressed(action_t b)
 
 void setUp(void)
 {
+    input_engine_register_actions();
     debug_hotkeys_stub_reset();
 }
 

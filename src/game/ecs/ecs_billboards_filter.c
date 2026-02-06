@@ -77,7 +77,7 @@ static bool billboard_filter_resource_targeting(int trigger_idx, int matched_idx
     return resource_held_for_storage(matched_idx);
 }
 
-void ecs_billboards_register_game_filter(void)
+void ecs_billboards_register_game_filters(void)
 {
     // Register the game-specific billboard filters in evaluation order.
     ecs_billboards_clear_filters();

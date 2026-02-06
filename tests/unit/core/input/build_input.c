@@ -89,8 +89,10 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
     nob_da_append(&sources, "tests/unit/core/input/raylib_stubs.c");
     nob_da_append(&sources, "src/engine/core/input/input.c");
+    nob_da_append(&sources, "src/engine/core/input/input_engine_actions.c");
     nob_da_append(&sources, "src/backends/raylib/input.c");
     nob_da_append(&sources, "src/backends/raylib/input_tables.c");
+    nob_da_append(&sources, "src/game/game_actions.c");
     nob_da_append(&sources, "tests/unit/core/input/test_input.c");
     nob_da_append(&sources, runner_path);
 

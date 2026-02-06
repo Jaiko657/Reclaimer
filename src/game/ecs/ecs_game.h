@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include "engine/ecs/ecs_engine.h"
+#include "engine/ecs/ecs_registry.h"
 #include "engine/world/door_tiles.h"
-#include "game/ecs/ecs_game_components.h"
 
 typedef enum {
     GRAV_GUN_STATE_FREE = 0,
@@ -105,6 +105,20 @@ typedef struct {
     int capacity;
 } cmp_storage_t;
 
+// ===== Game component ids =====
+extern ecs_component_t CMP_PLAYER;
+extern ecs_component_t CMP_RESOURCE;
+extern ecs_component_t CMP_STORAGE;
+extern ecs_component_t CMP_RECYCLE_BIN;
+extern ecs_component_t CMP_LIFTABLE;
+extern ecs_component_t CMP_CONVEYOR;
+extern ecs_component_t CMP_CONVEYOR_RIDER;
+extern ecs_component_t CMP_DOOR;
+extern ecs_component_t CMP_GRAV_GUN;
+extern ecs_component_t CMP_GUN_CHARGER;
+extern ecs_component_t CMP_UNPACKER;
+extern ecs_component_t CMP_UNLOADER;
+
 // ===== Game component storage =====
 extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
@@ -118,7 +132,6 @@ extern cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
 extern resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
 extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 
-void ecs_game_init(void);
 void ecs_game_shutdown(void);
 
 void cmp_add_player(ecs_entity_t e);

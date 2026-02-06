@@ -1,170 +1,143 @@
-#include "engine/core/input/input_tables.h"
+#include "engine/core/input/input.h"
 
 #if !defined(HEADLESS)
 
 #include "raylib.h"
-#include <strings.h>
-#include <stddef.h>
 
-typedef struct {
-    int code;
-    const char* name;
-} key_name_t;
-
-static const key_name_t k_key_names[] = {
-    { KEY_NULL, "KEY_NULL" },
-    { KEY_APOSTROPHE, "KEY_APOSTROPHE" },
-    { KEY_COMMA, "KEY_COMMA" },
-    { KEY_MINUS, "KEY_MINUS" },
-    { KEY_PERIOD, "KEY_PERIOD" },
-    { KEY_SLASH, "KEY_SLASH" },
-    { KEY_ZERO, "KEY_ZERO" },
-    { KEY_ONE, "KEY_ONE" },
-    { KEY_TWO, "KEY_TWO" },
-    { KEY_THREE, "KEY_THREE" },
-    { KEY_FOUR, "KEY_FOUR" },
-    { KEY_FIVE, "KEY_FIVE" },
-    { KEY_SIX, "KEY_SIX" },
-    { KEY_SEVEN, "KEY_SEVEN" },
-    { KEY_EIGHT, "KEY_EIGHT" },
-    { KEY_NINE, "KEY_NINE" },
-    { KEY_SEMICOLON, "KEY_SEMICOLON" },
-    { KEY_EQUAL, "KEY_EQUAL" },
-    { KEY_A, "KEY_A" },
-    { KEY_B, "KEY_B" },
-    { KEY_C, "KEY_C" },
-    { KEY_D, "KEY_D" },
-    { KEY_E, "KEY_E" },
-    { KEY_F, "KEY_F" },
-    { KEY_G, "KEY_G" },
-    { KEY_H, "KEY_H" },
-    { KEY_I, "KEY_I" },
-    { KEY_J, "KEY_J" },
-    { KEY_K, "KEY_K" },
-    { KEY_L, "KEY_L" },
-    { KEY_M, "KEY_M" },
-    { KEY_N, "KEY_N" },
-    { KEY_O, "KEY_O" },
-    { KEY_P, "KEY_P" },
-    { KEY_Q, "KEY_Q" },
-    { KEY_R, "KEY_R" },
-    { KEY_S, "KEY_S" },
-    { KEY_T, "KEY_T" },
-    { KEY_U, "KEY_U" },
-    { KEY_V, "KEY_V" },
-    { KEY_W, "KEY_W" },
-    { KEY_X, "KEY_X" },
-    { KEY_Y, "KEY_Y" },
-    { KEY_Z, "KEY_Z" },
-    { KEY_LEFT_BRACKET, "KEY_LEFT_BRACKET" },
-    { KEY_BACKSLASH, "KEY_BACKSLASH" },
-    { KEY_RIGHT_BRACKET, "KEY_RIGHT_BRACKET" },
-    { KEY_GRAVE, "KEY_GRAVE" },
-    { KEY_SPACE, "KEY_SPACE" },
-    { KEY_ESCAPE, "KEY_ESCAPE" },
-    { KEY_ENTER, "KEY_ENTER" },
-    { KEY_TAB, "KEY_TAB" },
-    { KEY_BACKSPACE, "KEY_BACKSPACE" },
-    { KEY_INSERT, "KEY_INSERT" },
-    { KEY_DELETE, "KEY_DELETE" },
-    { KEY_RIGHT, "KEY_RIGHT" },
-    { KEY_LEFT, "KEY_LEFT" },
-    { KEY_DOWN, "KEY_DOWN" },
-    { KEY_UP, "KEY_UP" },
-    { KEY_PAGE_UP, "KEY_PAGE_UP" },
-    { KEY_PAGE_DOWN, "KEY_PAGE_DOWN" },
-    { KEY_HOME, "KEY_HOME" },
-    { KEY_END, "KEY_END" },
-    { KEY_CAPS_LOCK, "KEY_CAPS_LOCK" },
-    { KEY_SCROLL_LOCK, "KEY_SCROLL_LOCK" },
-    { KEY_NUM_LOCK, "KEY_NUM_LOCK" },
-    { KEY_PRINT_SCREEN, "KEY_PRINT_SCREEN" },
-    { KEY_PAUSE, "KEY_PAUSE" },
-    { KEY_F1, "KEY_F1" },
-    { KEY_F2, "KEY_F2" },
-    { KEY_F3, "KEY_F3" },
-    { KEY_F4, "KEY_F4" },
-    { KEY_F5, "KEY_F5" },
-    { KEY_F6, "KEY_F6" },
-    { KEY_F7, "KEY_F7" },
-    { KEY_F8, "KEY_F8" },
-    { KEY_F9, "KEY_F9" },
-    { KEY_F10, "KEY_F10" },
-    { KEY_F11, "KEY_F11" },
-    { KEY_F12, "KEY_F12" },
-    { KEY_LEFT_SHIFT, "KEY_LEFT_SHIFT" },
-    { KEY_LEFT_CONTROL, "KEY_LEFT_CONTROL" },
-    { KEY_LEFT_ALT, "KEY_LEFT_ALT" },
-    { KEY_LEFT_SUPER, "KEY_LEFT_SUPER" },
-    { KEY_RIGHT_SHIFT, "KEY_RIGHT_SHIFT" },
-    { KEY_RIGHT_CONTROL, "KEY_RIGHT_CONTROL" },
-    { KEY_RIGHT_ALT, "KEY_RIGHT_ALT" },
-    { KEY_RIGHT_SUPER, "KEY_RIGHT_SUPER" },
-    { KEY_KB_MENU, "KEY_KB_MENU" },
-    { KEY_KP_0, "KEY_KP_0" },
-    { KEY_KP_1, "KEY_KP_1" },
-    { KEY_KP_2, "KEY_KP_2" },
-    { KEY_KP_3, "KEY_KP_3" },
-    { KEY_KP_4, "KEY_KP_4" },
-    { KEY_KP_5, "KEY_KP_5" },
-    { KEY_KP_6, "KEY_KP_6" },
-    { KEY_KP_7, "KEY_KP_7" },
-    { KEY_KP_8, "KEY_KP_8" },
-    { KEY_KP_9, "KEY_KP_9" },
-    { KEY_KP_DECIMAL, "KEY_KP_DECIMAL" },
-    { KEY_KP_DIVIDE, "KEY_KP_DIVIDE" },
-    { KEY_KP_MULTIPLY, "KEY_KP_MULTIPLY" },
-    { KEY_KP_SUBTRACT, "KEY_KP_SUBTRACT" },
-    { KEY_KP_ADD, "KEY_KP_ADD" },
-    { KEY_KP_ENTER, "KEY_KP_ENTER" },
-    { KEY_KP_EQUAL, "KEY_KP_EQUAL" },
-    { KEY_BACK, "KEY_BACK" },
-    { KEY_MENU, "KEY_MENU" },
-    { KEY_VOLUME_UP, "KEY_VOLUME_UP" },
-    { KEY_VOLUME_DOWN, "KEY_VOLUME_DOWN" },
-    { MOUSE_BUTTON_LEFT, "MOUSE_BUTTON_LEFT" },
-    { MOUSE_BUTTON_RIGHT, "MOUSE_BUTTON_RIGHT" },
-    { MOUSE_BUTTON_MIDDLE, "MOUSE_BUTTON_MIDDLE" },
-    { MOUSE_BUTTON_SIDE, "MOUSE_BUTTON_SIDE" },
-    { MOUSE_BUTTON_EXTRA, "MOUSE_BUTTON_EXTRA" },
-    { MOUSE_BUTTON_FORWARD, "MOUSE_BUTTON_FORWARD" },
-    { MOUSE_BUTTON_BACK, "MOUSE_BUTTON_BACK" },
-    { MOUSE_LEFT_BUTTON, "MOUSE_LEFT_BUTTON" },
-    { MOUSE_RIGHT_BUTTON, "MOUSE_RIGHT_BUTTON" },
-    { MOUSE_MIDDLE_BUTTON, "MOUSE_MIDDLE_BUTTON" },
-};
-
-const char* key_name_from_code(int code)
+bool input_backend_key_to_raylib_code(input_key key, int* out_code)
 {
-    for (size_t i = 0; i < sizeof(k_key_names) / sizeof(k_key_names[0]); ++i) {
-        if (k_key_names[i].code == code) return k_key_names[i].name;
-    }
-    return NULL;
-}
+    if (!out_code) return false;
 
-bool key_code_from_name(const char* name, int* out_code)
-{
-    if (!name || !out_code) return false;
-    for (size_t i = 0; i < sizeof(k_key_names) / sizeof(k_key_names[0]); ++i) {
-        if (strcasecmp(k_key_names[i].name, name) == 0) {
-            *out_code = k_key_names[i].code;
-            return true;
-        }
+    switch (key) {
+    case INPUT_KEY_APOSTROPHE: *out_code = KEY_APOSTROPHE; return true;
+    case INPUT_KEY_COMMA: *out_code = KEY_COMMA; return true;
+    case INPUT_KEY_MINUS: *out_code = KEY_MINUS; return true;
+    case INPUT_KEY_PERIOD: *out_code = KEY_PERIOD; return true;
+    case INPUT_KEY_SLASH: *out_code = KEY_SLASH; return true;
+    case INPUT_KEY_ZERO: *out_code = KEY_ZERO; return true;
+    case INPUT_KEY_ONE: *out_code = KEY_ONE; return true;
+    case INPUT_KEY_TWO: *out_code = KEY_TWO; return true;
+    case INPUT_KEY_THREE: *out_code = KEY_THREE; return true;
+    case INPUT_KEY_FOUR: *out_code = KEY_FOUR; return true;
+    case INPUT_KEY_FIVE: *out_code = KEY_FIVE; return true;
+    case INPUT_KEY_SIX: *out_code = KEY_SIX; return true;
+    case INPUT_KEY_SEVEN: *out_code = KEY_SEVEN; return true;
+    case INPUT_KEY_EIGHT: *out_code = KEY_EIGHT; return true;
+    case INPUT_KEY_NINE: *out_code = KEY_NINE; return true;
+    case INPUT_KEY_SEMICOLON: *out_code = KEY_SEMICOLON; return true;
+    case INPUT_KEY_EQUAL: *out_code = KEY_EQUAL; return true;
+    case INPUT_KEY_A: *out_code = KEY_A; return true;
+    case INPUT_KEY_B: *out_code = KEY_B; return true;
+    case INPUT_KEY_C: *out_code = KEY_C; return true;
+    case INPUT_KEY_D: *out_code = KEY_D; return true;
+    case INPUT_KEY_E: *out_code = KEY_E; return true;
+    case INPUT_KEY_F: *out_code = KEY_F; return true;
+    case INPUT_KEY_G: *out_code = KEY_G; return true;
+    case INPUT_KEY_H: *out_code = KEY_H; return true;
+    case INPUT_KEY_I: *out_code = KEY_I; return true;
+    case INPUT_KEY_J: *out_code = KEY_J; return true;
+    case INPUT_KEY_K: *out_code = KEY_K; return true;
+    case INPUT_KEY_L: *out_code = KEY_L; return true;
+    case INPUT_KEY_M: *out_code = KEY_M; return true;
+    case INPUT_KEY_N: *out_code = KEY_N; return true;
+    case INPUT_KEY_O: *out_code = KEY_O; return true;
+    case INPUT_KEY_P: *out_code = KEY_P; return true;
+    case INPUT_KEY_Q: *out_code = KEY_Q; return true;
+    case INPUT_KEY_R: *out_code = KEY_R; return true;
+    case INPUT_KEY_S: *out_code = KEY_S; return true;
+    case INPUT_KEY_T: *out_code = KEY_T; return true;
+    case INPUT_KEY_U: *out_code = KEY_U; return true;
+    case INPUT_KEY_V: *out_code = KEY_V; return true;
+    case INPUT_KEY_W: *out_code = KEY_W; return true;
+    case INPUT_KEY_X: *out_code = KEY_X; return true;
+    case INPUT_KEY_Y: *out_code = KEY_Y; return true;
+    case INPUT_KEY_Z: *out_code = KEY_Z; return true;
+    case INPUT_KEY_LEFT_BRACKET: *out_code = KEY_LEFT_BRACKET; return true;
+    case INPUT_KEY_BACKSLASH: *out_code = KEY_BACKSLASH; return true;
+    case INPUT_KEY_RIGHT_BRACKET: *out_code = KEY_RIGHT_BRACKET; return true;
+    case INPUT_KEY_GRAVE: *out_code = KEY_GRAVE; return true;
+    case INPUT_KEY_SPACE: *out_code = KEY_SPACE; return true;
+    case INPUT_KEY_ESCAPE: *out_code = KEY_ESCAPE; return true;
+    case INPUT_KEY_ENTER: *out_code = KEY_ENTER; return true;
+    case INPUT_KEY_TAB: *out_code = KEY_TAB; return true;
+    case INPUT_KEY_BACKSPACE: *out_code = KEY_BACKSPACE; return true;
+    case INPUT_KEY_INSERT: *out_code = KEY_INSERT; return true;
+    case INPUT_KEY_DELETE: *out_code = KEY_DELETE; return true;
+    case INPUT_KEY_RIGHT: *out_code = KEY_RIGHT; return true;
+    case INPUT_KEY_LEFT: *out_code = KEY_LEFT; return true;
+    case INPUT_KEY_DOWN: *out_code = KEY_DOWN; return true;
+    case INPUT_KEY_UP: *out_code = KEY_UP; return true;
+    case INPUT_KEY_PAGE_UP: *out_code = KEY_PAGE_UP; return true;
+    case INPUT_KEY_PAGE_DOWN: *out_code = KEY_PAGE_DOWN; return true;
+    case INPUT_KEY_HOME: *out_code = KEY_HOME; return true;
+    case INPUT_KEY_END: *out_code = KEY_END; return true;
+    case INPUT_KEY_CAPS_LOCK: *out_code = KEY_CAPS_LOCK; return true;
+    case INPUT_KEY_SCROLL_LOCK: *out_code = KEY_SCROLL_LOCK; return true;
+    case INPUT_KEY_NUM_LOCK: *out_code = KEY_NUM_LOCK; return true;
+    case INPUT_KEY_PRINT_SCREEN: *out_code = KEY_PRINT_SCREEN; return true;
+    case INPUT_KEY_PAUSE: *out_code = KEY_PAUSE; return true;
+    case INPUT_KEY_F1: *out_code = KEY_F1; return true;
+    case INPUT_KEY_F2: *out_code = KEY_F2; return true;
+    case INPUT_KEY_F3: *out_code = KEY_F3; return true;
+    case INPUT_KEY_F4: *out_code = KEY_F4; return true;
+    case INPUT_KEY_F5: *out_code = KEY_F5; return true;
+    case INPUT_KEY_F6: *out_code = KEY_F6; return true;
+    case INPUT_KEY_F7: *out_code = KEY_F7; return true;
+    case INPUT_KEY_F8: *out_code = KEY_F8; return true;
+    case INPUT_KEY_F9: *out_code = KEY_F9; return true;
+    case INPUT_KEY_F10: *out_code = KEY_F10; return true;
+    case INPUT_KEY_F11: *out_code = KEY_F11; return true;
+    case INPUT_KEY_F12: *out_code = KEY_F12; return true;
+    case INPUT_KEY_LEFT_SHIFT: *out_code = KEY_LEFT_SHIFT; return true;
+    case INPUT_KEY_LEFT_CONTROL: *out_code = KEY_LEFT_CONTROL; return true;
+    case INPUT_KEY_LEFT_ALT: *out_code = KEY_LEFT_ALT; return true;
+    case INPUT_KEY_LEFT_SUPER: *out_code = KEY_LEFT_SUPER; return true;
+    case INPUT_KEY_RIGHT_SHIFT: *out_code = KEY_RIGHT_SHIFT; return true;
+    case INPUT_KEY_RIGHT_CONTROL: *out_code = KEY_RIGHT_CONTROL; return true;
+    case INPUT_KEY_RIGHT_ALT: *out_code = KEY_RIGHT_ALT; return true;
+    case INPUT_KEY_RIGHT_SUPER: *out_code = KEY_RIGHT_SUPER; return true;
+    case INPUT_KEY_KB_MENU: *out_code = KEY_KB_MENU; return true;
+    case INPUT_KEY_KP_0: *out_code = KEY_KP_0; return true;
+    case INPUT_KEY_KP_1: *out_code = KEY_KP_1; return true;
+    case INPUT_KEY_KP_2: *out_code = KEY_KP_2; return true;
+    case INPUT_KEY_KP_3: *out_code = KEY_KP_3; return true;
+    case INPUT_KEY_KP_4: *out_code = KEY_KP_4; return true;
+    case INPUT_KEY_KP_5: *out_code = KEY_KP_5; return true;
+    case INPUT_KEY_KP_6: *out_code = KEY_KP_6; return true;
+    case INPUT_KEY_KP_7: *out_code = KEY_KP_7; return true;
+    case INPUT_KEY_KP_8: *out_code = KEY_KP_8; return true;
+    case INPUT_KEY_KP_9: *out_code = KEY_KP_9; return true;
+    case INPUT_KEY_KP_DECIMAL: *out_code = KEY_KP_DECIMAL; return true;
+    case INPUT_KEY_KP_DIVIDE: *out_code = KEY_KP_DIVIDE; return true;
+    case INPUT_KEY_KP_MULTIPLY: *out_code = KEY_KP_MULTIPLY; return true;
+    case INPUT_KEY_KP_SUBTRACT: *out_code = KEY_KP_SUBTRACT; return true;
+    case INPUT_KEY_KP_ADD: *out_code = KEY_KP_ADD; return true;
+    case INPUT_KEY_KP_ENTER: *out_code = KEY_KP_ENTER; return true;
+    case INPUT_KEY_KP_EQUAL: *out_code = KEY_KP_EQUAL; return true;
+    case INPUT_KEY_BACK: *out_code = KEY_BACK; return true;
+    case INPUT_KEY_MENU: *out_code = KEY_MENU; return true;
+    case INPUT_KEY_VOLUME_UP: *out_code = KEY_VOLUME_UP; return true;
+    case INPUT_KEY_VOLUME_DOWN: *out_code = KEY_VOLUME_DOWN; return true;
+    case INPUT_KEY_MOUSE_LEFT_BUTTON: *out_code = MOUSE_LEFT_BUTTON; return true;
+    case INPUT_KEY_MOUSE_RIGHT_BUTTON: *out_code = MOUSE_RIGHT_BUTTON; return true;
+    case INPUT_KEY_MOUSE_MIDDLE_BUTTON: *out_code = MOUSE_MIDDLE_BUTTON; return true;
+    case INPUT_KEY_MOUSE_SIDE_BUTTON: *out_code = MOUSE_BUTTON_SIDE; return true;
+    case INPUT_KEY_MOUSE_EXTRA_BUTTON: *out_code = MOUSE_BUTTON_EXTRA; return true;
+    case INPUT_KEY_MOUSE_FORWARD_BUTTON: *out_code = MOUSE_BUTTON_FORWARD; return true;
+    case INPUT_KEY_MOUSE_BACK_BUTTON: *out_code = MOUSE_BUTTON_BACK; return true;
+    case INPUT_KEY_INVALID:
+    case INPUT_KEY_COUNT:
+        break;
     }
+
     return false;
 }
 
 #else
 
-const char* key_name_from_code(int code)
+bool input_backend_key_to_raylib_code(input_key key, int* out_code)
 {
-    (void)code;
-    return NULL;
-}
-
-bool key_code_from_name(const char* name, int* out_code)
-{
-    (void)name;
+    (void)key;
     (void)out_code;
     return false;
 }

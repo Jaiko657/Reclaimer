@@ -230,7 +230,7 @@ void engine_scheduler_register(systems_phase_t phase, int order, systems_fn fn, 
     }
 }
 
-void game_register_systems(void)
+void schedule_systems_game_register_all(void)
 {
     engine_scheduler_register(PHASE_SIM_POST, 120, sys_storage_deposit_adapt, "storage_deposit");
     engine_scheduler_register(PHASE_SIM_POST, 295, sys_doors_tick_adapt, "doors_tick");

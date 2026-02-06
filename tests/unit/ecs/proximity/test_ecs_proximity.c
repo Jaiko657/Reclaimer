@@ -24,7 +24,7 @@ static void reset_storage(void)
 void setUp(void)
 {
     reset_storage();
-    ecs_billboards_register_game_filter();
+    ecs_billboards_register_game_filters();
 }
 
 void tearDown(void)

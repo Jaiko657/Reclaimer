@@ -1,4 +1,4 @@
 #pragma once
 
 // Registers systems owned by the game domain.
-void game_register_systems(void);
+void schedule_systems_game_register_all(void);
