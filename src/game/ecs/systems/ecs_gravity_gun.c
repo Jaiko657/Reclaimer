@@ -28,31 +28,6 @@ static bool grav_gun_get_mouse_world(const input_t* in, gfx_vec2* out)
     return renderer_screen_to_world(in->mouse.x, in->mouse.y, &out->x, &out->y);
 }
 
-void ecs_grav_gun_on_destroy(int idx)
-{
-    ecs_entity_t gun = handle_from_index(idx);
-    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
-        if (cmp_player[i].held_gun.idx == gun.idx && cmp_player[i].held_gun.gen == gun.gen) {
-            cmp_player[i].held_gun = ecs_null();
-        }
-    }
-}
-
-void ecs_liftable_on_destroy(int idx)
-{
-    ecs_entity_t liftable = handle_from_index(idx);
-    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
-        if (cmp_player[i].held_liftable.idx == liftable.idx &&
-            cmp_player[i].held_liftable.gen == liftable.gen) {
-            cmp_player[i].held_liftable = ecs_null();
-        }
-    }
-}
-
 static int player_held_gun_index(ecs_entity_t player)
 {
     int player_idx = ent_index_checked(player);

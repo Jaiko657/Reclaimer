@@ -4,7 +4,7 @@
 
 // Find wrapper definitions via `SYSTEMS_ADAPT_*(sys_*_adapt`.
 // The definitions are in their respective modules.
-void sys_input_adapt(float dt, const input_t* in);
+void sys_player_controller_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_grav_gun_input_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
@@ -25,7 +25,7 @@ void sys_room_tracker_adapt(float dt, const input_t* in);
 
 void schedule_systems_game_register_all(void)
 {
-    engine_scheduler_register(PHASE_INPUT, -95, sys_input_adapt, "input");
+    engine_scheduler_register(PHASE_INPUT, -95, sys_player_controller_adapt, "player_controller");
     engine_scheduler_register(PHASE_INPUT, -90, sys_grav_gun_input_adapt, "grav_gun_input");
 
     engine_scheduler_register(PHASE_SIM_PRE, 100, sys_anim_controller_adapt, "animation_controller");

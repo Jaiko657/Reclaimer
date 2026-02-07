@@ -258,6 +258,6 @@ static void handle_get_name_entity_map(const char* args)
 
 void debug_command_register_name_entity_map(void)
 {
-    dbgcmd_register_run("room_entity_map_log", handle_get_name_entity_map);
+    dbgcmd_register_run("name_entity_map_log", handle_get_name_entity_map);
 }
 #endif

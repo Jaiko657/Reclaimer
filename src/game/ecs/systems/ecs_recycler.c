@@ -7,22 +7,7 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/toast/toast.h"
 
-typedef struct {
-    resource_type_t type;
-    ecs_entity_t storage;
-} cmp_recycle_bin_t;
-
-static cmp_recycle_bin_t g_recycle_bin[ECS_MAX_ENTITIES];
-
 static const float k_recycle_fall_speed = 50.0f;
-
-void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type)
-{
-    int i = ent_index_checked(e);
-    if (i < 0) return;
-    g_recycle_bin[i] = (cmp_recycle_bin_t){ .type = type, .storage = ecs_null() };
-    ecs_mask[i] |= CMP_MASK(CMP_RECYCLE_BIN);
-}
 
 static void sys_recycle_bins_impl(void)
 {
@@ -41,7 +26,7 @@ static void sys_recycle_bins_impl(void)
         if (g->recycle_active) continue;
         if (!g->just_dropped) continue;
 
-        cmp_recycle_bin_t* bin = &g_recycle_bin[ia];
+        cmp_recycle_bin_t* bin = &cmp_recycle_bin[ia];
         resource_type_t dropped_type = cmp_resource_type_from_index(ib);
         if (dropped_type != bin->type) {
             ui_toast(1.0f, "Incorrect material");

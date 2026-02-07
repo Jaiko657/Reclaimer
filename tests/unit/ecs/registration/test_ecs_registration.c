@@ -52,7 +52,7 @@ void test_systems_registration_orders_and_hooks(void)
     assert_registration(15, PHASE_RENDER, 800, "render_ui");
     assert_registration(16, PHASE_RENDER, 900, "render_end");
     assert_registration(17, PHASE_RENDER, 1000, "asset_collect");
-    assert_registration(18, PHASE_INPUT, -95, "input");
+    assert_registration(18, PHASE_INPUT, -95, "player_controller");
     assert_registration(19, PHASE_INPUT, -90, "grav_gun_input");
     assert_registration(20, PHASE_SIM_PRE, 100, "animation_controller");
     assert_registration(21, PHASE_PHYSICS, 90, "grav_gun_motion");

@@ -23,7 +23,7 @@ static void game_post_entities(engine_phase_t phase, void* data)
     (void)phase;
     (void)data;
 
-    ecs_entity_t player = ecs_find_player();
+    ecs_entity_t player = ecs_find_player(); //Fast now, because engine has name->entity map.
     camera_set_target(player);
 
     camera_config_t cfg = camera_get_config();
@@ -65,5 +65,5 @@ void game_init(void)
 
 void game_shutdown(void)
 {
-    ecs_game_shutdown();
+    ecs_game_shutdown(); //unused for now
 }

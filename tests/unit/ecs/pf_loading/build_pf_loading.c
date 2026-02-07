@@ -115,6 +115,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor_rider.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_liftable.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_grav_gun.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_gun_charger.c");
@@ -122,6 +123,8 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_unloader.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game_init.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_resource.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_storage.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_recycle_bin.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_storage.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_unloader.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_recycler.c");

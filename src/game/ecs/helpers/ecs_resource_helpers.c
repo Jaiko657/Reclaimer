@@ -37,15 +37,6 @@ const char* resource_type_to_string(resource_type_t type)
     return k_resource_type_names[type];
 }
 
-void cmp_add_resource(ecs_entity_t e, resource_type_t type)
-{
-    int idx = ent_index_checked(e);
-    if (idx < 0) return;
-    if (type < 0 || type >= RESOURCE_TYPE_COUNT) type = RESOURCE_TYPE_PLASTIC;
-    cmp_resource_type[idx] = type;
-    ecs_mask[idx] |= CMP_MASK(CMP_RESOURCE);
-}
-
 resource_type_t cmp_resource_type_from_index(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return RESOURCE_TYPE_PLASTIC;
@@ -60,10 +51,4 @@ bool cmp_resource_get_type(ecs_entity_t e, resource_type_t* out_type)
     if ((ecs_mask[idx] & CMP_MASK(CMP_RESOURCE)) == 0) return false;
     if (out_type) *out_type = cmp_resource_type[idx];
     return true;
-}
-
-void ecs_resource_on_destroy(int idx)
-{
-    if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
-    cmp_resource_type[idx] = RESOURCE_TYPE_PLASTIC;
 }

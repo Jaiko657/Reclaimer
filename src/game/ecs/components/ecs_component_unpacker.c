@@ -1,5 +1,13 @@
 #include "game/ecs/ecs_game.h"
 
+ecs_component_t CMP_UNPACKER;
+cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
+
+void ecs_component_unpacker_register(void)
+{
+    CMP_UNPACKER = ecs_component_register("UNPACKER");
+}
+
 void cmp_add_unpacker(ecs_entity_t e)
 {
     int i = ent_index_checked(e);

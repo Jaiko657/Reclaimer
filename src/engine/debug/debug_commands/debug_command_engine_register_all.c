@@ -30,6 +30,8 @@ void debug_command_engine_register_all(void)
     debug_command_register_screenshot();
     debug_command_register_visibility();
     debug_command_register_ecs();
+    debug_command_register_name_entity_map();
+    debug_command_register_room_entity_map();
     debug_command_register_logger();
     debug_command_register_engine_scenes();
     debug_command_register_input();

@@ -174,7 +174,7 @@ void engine_register_systems(void)
 
 void schedule_systems_game_register_all(void)
 {
-    engine_scheduler_register(PHASE_INPUT, -95, NULL, "input");
+    engine_scheduler_register(PHASE_INPUT, -95, NULL, "player_controller");
     engine_scheduler_register(PHASE_INPUT, -90, NULL, "grav_gun_input");
     engine_scheduler_register(PHASE_SIM_PRE, 100, NULL, "animation_controller");
     engine_scheduler_register(PHASE_PHYSICS, 90, NULL, "grav_gun_motion");

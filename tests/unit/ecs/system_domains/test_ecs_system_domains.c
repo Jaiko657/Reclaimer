@@ -5,7 +5,7 @@
 #include "engine/core/input/input.h"
 #include "game/game_actions.h"
 
-void sys_input(float dt, const input_t* in);
+void sys_player_controller(float dt, const input_t* in);
 void sys_physics_integrate_impl(float dt);
 
 void ecs_system_domains_stub_reset(void);
@@ -24,7 +24,7 @@ void tearDown(void)
 {
 }
 
-void test_sys_input_updates_velocity_and_facing(void)
+void test_sys_player_controller_updates_velocity_and_facing(void)
 {
     ecs_gen[0] = 1;
     ecs_mask[0] = CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL);
@@ -38,7 +38,7 @@ void test_sys_input_updates_velocity_and_facing(void)
     input_t in = {0};
     in.down = (1ull << ACT_RIGHT);
 
-    sys_input(0.05f, &in);
+    sys_player_controller(0.05f, &in);
 
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 120.0f, cmp_vel[0].x);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, cmp_vel[0].y);

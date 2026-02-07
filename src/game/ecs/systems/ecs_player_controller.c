@@ -28,7 +28,7 @@ static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
     return fallback;
 }
 
-void sys_input(float dt, const input_t* in)
+void sys_player_controller(float dt, const input_t* in)
 {
     const float SPEED       = 120.0f;
     const float CHANGE_TIME = 0.04f;   // 40 ms
@@ -84,4 +84,4 @@ void sys_input(float dt, const input_t* in)
     }
 }
 
-SYSTEMS_ADAPT_BOTH(sys_input_adapt, sys_input)
+SYSTEMS_ADAPT_BOTH(sys_player_controller_adapt, sys_player_controller)

@@ -1,5 +1,26 @@
 #include "game/ecs/ecs_game.h"
 
+ecs_component_t CMP_GRAV_GUN;
+cmp_grav_gun_t cmp_grav_gun[ECS_MAX_ENTITIES];
+
+static void ecs_grav_gun_on_destroy(int idx)
+{
+    ecs_entity_t gun = handle_from_index(idx);
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
+        if (cmp_player[i].held_gun.idx == gun.idx && cmp_player[i].held_gun.gen == gun.gen) {
+            cmp_player[i].held_gun = ecs_null();
+        }
+    }
+}
+
+void ecs_component_grav_gun_register(void)
+{
+    CMP_GRAV_GUN = ecs_component_register("GRAV_GUN");
+    ecs_register_component_destroy_hook(CMP_GRAV_GUN, ecs_grav_gun_on_destroy);
+}
+
 void cmp_add_grav_gun(ecs_entity_t e)
 {
     int i = ent_index_checked(e);

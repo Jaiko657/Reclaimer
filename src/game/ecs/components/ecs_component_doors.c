@@ -4,6 +4,9 @@
 
 #include <stdlib.h>
 
+ecs_component_t CMP_DOOR;
+cmp_door_t cmp_door[ECS_MAX_ENTITIES];
+
 /*
 Doors are more complex than other components because they track which tiles they control.
 They disable tile animations and set a base tile so the door can control visuals itself.
@@ -131,11 +134,17 @@ static void door_init_tiles(cmp_door_t* d, const door_tile_xy_t* tile_xy, int ti
     }
 }
 
-void ecs_door_on_destroy(int idx)
+static void ecs_door_on_destroy(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     if (!(ecs_mask[idx] & CMP_MASK(CMP_DOOR))) return;
     door_release_tiles(&cmp_door[idx]);
+}
+
+void ecs_component_doors_register(void)
+{
+    CMP_DOOR = ecs_component_register("DOOR");
+    ecs_register_component_destroy_hook(CMP_DOOR, ecs_door_on_destroy);
 }
 
 void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_tile_xy_t* tile_xy)

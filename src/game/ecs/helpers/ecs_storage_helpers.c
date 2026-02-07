@@ -4,10 +4,8 @@
 #include "engine/ecs/ecs_core.h"
 #include "engine/core/time/time.h" //for random seed
 
-#include <limits.h>
 #include <stdint.h>
 
-static const int k_storage_default_capacity = INT_MAX;
 static uint32_t g_storage_rng = 0u;
 
 static uint32_t storage_rng_next(void)
@@ -30,15 +28,6 @@ static int storage_total(const cmp_storage_t* storage)
         total += storage->counts[i];
     }
     return total;
-}
-
-void cmp_add_storage(ecs_entity_t e, int capacity)
-{
-    int i = ent_index_checked(e);
-    if (i < 0) return;
-    if (capacity <= 0) capacity = k_storage_default_capacity;
-    cmp_storage[i] = (cmp_storage_t){ .counts = {0}, .capacity = capacity };
-    ecs_mask[i] |= CMP_MASK(CMP_STORAGE);
 }
 
 bool ecs_storage_get(ecs_entity_t e, int out_counts[RESOURCE_TYPE_COUNT], int* out_capacity)

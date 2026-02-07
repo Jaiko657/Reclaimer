@@ -1,5 +1,27 @@
 #include "game/ecs/ecs_game.h"
 
+ecs_component_t CMP_LIFTABLE;
+cmp_liftable_t cmp_liftable[ECS_MAX_ENTITIES];
+
+static void ecs_liftable_on_destroy(int idx)
+{
+    ecs_entity_t liftable = handle_from_index(idx);
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
+        if (cmp_player[i].held_liftable.idx == liftable.idx &&
+            cmp_player[i].held_liftable.gen == liftable.gen) {
+            cmp_player[i].held_liftable = ecs_null();
+        }
+    }
+}
+
+void ecs_component_liftable_register(void)
+{
+    CMP_LIFTABLE = ecs_component_register("LIFTABLE");
+    ecs_register_component_destroy_hook(CMP_LIFTABLE, ecs_liftable_on_destroy);
+}
+
 void cmp_add_liftable(ecs_entity_t e)
 {
     int i = ent_index_checked(e);

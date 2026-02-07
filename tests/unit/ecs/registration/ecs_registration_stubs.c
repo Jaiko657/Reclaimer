@@ -69,7 +69,7 @@ void ecs_register_liftable_component_hooks(void)
     g_ecs_liftable_hooks_seq = ++g_call_seq;
 }
 
-void sys_input(float dt, const input_t* in)
+void sys_player_controller(float dt, const input_t* in)
 {
     (void)dt;
     (void)in;
@@ -80,7 +80,7 @@ void sys_physics_integrate_impl(float dt)
     (void)dt;
 }
 
-void sys_input_adapt(float dt, const input_t* in)
+void sys_player_controller_adapt(float dt, const input_t* in)
 {
     (void)dt;
     (void)in;

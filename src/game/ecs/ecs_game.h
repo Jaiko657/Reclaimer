@@ -105,6 +105,11 @@ typedef struct {
     int capacity;
 } cmp_storage_t;
 
+typedef struct {
+    resource_type_t type;
+    ecs_entity_t storage;
+} cmp_recycle_bin_t;
+
 // ===== Game component ids =====
 extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_RESOURCE;
@@ -131,6 +136,7 @@ extern cmp_unloader_t cmp_unloader[ECS_MAX_ENTITIES];
 extern cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
 extern resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
 extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
+extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
 
 void ecs_game_shutdown(void);
 
