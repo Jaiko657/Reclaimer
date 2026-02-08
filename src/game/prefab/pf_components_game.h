@@ -12,6 +12,14 @@ typedef struct {
 bool pf_component_resource_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_resource_t* out_resource);
 
 typedef struct {
+    float sight_range;
+    float move_speed;
+    float spot_delay_sec;
+    float arrival_radius;
+} pf_component_ai_chaser_t;
+bool pf_component_ai_chaser_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_chaser_t* out_ai_chaser);
+
+typedef struct {
     int capacity;
     bool has_capacity;
 } pf_component_storage_t;
@@ -55,6 +63,7 @@ typedef struct {
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader);
 
 const pf_component_ops_t* pf_component_player_ops(void);
+const pf_component_ops_t* pf_component_ai_chaser_ops(void);
 const pf_component_ops_t* pf_component_resource_ops(void);
 const pf_component_ops_t* pf_component_storage_ops(void);
 const pf_component_ops_t* pf_component_recycle_bin_ops(void);

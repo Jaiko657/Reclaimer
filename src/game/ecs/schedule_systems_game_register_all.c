@@ -5,6 +5,9 @@
 // Find wrapper definitions via `SYSTEMS_ADAPT_*(sys_*_adapt`.
 // The definitions are in their respective modules.
 void sys_player_controller_adapt(float dt, const input_t* in);
+void sys_nav_intent_update_adapt(float dt, const input_t* in);
+void sys_nav_follow_path_adapt(float dt, const input_t* in);
+void sys_ai_chaser_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_grav_gun_input_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
@@ -30,6 +33,9 @@ void schedule_systems_game_register_all(void)
 
     engine_scheduler_register(PHASE_SIM_PRE, 100, sys_anim_controller_adapt, "animation_controller");
 
+    engine_scheduler_register(PHASE_PHYSICS, 70, sys_ai_chaser_adapt, "ai_chaser");
+    engine_scheduler_register(PHASE_PHYSICS, 75, sys_nav_intent_update_adapt, "nav_intent_update");
+    engine_scheduler_register(PHASE_PHYSICS, 80, sys_nav_follow_path_adapt, "nav_follow_path");
     engine_scheduler_register(PHASE_PHYSICS, 90, sys_grav_gun_motion_adapt, "grav_gun_motion");
     engine_scheduler_register(PHASE_PHYSICS, 95, sys_conveyor_apply_adapt, "conveyor_apply");
 

@@ -24,6 +24,7 @@ typedef struct {
 } world_collision_grid_t;
 
 static world_collision_grid_t g_collision = { .tile_size = WORLD_TILE_SIZE };
+static uint32_t g_collision_gen = 0;
 
 static void collision_grid_reset(world_collision_grid_t* grid)
 {
@@ -36,6 +37,7 @@ static void collision_grid_reset(world_collision_grid_t* grid)
 
 int world_tile_size(void) { return WORLD_TILE_SIZE; }
 int world_subtile_size(void) { return WORLD_SUBTILE_SIZE; }
+uint32_t world_collision_generation(void) { return g_collision_gen; }
 
 static uint16_t subtile_full_mask(void)
 {
@@ -217,6 +219,7 @@ bool world_collision_build_from_map(world_map_t* map, const char* collision_laye
         .subtile_masks = masks,
         .dynamic_tiles = dynamic,
     };
+    g_collision_gen++;
 
     return true;
 }
@@ -224,6 +227,7 @@ bool world_collision_build_from_map(world_map_t* map, const char* collision_laye
 void world_collision_shutdown(void)
 {
     collision_grid_reset(&g_collision);
+    g_collision_gen++;
 }
 
 void world_collision_refresh_tile(const world_map_t* map, int tx, int ty)
@@ -234,6 +238,7 @@ void world_collision_refresh_tile(const world_map_t* map, int tx, int ty)
 
     uint32_t raw_gid = collision_raw_gid_runtime(map, tx, ty);
     collision_grid_write_cell(&g_collision, map, tx, ty, raw_gid);
+    g_collision_gen++;
 }
 
 bool world_size_tiles(int* out_w, int* out_h)

@@ -124,6 +124,8 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/backends/headless/input_tables.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_nav_intent.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_ai_chaser.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor_rider.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_liftable.c");
@@ -131,7 +133,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_gun_charger.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_unpacker.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_unloader.c");
-    nob_da_append(&sources, "src/game/ecs/ecs_game_init.c");
+    nob_da_append(&sources, "src/game/game.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_resource.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_storage.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_recycle_bin.c");
@@ -146,10 +148,12 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/systems/ecs_door_systems.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_conveyor.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_anim_controller.c");
-    nob_da_append(&sources, "src/game/ecs/systems/ecs_input_system.c");
+    nob_da_append(&sources, "src/game/ecs/systems/ecs_nav_intent.c");
+    nob_da_append(&sources, "src/game/ecs/systems/ecs_ai_chaser.c");
+    nob_da_append(&sources, "src/game/ecs/systems/ecs_player_controller.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_engine.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_render_components.c");
-    nob_da_append(&sources, "src/engine/ecs/ecs_iterators.c");
+    nob_da_append(&sources, "src/engine/ecs/ecs_core.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics_hooks.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics_system.c");

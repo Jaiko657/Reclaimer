@@ -21,6 +21,7 @@ bool world_tile_is_dynamic(int tx, int ty);
 bool world_is_walkable_px(float x, float y);
 bool world_is_walkable_subtile(int sx, int sy);
 bool world_is_walkable_rect_px(float cx, float cy, float hx, float hy);
+uint32_t world_collision_generation(void);
 // Push an AABB out of solid world geometry along a single axis (X if axis_x=true, otherwise Y).
 // Returns true if the rect was moved.
 bool world_resolve_rect_axis_px(float* io_cx, float* io_cy, float hx, float hy, bool axis_x);

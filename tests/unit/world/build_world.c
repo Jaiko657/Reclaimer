@@ -71,6 +71,7 @@ int main(int argc, char **argv)
     nob_da_append(&test_sources, "tests/unit/world/test_world_collision_slide.c");
     nob_da_append(&test_sources, "tests/unit/world/test_world_collision_decode.c");
     nob_da_append(&test_sources, "tests/unit/world/test_world_collision_grid.c");
+    nob_da_append(&test_sources, "tests/unit/world/test_navigation.c");
 
     const char *runner_path = "build/tests/gen/tests_world_runner.c";
     if (!generate_unity_runner("world", &test_sources, runner_path)) return 1;
@@ -93,7 +94,7 @@ int main(int argc, char **argv)
     Nob_File_Paths sources = {0};
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
     nob_da_append(&sources, "src/engine/core/logger/logger.c");
-    nob_da_append(&sources, "src/shared/bump_alloc.c");
+    nob_da_append(&sources, "src/engine/utils/bump_alloc.c");
     nob_da_append(&sources, "src/engine/tiled/tiled.c");
     nob_da_append(&sources, "src/engine/tiled/tiled_layers.c");
     nob_da_append(&sources, "src/engine/tiled/tiled_objects.c");
@@ -101,13 +102,14 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/tiled/tiled_utils.c");
     nob_da_append(&sources, "third_party/xml.c/src/xml.c");
     nob_da_append(&sources, "src/engine/world/world_collision.c");
-    nob_da_append(&sources, "src/engine/world/world_door.c");
     nob_da_append(&sources, "src/engine/world/world_map.c");
+    nob_da_append(&sources, "src/engine/services/navigation/navigation.c");
     nob_da_append(&sources, "tests/unit/stubs/test_log_sink.c");
     nob_da_append(&sources, "tests/unit/world/test_world_map_edits.c");
     nob_da_append(&sources, "tests/unit/world/test_world_collision_slide.c");
     nob_da_append(&sources, "tests/unit/world/test_world_collision_decode.c");
     nob_da_append(&sources, "tests/unit/world/test_world_collision_grid.c");
+    nob_da_append(&sources, "tests/unit/world/test_navigation.c");
     nob_da_append(&sources, runner_path);
 
     Nob_File_Paths objs = {0};
