@@ -16,6 +16,7 @@ input_action ACT_DEBUG_FPS;
 input_action ACT_DEBUG_TRACE_START;
 input_action ACT_DEBUG_TRACE_STOP;
 input_action ACT_DEBUG_SCREENSHOT;
+input_action ACT_DEBUG_ROOM_GRAPH;
 #endif
 
 void input_engine_register_actions(void)
@@ -36,6 +37,7 @@ void input_engine_register_actions(void)
     ACT_DEBUG_TRACE_START = input_register_action("ACT_DEBUG_TRACE_START");
     ACT_DEBUG_TRACE_STOP = input_register_action("ACT_DEBUG_TRACE_STOP");
     ACT_DEBUG_SCREENSHOT = input_register_action("ACT_DEBUG_SCREENSHOT");
+    ACT_DEBUG_ROOM_GRAPH = input_register_action("ACT_DEBUG_ROOM_GRAPH");
 #endif
 }
 
@@ -52,6 +54,7 @@ void input_engine_bind_defaults(void)
     input_bind_default(ACT_DEBUG_AREAS, INPUT_KEY_FOUR);
     input_bind_default(ACT_DEBUG_TRIGGERS, INPUT_KEY_FIVE);
     input_bind_default(ACT_DEBUG_INSPECT, INPUT_KEY_SIX);
+    input_bind_default(ACT_DEBUG_ROOM_GRAPH, INPUT_KEY_SEVEN);
     input_bind_default(ACT_DEBUG_RELOAD_TMX, INPUT_KEY_R);
     input_bind_default(ACT_DEBUG_FPS, INPUT_KEY_GRAVE);
     input_bind_default(ACT_DEBUG_TRACE_START, INPUT_KEY_F9);

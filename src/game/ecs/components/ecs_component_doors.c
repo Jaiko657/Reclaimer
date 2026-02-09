@@ -1,4 +1,5 @@
 #include "game/ecs/ecs_game.h"
+#include "game/doors/door_registry.h"
 #include "engine/world/world_map.h"
 #include "engine/core/logger/logger.h"
 
@@ -139,6 +140,7 @@ static void ecs_door_on_destroy(int idx)
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     if (!(ecs_mask[idx] & CMP_MASK(CMP_DOOR))) return;
     door_release_tiles(&cmp_door[idx]);
+    door_registry_remove_entity(handle_from_index(idx));
 }
 
 void ecs_component_doors_register(void)
@@ -166,5 +168,7 @@ void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_
     d->state = DOOR_CLOSED;
     d->anim_time_ms = 0.0f;
     d->intent_open = false;
+    d->locked = false;
     ecs_mask[i] |= CMP_MASK(CMP_DOOR);
+    door_registry_add_entity(handle_from_index(i));
 }

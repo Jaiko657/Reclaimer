@@ -18,6 +18,7 @@ extern input_action ACT_DEBUG_FPS;
 extern input_action ACT_DEBUG_TRACE_START;
 extern input_action ACT_DEBUG_TRACE_STOP;
 extern input_action ACT_DEBUG_SCREENSHOT;
+extern input_action ACT_DEBUG_ROOM_GRAPH;
 #endif
 
 void input_engine_register_actions(void);

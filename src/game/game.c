@@ -14,6 +14,7 @@
 #include "game/ecs/ecs_billboards_filter.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/ecs/schedule_systems_game_register_all.h"
+#include "game/doors/door_registry.h"
 
 #include <stddef.h>
 
@@ -47,8 +48,9 @@ static void game_post_entities(engine_phase_t phase, void* data)
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.
 void game_init(void)
 {
+    door_registry_init();
     input_actions_game_register();
-    engine_set_world_tmx_path("assets/maps/start.tmx");
+    engine_set_world_tmx_path("assets/maps/matthew_50x40.tmx");
     ecs_components_game_register_all();
     pf_components_game_register_all();
     ui_layers_game_register_all();
@@ -65,5 +67,6 @@ void game_init(void)
 
 void game_shutdown(void)
 {
+    door_registry_shutdown();
     ecs_game_shutdown(); //unused for now
 }

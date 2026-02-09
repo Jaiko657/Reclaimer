@@ -53,6 +53,7 @@ typedef DA(door_tile_xy_t) pf_door_tile_xy_list_t;
 typedef struct {
     float prox_radius;
     pf_door_tile_xy_list_t tiles;
+    bool locked;
 } pf_component_door_t;
 bool pf_component_door_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_door_t* out_door);
 void pf_component_door_free(pf_component_door_t* door);

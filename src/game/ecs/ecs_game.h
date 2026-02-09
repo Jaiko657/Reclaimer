@@ -139,6 +139,7 @@ typedef struct {
     enum { DOOR_CLOSED = 0, DOOR_OPENING, DOOR_OPEN, DOOR_CLOSING } state;
     float anim_time_ms;
     bool intent_open;
+    bool locked;
 } cmp_door_t;
 
 typedef struct {

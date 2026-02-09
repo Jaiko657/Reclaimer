@@ -15,6 +15,7 @@
 #include "engine/services/visibility/visibility.h"
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
+#include "engine/services/room_graph/room_graph.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/app/engine_scheduler/engine_register_systems.h"
 #include "engine/core/platform/platform.h"
@@ -24,6 +25,7 @@
 #include "engine/prefab/loading/pf_loading.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
+#include "game/doors/door_registry.h"
 
 #include <string.h>
 
@@ -64,6 +66,8 @@ static bool reload_world_from_path(const char* tmx_path)
     }
 
     world_areas_load(world_get_map());
+    room_graph_rebuild_from_world_areas();
+    door_registry_rebuild_connectors();
 
     if (!renderer_bind_world_map()) {
         LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "Failed to load TMX map '%s' for renderer, reverting", tmx_path);
@@ -72,6 +76,8 @@ static bool reload_world_from_path(const char* tmx_path)
                 LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to revert world to previous TMX '%s'", previous_path);
             } else {
                 world_areas_load(world_get_map());
+                room_graph_rebuild_from_world_areas();
+                door_registry_rebuild_connectors();
             }
         }
         return false;
@@ -129,6 +135,8 @@ static bool engine_init_subsystems(const char *title)
         return false;
     }
     world_areas_load(world_get_map());
+    room_graph_rebuild_from_world_areas();
+    door_registry_rebuild_connectors();
 
     if (!renderer_init(1280, 720, title, 0)) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "renderer_init failed");
@@ -195,6 +203,7 @@ void engine_shutdown(void)
     asset_shutdown();
     renderer_shutdown();
     camera_shutdown();
+    room_graph_shutdown();
     world_areas_shutdown();
     world_shutdown();
     visibility_shutdown();

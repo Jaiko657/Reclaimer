@@ -61,6 +61,14 @@ void sys_debug_binds(const input_t* in)
         ui_toast(1.0f, "Triggers: %s", next ? "on" : "off");
     }
 
+    if (input_pressed(in, ACT_DEBUG_ROOM_GRAPH)) {
+        bool next = !renderer_get_room_graph();
+        char cmd[64];
+        snprintf(cmd, sizeof(cmd), "set show_room_graph %d", next);
+        debug_command(cmd);
+        ui_toast(1.0f, "Room graph: %s", next ? "on" : "off");
+    }
+
     if (input_pressed(in, ACT_DEBUG_RELOAD_TMX)) {
         debug_command("run tiled_reload");
     }

@@ -77,7 +77,7 @@ bool platform_dir_exists(const char* path)
 
 bool platform_make_dir(const char* path)
 {
-    return path && MakeDirectory(path);
+    return path && (MakeDirectory(path) == 0);
 }
 
 bool platform_file_exists(const char* path)

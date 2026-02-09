@@ -4,6 +4,7 @@
 #include "engine/core/input/input.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_map.h"
+#include "game/doors/door_registry.h"
 
 static void sys_doors_tick(float dt);
 
@@ -77,7 +78,7 @@ static void sys_doors_tick(float dt)
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
-        d->intent_open = door_should_open[i];
+        d->intent_open = d->locked ? false : door_should_open[i];
     }
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
@@ -158,6 +159,13 @@ static void sys_doors_tick(float dt)
                 d->anim_time_ms = 0.0f;
             }
         }
+    }
+
+    // Update registry entries for doors whose state may have changed.
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
+        door_registry_update_entity(handle_from_index(i));
     }
 }
 

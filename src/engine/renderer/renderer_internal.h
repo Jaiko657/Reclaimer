@@ -87,4 +87,5 @@ bool painter_queue_push(painter_queue_ctx_t* ctx, Item item);
 void draw_debug_collision_overlays(const render_view_t* view);
 void draw_debug_areas_overlay(const render_view_t* view);
 void draw_debug_trigger_overlays(const render_view_t* view);
+void draw_debug_room_graph_overlay(const render_view_t* view);
 void renderer_debug_draw_ui(const render_view_t* view);

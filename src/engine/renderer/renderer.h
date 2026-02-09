@@ -25,6 +25,8 @@ void renderer_set_areas(bool v);
 bool renderer_get_areas(void);
 void renderer_set_triggers(bool v);
 bool renderer_get_triggers(void);
+void renderer_set_room_graph(bool v);
+bool renderer_get_room_graph(void);
 void renderer_set_fps_overlay(bool v);
 bool renderer_get_fps_overlay(void);
 
@@ -40,6 +42,8 @@ static inline void renderer_set_areas(bool v)            { (void)v; }
 static inline bool renderer_get_areas(void)              { return false; }
 static inline void renderer_set_triggers(bool v)         { (void)v; }
 static inline bool renderer_get_triggers(void)           { return false; }
+static inline void renderer_set_room_graph(bool v)       { (void)v; }
+static inline bool renderer_get_room_graph(void)         { return false; }
 static inline void renderer_set_fps_overlay(bool v)      { (void)v; }
 static inline bool renderer_get_fps_overlay(void)        { return false; }
 

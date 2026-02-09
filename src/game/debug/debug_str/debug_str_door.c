@@ -23,9 +23,9 @@ static bool debug_str_door(ecs_entity_t e, char* out, size_t cap)
     int idx = ent_index_checked(e);
     if (idx < 0 || !out || cap == 0) return false;
     const cmp_door_t* d = &cmp_door[idx];
-    return snprintf(out, cap, "DOOR(state=%s, prox=%.1f, tiles=%d, intent=%d)",
+    return snprintf(out, cap, "DOOR(state=%s, prox=%.1f, tiles=%d, intent=%d, locked=%d)",
                     door_state_short(d->state), d->prox_radius, d->tile_count,
-                    d->intent_open ? 1 : 0) > 0;
+                    d->intent_open ? 1 : 0, d->locked ? 1 : 0) > 0;
 }
 
 void debug_str_register_door(void)

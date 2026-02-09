@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 static bool parse_door_tiles(const char* s, pf_door_tile_xy_list_t* out_xy, int* out_count)
 {
@@ -30,6 +31,13 @@ static bool parse_door_tiles(const char* s, pf_door_tile_xy_list_t* out_xy, int*
     return count > 0;
 }
 
+static bool parse_bool_loose(const char* s)
+{
+    if (!s) return false;
+    if (strcasecmp(s, "1") == 0 || strcasecmp(s, "true") == 0 || strcasecmp(s, "yes") == 0 || strcasecmp(s, "on") == 0) return true;
+    return false;
+}
+
 bool pf_component_door_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_door_t* out_door)
 {
     if (!out_door) return false;
@@ -37,8 +45,9 @@ bool pf_component_door_build(const prefab_component_t* comp, const pf_override_c
     float prox_r = 0.0f;
     pf_parse_float(pf_combined_value(comp, ovr, "proximity_radius"), &prox_r);
 
-    *out_door = (pf_component_door_t){ .prox_radius = 0.0f };
+    *out_door = (pf_component_door_t){ .prox_radius = 0.0f, .locked = false };
     out_door->prox_radius = prox_r;
+    out_door->locked = parse_bool_loose(pf_combined_value(comp, ovr, "locked"));
 
     int tile_count = 0;
     parse_door_tiles(pf_combined_value(comp, ovr, "door_tiles"), &out_door->tiles, &tile_count);
@@ -70,6 +79,10 @@ static void pf_component_door_apply(ecs_entity_t e, const void* component)
     const pf_component_door_t* door = (const pf_component_door_t*)component;
     cmp_add_door(e, door->prox_radius, (int)door->tiles.size,
                 door->tiles.size ? door->tiles.data : NULL);
+    int idx = ent_index_checked(e);
+    if (idx >= 0 && (ecs_mask[idx] & CMP_MASK(CMP_DOOR))) {
+        cmp_door[idx].locked = door->locked;
+    }
 }
 
 static void pf_component_door_free_component(void* component)

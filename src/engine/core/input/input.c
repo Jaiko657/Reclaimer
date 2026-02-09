@@ -400,7 +400,7 @@ static bool input_save_bindings(void)
     fprintf(f, "# ACT_NAME=KEY_NAME[,KEY_NAME...]\n");
     for (int a = 0; a < g_action_count; ++a) {
         const char* action_name = input_action_name((input_action)a);
-        if (!action_name || g_bindings[a].key_count <= 0) continue;
+        if (!action_name) continue;
 
         fprintf(f, "%s=", action_name);
         for (int i = 0; i < g_bindings[a].key_count; ++i) {
@@ -426,7 +426,9 @@ static bool input_load_bindings(void)
     FILE* f = fopen(input_ini_path(), "r");
     if (!f) return false;
 
-    memset(g_bindings, 0, sizeof(g_bindings));
+    // Start from defaults so newly added actions are still available
+    // when loading older inputs.ini files that don't mention them.
+    input_init_defaults();
 
     int line_no = 0;
     char line[256];
@@ -454,6 +456,8 @@ static bool input_load_bindings(void)
             abort();
         }
 
+        // File entries override defaults. Empty value keeps action unbound.
+        input_clear_bindings(act);
         char* tok = trim_ws(eq + 1);
         while (tok && *tok) {
             char* comma = strchr(tok, ',');
