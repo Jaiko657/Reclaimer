@@ -2,15 +2,21 @@
 #include <stdbool.h>
 #include "engine/ecs/ecs.h"
 
-typedef struct {
-    int _reserved;
-} engine_game_hooks_t;
-
 bool engine_init(const char *title);
-// returns process exit code (0 OK, non-zero error)
-int engine_run(void);
+int  engine_run(void);
 void engine_shutdown(void);
-bool engine_reload_world(void);
-bool engine_reload_world_from_path(const char* tmx_path);
+
+// Load TMX collision + bind renderer. No entity spawning or phase runs.
+// Used by bootstrap and scene system. Callers handle their own error recovery.
+bool engine_load_world(const char* tmx_path);
+
+// Configure which TMX to load at startup (call during GAME_INIT).
 bool engine_set_world_tmx_path(const char* tmx_path);
+
+// Returns the current scene TMX path (delegates to engine_scenes).
 const char* engine_get_world_tmx_path(void);
+
+#if DEBUG_BUILD
+// Debug: reload current TMX, rebuild world-derived services, run SCENE_DID_LOAD.
+bool engine_reload_world(void);
+#endif

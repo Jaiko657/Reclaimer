@@ -18,8 +18,8 @@
 
 #include <stddef.h>
 
-// Deferred until entities exist so the camera can target the player and world bounds are known.
-static void game_post_entities(engine_phase_t phase, void* data)
+// Runs after scene entities are loaded (startup and scene transitions).
+static void game_scene_did_load(engine_phase_t phase, void* data)
 {
     (void)phase;
     (void)data;
@@ -55,7 +55,7 @@ void game_init(void)
     pf_components_game_register_all();
     ui_layers_game_register_all();
     ecs_billboards_register_game_filters();
-    engine_phase_register(ENGINE_PHASE_POST_ENTITIES, 0, game_post_entities, NULL, "game_post_entities");
+    engine_phase_register(ENGINE_PHASE_SCENE_DID_LOAD, 0, game_scene_did_load, NULL, "game_scene_did_load");
 
 #if DEBUG_BUILD
     debug_str_game_register_all();

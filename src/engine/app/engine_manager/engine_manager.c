@@ -21,22 +21,42 @@
 #include "engine/core/platform/platform.h"
 #include "engine/core/time/time.h"
 #include "engine/app/engine_phases/engine_phase.h"
+#include "engine/app/engine_phases/engine_phase_engine_hooks.h"
 #include "engine/prefab/registry/pf_registry.h"
 #include "engine/prefab/loading/pf_loading.h"
+#include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
-#include "game/doors/door_registry.h"
 
 #include <string.h>
 
-static char g_current_tmx_path[256] = {0};
+static char g_startup_tmx_path[256] = {0};
 
-static void remember_tmx_path(const char* path)
+// ---- world loading ----------------------------------------------------------
+// Loads TMX collision data and binds the renderer.
+// Does NOT spawn entities, run phases, or attempt revert on failure.
+// Callers (bootstrap, scene system) handle their own error recovery.
+
+bool engine_load_world(const char* tmx_path)
 {
-    if (!path) return;
-    strncpy(g_current_tmx_path, path, sizeof(g_current_tmx_path));
-    g_current_tmx_path[sizeof(g_current_tmx_path) - 1] = '\0';
+    if (!tmx_path || tmx_path[0] == '\0') {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "engine_load_world: no TMX path");
+        return false;
+    }
+
+    if (!world_load_from_tmx(tmx_path, "walls")) {
+        return false;
+    }
+
+    if (!renderer_bind_world_map()) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "engine_load_world: renderer bind failed for '%s'", tmx_path);
+        return false;
+    }
+
+    return true;
 }
+
+// ---- entity spawning --------------------------------------------------------
 
 static bool engine_init_entities(const char* tmx_path)
 {
@@ -49,114 +69,86 @@ static bool engine_init_entities(const char* tmx_path)
     return true;
 }
 
-static bool reload_world_from_path(const char* tmx_path)
+// ---- bootstrap: first scene load at startup ---------------------------------
+
+static bool engine_scene_bootstrap_load(const char* tmx_path)
 {
-    if (!tmx_path) tmx_path = g_current_tmx_path;
-    if (!tmx_path || tmx_path[0] == '\0') {
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "reload_world_from_path: no TMX path configured");
+    if (!engine_load_world(tmx_path)) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to load startup TMX '%s'", tmx_path);
         return false;
     }
 
-    char previous_path[sizeof(g_current_tmx_path)];
-    strncpy(previous_path, g_current_tmx_path, sizeof(previous_path));
-    previous_path[sizeof(previous_path) - 1] = '\0';
-
-    if (!world_load_from_tmx(tmx_path, "walls")) {
+    if (!engine_init_entities(tmx_path)) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "init_entities failed");
         return false;
     }
 
-    world_areas_load(world_get_map());
-    room_graph_rebuild_from_world_areas();
-    door_registry_rebuild_connectors();
-
-    if (!renderer_bind_world_map()) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "Failed to load TMX map '%s' for renderer, reverting", tmx_path);
-        if (strcmp(previous_path, tmx_path) != 0) {
-            if (!world_load_from_tmx(previous_path, "walls")) {
-                LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to revert world to previous TMX '%s'", previous_path);
-            } else {
-                world_areas_load(world_get_map());
-                room_graph_rebuild_from_world_areas();
-                door_registry_rebuild_connectors();
-            }
-        }
-        return false;
-    }
-
-    remember_tmx_path(tmx_path);
+    engine_scenes_set_current_path(tmx_path);
+    engine_phase_run(ENGINE_PHASE_SCENE_DID_LOAD);
     return true;
 }
 
-bool engine_set_world_tmx_path(const char* tmx_path)
-{
-    if (!tmx_path || tmx_path[0] == '\0') {
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "engine_set_world_tmx_path: empty TMX path");
-        return false;
-    }
-
-    if (!world_has_map()) {
-        remember_tmx_path(tmx_path);
-        return true;
-    }
-
-    return reload_world_from_path(tmx_path);
-}
+// ---- init / run / shutdown --------------------------------------------------
 
 static bool engine_init_subsystems(const char *title)
 {
+    // Core infrastructure
     platform_init();
     logger_backend_init();
     log_set_min_level(LOG_LVL_DEBUG);
 
-    ui_toast_init();
+    // Engine framework
     engine_scheduler_init();
+    ui_toast_init();
+
+    // Input
     input_engine_register_actions();
     input_engine_bind_defaults();
-    asset_init();
+
+    // ECS
     ecs_init();
     ecs_engine_init();
+    asset_init();
+
+    // Services
     name_entity_map_init();
     room_entity_map_init();
     camera_init();
     visibility_init();
-    pf_register_engine_components(); // adds the handlers for engine components to prefab module
+
+    // Prefab + renderer registries
+    pf_register_engine_components();
     renderer_ui_registry_init();
+
+    // Debug
     debug_hotkeys_init();
     debug_stdin_init();
-    engine_register_systems();
-    engine_phase_run(ENGINE_PHASE_GAME_INIT);
-    input_init();
-    if (!g_current_tmx_path[0]) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "No startup TMX configured. Call engine_set_world_tmx_path() in game init.");
-        return false;
-    }
-    if (!world_load_from_tmx(g_current_tmx_path, "walls")) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to load world collision");
-        return false;
-    }
-    world_areas_load(world_get_map());
-    room_graph_rebuild_from_world_areas();
-    door_registry_rebuild_connectors();
 
+    // System scheduling + lifecycle hooks
+    engine_register_systems();
+    engine_phase_register_engine_hooks();
+
+    // Run game init (registers game components, systems, prefabs, UI, phases)
+    engine_phase_run(ENGINE_PHASE_GAME_INIT);
+
+    // Finalize input (after game has registered its actions/bindings)
+    input_init();
+
+    // Validate that game_init configured a startup TMX
+    if (!g_startup_tmx_path[0]) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL,
+             "No startup TMX configured. Call engine_set_world_tmx_path() in game init.");
+        return false;
+    }
+
+    // Create window
     if (!renderer_init(1280, 720, title, 0)) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "renderer_init failed");
         return false;
     }
 
-    if (!renderer_bind_world_map()) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "Failed to load TMX map");
-        return false;
-    }
-    remember_tmx_path(g_current_tmx_path);
-
-    // game entities/assets
-    if (!engine_init_entities(g_current_tmx_path)) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "init_entities failed");
-        return false;
-    }
-    engine_phase_run(ENGINE_PHASE_POST_ENTITIES);
-
-    return true;
+    // Load first scene (TMX + entities + SCENE_DID_LOAD phase)
+    return engine_scene_bootstrap_load(g_startup_tmx_path);
 }
 
 bool engine_init(const char *title)
@@ -196,8 +188,11 @@ void engine_shutdown(void)
 {
     debug_stdin_shutdown();
     ecs_phys_destroy_all();
+
     engine_phase_run(ENGINE_PHASE_PRE_SHUTDOWN);
     engine_phase_shutdown();
+
+    // Tear down in roughly reverse init order
     ecs_engine_shutdown();
     ecs_shutdown();
     asset_shutdown();
@@ -211,19 +206,20 @@ void engine_shutdown(void)
     room_entity_map_shutdown();
 }
 
-bool engine_reload_world(void)
-{
-    // Keep current camera position when hot-reloading the same TMX; bounds will clamp.
-    return reload_world_from_path(g_current_tmx_path);
-}
+// ---- public API -------------------------------------------------------------
 
-bool engine_reload_world_from_path(const char* tmx_path)
+bool engine_set_world_tmx_path(const char* tmx_path)
 {
-    // When reloading a specific TMX (e.g. hot reload), avoid snapping to spawn.
-    return reload_world_from_path(tmx_path);
+    if (!tmx_path || tmx_path[0] == '\0') {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "engine_set_world_tmx_path: empty path");
+        return false;
+    }
+    strncpy(g_startup_tmx_path, tmx_path, sizeof(g_startup_tmx_path));
+    g_startup_tmx_path[sizeof(g_startup_tmx_path) - 1] = '\0';
+    return true;
 }
 
 const char* engine_get_world_tmx_path(void)
 {
-    return g_current_tmx_path;
+    return engine_scenes_get_current_path();
 }

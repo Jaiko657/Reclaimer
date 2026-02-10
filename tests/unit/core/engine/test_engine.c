@@ -74,16 +74,14 @@ void test_engine_init_failure_cleans_up(void)
     TEST_ASSERT_EQUAL_INT(0, g_init_entities_calls);
 }
 
-void test_engine_reload_world_reverts_on_bind_failure(void)
+void test_engine_load_world_returns_false_on_bind_failure(void)
 {
-    g_world_load_results[0] = true;  // load new path
-    g_world_load_results[1] = true;  // revert
-    g_world_load_result_count = 2;
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
     g_renderer_bind_result = false;
 
-    TEST_ASSERT_FALSE(engine_reload_world_from_path("custom.tmx"));
-    TEST_ASSERT_EQUAL_INT(2, g_world_load_from_tmx_calls);
-    TEST_ASSERT_EQUAL_STRING("assets/maps/start.tmx", g_world_load_last_path);
+    TEST_ASSERT_FALSE(engine_load_world("custom.tmx"));
+    TEST_ASSERT_EQUAL_INT(1, g_world_load_from_tmx_calls);
 }
 
 void test_engine_init_renderer_init_failure_cleans_up(void)
@@ -128,19 +126,14 @@ void test_engine_init_entities_failure_cleans_up(void)
     TEST_ASSERT_EQUAL_INT(1, g_world_shutdown_calls);
 }
 
-void test_engine_reload_world_success_clamps_camera_to_bounds(void)
+void test_engine_load_world_success(void)
 {
     g_world_load_results[0] = true;
     g_world_load_result_count = 1;
     g_renderer_bind_result = true;
-    g_world_px_w = 100;
-    g_world_px_h = 50;
-    g_camera_view.center = (gfx_vec2){ 120.0f, -5.0f };
 
-    TEST_ASSERT_TRUE(engine_reload_world_from_path("custom.tmx"));
+    TEST_ASSERT_TRUE(engine_load_world("custom.tmx"));
     TEST_ASSERT_EQUAL_STRING("custom.tmx", g_world_load_last_path);
-    TEST_ASSERT_FLOAT_WITHIN(0.001f, 100.0f, g_camera_cfg.position.x);
-    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, g_camera_cfg.position.y);
 }
 
 void test_engine_run_processes_one_frame(void)
