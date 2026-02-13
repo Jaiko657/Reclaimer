@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <prefab name="door">
   <component type="COL" override="true"/>
-  <component type="TRIGGER" target_mask="PLAYER|AI_CHASER" match="or"/>
+  <component type="TRIGGER" target_mask="OPENS_DOOR" match="or"/>
   <component type="DOOR" proximity_radius="64"/>
   <component type="NAME">
     <property name="value" value="door"/>

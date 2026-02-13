@@ -1,6 +1,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/core/logger/logger.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -27,7 +28,7 @@ static int prop_int(const tiled_object_t *obj, const char *key, int def)
 
 // ---- room helpers -----------------------------------------------------------
 
-static area_room_t *find_or_create_room(world_areas_t *a, int id)
+static area_room_t *find_or_create_room(world_areas_t *a, room_id_t id)
 {
     for (int i = 0; i < a->room_count; ++i) {
         if (a->rooms[i].id == id) return &a->rooms[i];
@@ -68,7 +69,7 @@ static void room_add_rect(area_room_t *r, float x, float y, float w, float h)
     }
 }
 
-static void add_neighbor(area_room_t *r, int neighbor_id)
+static void add_neighbor(area_room_t *r, room_id_t neighbor_id)
 {
     for (int i = 0; i < r->neighbor_count; ++i) {
         if (r->neighbors[i] == neighbor_id) return;
@@ -196,28 +197,102 @@ const world_areas_t *world_areas_get(void)
     return g_ready ? &g_areas : NULL;
 }
 
-int world_areas_room_at_point(float wx, float wy)
+const area_door_t* world_areas_door_at_point(float wx, float wy);
+
+world_areas_point_kind_t world_areas_room_at_point(float wx, float wy, room_id_t* out_room)
 {
-    if (!g_ready || g_areas.tile_w <= 0 || g_areas.tile_h <= 0) return -1;
+    if (out_room) *out_room = ROOM_ID_INVALID;
+    if (!g_ready) return WORLD_AREAS_POINT_NOT_READY;
+
+    /* Authored room rectangles first (same order as historical room_at_point). */
+    for (int ri = 0; ri < g_areas.room_count; ++ri) {
+        const area_room_t* room = &g_areas.rooms[ri];
+        for (int rci = 0; rci < room->rect_count; ++rci) {
+            const area_rect_t* rect = &room->rects[rci];
+            if (wx >= rect->x && wx < rect->x + rect->w &&
+                wy >= rect->y && wy < rect->y + rect->h) {
+                if (out_room) *out_room = room->id;
+                return WORLD_AREAS_POINT_IN_ROOM;
+            }
+        }
+    }
+
+    if (world_areas_door_at_point(wx, wy))
+        return WORLD_AREAS_POINT_IN_DOOR;
+
+    if (g_areas.tile_w <= 0 || g_areas.tile_h <= 0)
+        return WORLD_AREAS_POINT_OUTSIDE;
+
     int tx = (int)floorf(wx / (float)g_areas.tile_w);
     int ty = (int)floorf(wy / (float)g_areas.tile_h);
-    return world_areas_nearest_room(tx, ty);
+    room_id_t grid_rid = world_areas_room_at_tile(tx, ty);
+    if (grid_rid >= 0) {
+        if (out_room) *out_room = grid_rid;
+        return WORLD_AREAS_POINT_IN_ROOM;
+    }
+    return WORLD_AREAS_POINT_OUTSIDE;
 }
 
-int world_areas_nearest_room(int tx, int ty)
+int world_areas_room_id_for_nav_walk(float wx, float wy)
 {
-    int rid = world_areas_room_at_tile(tx, ty);
-    if (rid >= 0) return rid;
-    for (int d = 1; d <= 2; ++d) {
-        rid = world_areas_room_at_tile(tx,     ty - d); if (rid >= 0) return rid;
-        rid = world_areas_room_at_tile(tx,     ty + d); if (rid >= 0) return rid;
-        rid = world_areas_room_at_tile(tx - d, ty    ); if (rid >= 0) return rid;
-        rid = world_areas_room_at_tile(tx + d, ty    ); if (rid >= 0) return rid;
-    }
+    room_id_t r = ROOM_ID_INVALID;
+    world_areas_point_kind_t k = world_areas_room_at_point(wx, wy, &r);
+    if (k == WORLD_AREAS_POINT_IN_ROOM)
+        return (int)r;
     return -1;
 }
 
-int world_areas_room_at_tile(int tx, int ty)
+void world_areas_debug_log_point(const char* tag, float wx, float wy)
+{
+    room_id_t rid = ROOM_ID_INVALID;
+    world_areas_point_kind_t k = world_areas_room_at_point(wx, wy, &rid);
+    int nwid = world_areas_room_id_for_nav_walk(wx, wy);
+    printf("[nav_areas] %s (%.1f, %.1f) -> %s",
+           tag ? tag : "point", wx, wy, world_areas_point_kind_str(k));
+    if (rid >= 0)
+        printf(" rect_room=%d", (int)rid);
+    else
+        printf(" rect_room=(none)");
+    printf(" nav_walk_id=%d\n", nwid);
+}
+
+static bool room_is_door_neighbor(room_id_t room, room_id_t other)
+{
+    if (!g_ready || room < 0 || other < 0) return false;
+    for (int i = 0; i < g_areas.room_count; ++i) {
+        if (g_areas.rooms[i].id != room) continue;
+        const area_room_t* rp = &g_areas.rooms[i];
+        for (int e = 0; e < rp->neighbor_count; ++e) {
+            if (rp->neighbors[e] == other) return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+bool world_areas_nav_scoped_room_allows(int nav_room_id, int exit_room_id, int cell_room)
+{
+    if (nav_room_id < 0) return true;
+    if (cell_room == nav_room_id) return true;
+    if (exit_room_id >= 0 && cell_room == exit_room_id) return true;
+    if (cell_room < 0) return true;
+    return room_is_door_neighbor((room_id_t)nav_room_id, (room_id_t)cell_room);
+}
+
+bool world_areas_room_center(room_id_t room_id, float* out_x, float* out_y)
+{
+    if (!g_ready || !out_x || !out_y) return false;
+    for (int i = 0; i < g_areas.room_count; ++i) {
+        if (g_areas.rooms[i].id != room_id) continue;
+        const area_room_t* r = &g_areas.rooms[i];
+        *out_x = r->bounds_x + r->bounds_w * 0.5f;
+        *out_y = r->bounds_y + r->bounds_h * 0.5f;
+        return true;
+    }
+    return false;
+}
+
+room_id_t world_areas_room_at_tile(int tx, int ty)
 {
     if (!g_ready || !g_areas.room_grid) return -1;
     if (tx < 0 || ty < 0 || tx >= g_areas.grid_w || ty >= g_areas.grid_h) return -1;
@@ -236,7 +311,18 @@ const area_door_t *world_areas_door_at_point(float wx, float wy)
     return NULL;
 }
 
-int world_areas_distance(int room_a, int room_b)
+const char* world_areas_point_kind_str(world_areas_point_kind_t k)
+{
+    switch (k) {
+        case WORLD_AREAS_POINT_NOT_READY:     return "NOT_READY";
+        case WORLD_AREAS_POINT_IN_ROOM:       return "IN_ROOM";
+        case WORLD_AREAS_POINT_IN_DOOR:       return "IN_DOOR";
+        case WORLD_AREAS_POINT_OUTSIDE:       return "OUTSIDE";
+        default:                              return "?";
+    }
+}
+
+int world_areas_distance(room_id_t room_a, room_id_t room_b)
 {
     if (!g_ready) return -1;
     if (room_a == room_b) return 0;
@@ -277,8 +363,28 @@ int world_areas_distance(int room_a, int room_b)
     return -1;
 }
 
-bool world_areas_reachable(int room_a, int room_b, int max_hops)
+bool world_areas_reachable(room_id_t room_a, room_id_t room_b, int max_hops)
 {
     int d = world_areas_distance(room_a, room_b);
     return d >= 0 && d <= max_hops;
+}
+
+location_t world_areas_location_at_point(float wx, float wy)
+{
+    /* Check door first (finer resolution than room rects) */
+    const area_door_t *door = world_areas_door_at_point(wx, wy);
+    if (door) {
+        return (location_t){
+            .type = LOCATION_TYPE_DOOR,
+            .data.door_rooms = { .a = door->room_a, .b = door->room_b }
+        };
+    }
+
+    /* Fall back to room lookup */
+    room_id_t room_id = ROOM_ID_INVALID;
+    world_areas_room_at_point(wx, wy, &room_id);
+    return (location_t){
+        .type = LOCATION_TYPE_ROOM,
+        .data.room_id = room_id
+    };
 }

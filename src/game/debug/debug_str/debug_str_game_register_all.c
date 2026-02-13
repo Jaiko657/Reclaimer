@@ -14,6 +14,8 @@ void debug_str_register_grav_gun(void);
 void debug_str_register_gun_charger(void);
 void debug_str_register_unpacker(void);
 void debug_str_register_unloader(void);
+void debug_str_register_nav_plan(void);
+void debug_str_register_ai_state(void);
 
 void debug_str_game_register_all(void)
 {
@@ -29,6 +31,8 @@ void debug_str_game_register_all(void)
     debug_str_register_gun_charger();
     debug_str_register_unpacker();
     debug_str_register_unloader();
+    debug_str_register_nav_plan();
+    debug_str_register_ai_state();
 }
 
 #endif

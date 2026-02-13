@@ -16,6 +16,7 @@
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/services/room_graph/room_graph.h"
+#include "engine/services/navigation/navigation.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/app/engine_scheduler/engine_register_systems.h"
 #include "engine/core/platform/platform.h"
@@ -119,6 +120,9 @@ static bool engine_init_subsystems(const char *title)
     // Prefab + renderer registries
     pf_register_engine_components();
     renderer_ui_registry_init();
+#if DEBUG_BUILD
+    renderer_overlay_registry_init();
+#endif
 
     // Debug
     debug_hotkeys_init();
@@ -199,6 +203,7 @@ void engine_shutdown(void)
     renderer_shutdown();
     camera_shutdown();
     room_graph_shutdown();
+    nav_cost_grid_shutdown();
     world_areas_shutdown();
     world_shutdown();
     visibility_shutdown();

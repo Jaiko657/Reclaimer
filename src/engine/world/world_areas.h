@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "engine/world/world_map.h"
 
 #define WORLD_AREAS_MAX_ROOMS     32
@@ -8,24 +9,67 @@
 #define WORLD_AREAS_MAX_DOORS     64
 #define WORLD_AREAS_MAX_NEIGHBORS  8
 
+typedef int32_t room_id_t;
+#define ROOM_ID_INVALID ((room_id_t)-1)
+
+/* Classification from world_areas_room_at_point(..., out_room). */
+typedef enum {
+    WORLD_AREAS_POINT_NOT_READY = 0,
+    WORLD_AREAS_POINT_IN_ROOM,
+    WORLD_AREAS_POINT_IN_DOOR,
+    WORLD_AREAS_POINT_OUTSIDE,
+} world_areas_point_kind_t;
+
+const char* world_areas_point_kind_str(world_areas_point_kind_t k);
+
+/* For nav room-mask (ecs_nav_intent): authored room or tile-grid room id; door/outside → -1
+ * so those cells behave like unlabeled for scoped walk. */
+int world_areas_room_id_for_nav_walk(float wx, float wy);
+
+/* Same classification as nav probe (L-click with nav probe tool): at_point kind, rect room id,
+ * and nav_walk_id (room id used by scoped A* room filter; -1 if not IN_ROOM). */
+void world_areas_debug_log_point(const char* tag, float wx, float wy);
+
+/* True if cell_room is walkable under room-scoped A*: primary room, optional exit neighbor,
+ * unlabeled (-1), or any room that shares a door with primary (composite-room corridors often
+ * pick up a neighbor id from grid / overlap ordering). */
+bool world_areas_nav_scoped_room_allows(int nav_room_id, int exit_room_id, int cell_room);
+
 typedef struct {
     float x, y, w, h;
 } area_rect_t;
 
 typedef struct {
-    int         id;
+    room_id_t   id;
     area_rect_t rects[WORLD_AREAS_MAX_RECTS];
     int         rect_count;
     float       bounds_x, bounds_y, bounds_w, bounds_h;
-    int         neighbors[WORLD_AREAS_MAX_NEIGHBORS];
+    room_id_t   neighbors[WORLD_AREAS_MAX_NEIGHBORS];
     int         neighbor_count;
 } area_room_t;
 
 typedef struct {
-    int   room_a;
-    int   room_b;
+    room_id_t room_a;
+    room_id_t room_b;
     float rect_x, rect_y, rect_w, rect_h;
 } area_door_t;
+
+/* Location union: represents either a room or a door threshold. Used for sight,
+   AI queries, and entity positioning. */
+typedef enum {
+    LOCATION_TYPE_ROOM = 0,
+    LOCATION_TYPE_DOOR = 1,
+} location_type_t;
+
+typedef struct {
+    location_type_t type;
+    union {
+        room_id_t room_id;      /* LOCATION_TYPE_ROOM */
+        struct {
+            room_id_t a, b;     /* LOCATION_TYPE_DOOR */
+        } door_rooms;
+    } data;
+} location_t;
 
 typedef struct {
     area_room_t rooms[WORLD_AREAS_MAX_ROOMS];
@@ -44,17 +88,21 @@ void                  world_areas_shutdown(void);
 bool                  world_areas_ready(void);
 const world_areas_t  *world_areas_get(void);
 
-// Returns the room_id at the given world-pixel position, or -1 if outside all rooms.
-int  world_areas_room_at_point(float wx, float wy);
+/* Sets *out_room for IN_ROOM (room rects or exact tile grid cell). IN_DOOR / OUTSIDE / NOT_READY
+ * → ROOM_ID_INVALID. out_room may be NULL (classification only). */
+world_areas_point_kind_t world_areas_room_at_point(float wx, float wy, room_id_t* out_room);
+// Center of the room's bounding box in world pixels (for nav goals without explicit coords).
+bool world_areas_room_center(room_id_t room_id, float* out_x, float* out_y);
 // Returns the room_id at the given tile coordinate, or -1 if outside all rooms.
-int  world_areas_room_at_tile(int tx, int ty);
-// Like world_areas_room_at_tile but falls back to cardinal neighbours (up to 2 tiles).
-// Use this for render visibility checks so wall tiles inherit their adjacent room.
-int  world_areas_nearest_room(int tx, int ty);
+room_id_t world_areas_room_at_tile(int tx, int ty);
 
 // Returns the door the world-pixel point (wx, wy) falls inside, or NULL if none.
 const area_door_t *world_areas_door_at_point(float wx, float wy);
 
 // BFS hop count between two rooms. Returns -1 if unreachable.
-int  world_areas_distance(int room_a, int room_b);
-bool world_areas_reachable(int room_a, int room_b, int max_hops);
+int  world_areas_distance(room_id_t room_a, room_id_t room_b);
+bool world_areas_reachable(room_id_t room_a, room_id_t room_b, int max_hops);
+
+/* Returns location (room or door) at world point, or LOCATION_TYPE_ROOM with
+   room_id ROOM_ID_INVALID if point is outside ready areas. */
+location_t world_areas_location_at_point(float wx, float wy);

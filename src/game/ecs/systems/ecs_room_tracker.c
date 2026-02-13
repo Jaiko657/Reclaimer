@@ -21,9 +21,11 @@ void sys_room_tracker(float dt, const input_t *in)
             // hold off the transition until they exit.
             visibility_set_in_doorway(door->room_a, door->room_b);
         } else {
-            int room = world_areas_room_at_point(px, py);
-            if (room >= 0)
-                visibility_set_current_room(room);
+            room_id_t rid = ROOM_ID_INVALID;
+            world_areas_point_kind_t rk = world_areas_room_at_point(px, py, &rid);
+            if (rk == WORLD_AREAS_POINT_IN_ROOM
+                && rid >= 0)
+                visibility_set_current_room((int)rid);
         }
         break;  // only one player
     }

@@ -20,6 +20,7 @@ static bool g_draw_static_colliders = false;
 static bool g_draw_areas            = false;
 static bool g_draw_triggers         = false;
 static bool g_draw_room_graph       = false;
+static bool g_draw_nav_cost_grid    = false;
 static bool g_show_fps              = false;
 
 static gfx_rect collider_bounds_at(float x, float y, float hx, float hy)
@@ -299,6 +300,56 @@ void draw_debug_room_graph_overlay(const render_view_t* view)
     }
 }
 
+void draw_debug_nav_cost_overlay(const render_view_t* view)
+{
+    if (!g_draw_nav_cost_grid) return;
+
+    // Forward declare to access the cost grid
+    extern uint8_t nav_get_cost_at_world_point(float wx, float wy);
+
+    int tiles_w = 0, tiles_h = 0;
+    if (!world_size_tiles(&tiles_w, &tiles_h)) return;
+    int tile_px = world_tile_size();
+    int subtile_px = world_subtile_size();
+    if (tiles_w <= 0 || tiles_h <= 0 || tile_px <= 0 || subtile_px <= 0) return;
+
+    int subtiles_per_tile = tile_px / subtile_px;
+    if (subtiles_per_tile <= 0) return;
+
+    // Iterate all subtiles and draw those with cost >= 2
+    gfx_color cost2_color = GFX_COLOR(255, 100, 100, 100);  // Reddish, semi-transparent (room borders)
+    gfx_color cost5_color = GFX_COLOR(255, 0, 0, 150);      // Bright red, opaque (door edges)
+    int grid_w = tiles_w * subtiles_per_tile;
+    int grid_h = tiles_h * subtiles_per_tile;
+
+    for (int sy = 0; sy < grid_h; ++sy) {
+        for (int sx = 0; sx < grid_w; ++sx) {
+            float world_x = (float)(sx * subtile_px) + (float)subtile_px * 0.5f;
+            float world_y = (float)(sy * subtile_px) + (float)subtile_px * 0.5f;
+            uint8_t cost = nav_get_cost_at_world_point(world_x, world_y);
+
+            gfx_color color = {0};
+            if (cost >= 10) {
+                color = cost5_color;  // Door edges in bright red
+            } else if (cost == 2) {
+                color = cost2_color;  // Room borders in dim red
+            } else {
+                continue;
+            }
+
+            gfx_rect r = {
+                (float)(sx * subtile_px),
+                (float)(sy * subtile_px),
+                (float)subtile_px,
+                (float)subtile_px
+            };
+            if (rects_intersect(r, view->padded_view)) {
+                gfx_draw_rect(r, color);
+            }
+        }
+    }
+}
+
 void renderer_debug_draw_ui(const render_view_t* view)
 {
     (void)view;
@@ -338,6 +389,8 @@ void renderer_set_triggers(bool v)         { g_draw_triggers = v; }
 bool renderer_get_triggers(void)           { return g_draw_triggers; }
 void renderer_set_room_graph(bool v)       { g_draw_room_graph = v; }
 bool renderer_get_room_graph(void)         { return g_draw_room_graph; }
+void renderer_set_nav_cost_grid(bool v)    { g_draw_nav_cost_grid = v; }
+bool renderer_get_nav_cost_grid(void)      { return g_draw_nav_cost_grid; }
 void renderer_set_fps_overlay(bool v)      { g_show_fps = v; }
 bool renderer_get_fps_overlay(void)        { return g_show_fps; }
 
@@ -418,6 +471,17 @@ static void handle_get_show_room_graph(const char* args)
     printf("show_room_graph: %s\n", g_draw_room_graph ? "true" : "false");
 }
 
+static void handle_set_show_nav_cost_grid(const char* args)
+{
+    int v = 0; sscanf(args, "%d", &v);
+    g_draw_nav_cost_grid = v != 0;
+}
+static void handle_get_show_nav_cost_grid(const char* args)
+{
+    (void)args;
+    printf("show_nav_cost_grid: %s\n", g_draw_nav_cost_grid ? "true" : "false");
+}
+
 void debug_command_register_renderer(void)
 {
     dbgcmd_register_set("show_fps",               handle_set_show_fps);
@@ -434,6 +498,8 @@ void debug_command_register_renderer(void)
     dbgcmd_register_get("show_triggers",          handle_get_show_triggers);
     dbgcmd_register_set("show_room_graph",        handle_set_show_room_graph);
     dbgcmd_register_get("show_room_graph",        handle_get_show_room_graph);
+    dbgcmd_register_set("show_nav_cost_grid",     handle_set_show_nav_cost_grid);
+    dbgcmd_register_get("show_nav_cost_grid",     handle_get_show_nav_cost_grid);
 }
 
 #else  // !DEBUG_BUILD
@@ -445,6 +511,7 @@ void draw_debug_collision_overlays(const render_view_t* view)  { (void)view; }
 void draw_debug_areas_overlay(const render_view_t* view)       { (void)view; }
 void draw_debug_trigger_overlays(const render_view_t* view)    { (void)view; }
 void draw_debug_room_graph_overlay(const render_view_t* view)  { (void)view; }
+void draw_debug_nav_cost_overlay(const render_view_t* view)    { (void)view; }
 void renderer_debug_draw_ui(const render_view_t* view)         { (void)view; }
 
 #endif // DEBUG_BUILD

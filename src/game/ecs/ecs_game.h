@@ -6,7 +6,10 @@
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_registry.h"
 #include "engine/services/navigation/navigation.h"
+#include "engine/services/room_graph/room_graph.h"
 #include "engine/world/door_tiles.h"
+#include "engine/world/world_areas.h"
+#include "game/navigation/nav_location.h"
 
 typedef enum {
     GRAV_GUN_STATE_FREE = 0,
@@ -20,11 +23,15 @@ typedef enum {
 } resource_type_t;
 
 typedef enum {
-    AI_CHASER_STATE_IDLE = 0,
-    AI_CHASER_STATE_CHASE,
-    AI_CHASER_STATE_INVESTIGATE,
-    AI_CHASER_STATE_RETURN_HOME,
-} ai_chaser_state_t;
+    AI_STATE_IDLE = 0,
+    AI_STATE_PATROL,
+    AI_STATE_SUSPICIOUS,
+    AI_STATE_INVESTIGATING,
+    AI_STATE_SEARCHING,
+    AI_STATE_ENGAGED,
+    AI_STATE_RETURNING,
+    AI_STATE_COUNT
+} ai_state_t;
 
 typedef enum {
     NAV_INTENT_NONE = 0,
@@ -58,21 +65,85 @@ typedef struct {
     int fail_count;
     nav_intent_status_t status;
     nav_path_t path;
+    uint32_t astar_rebuilds_last_sec;
+    uint32_t astar_rebuild_bucket;
+    float astar_rebuild_window_t;
+    /* Room-scoped A* constraint set by nav_plan segment layer.
+       nav_room_id  : confine A* to this room's walkable area (-1 = global).
+       nav_exit_room_id : also allow this room for door-crossing segments (-1 = none).
+       Both are reset to -1 by cmp_nav_intent_clear / when not using nav_plan. */
+    int nav_room_id;
+    int nav_exit_room_id;
 } cmp_nav_intent_t;
 
 typedef struct {
-    float sight_range;
+    nav_location_t strategic_goal;
+    room_graph_route_t strategic_route;
+    int  strategic_step_index;
+    uint32_t semantic_gen_snapshot;
+    bool route_valid;
+
+    float segment_goal_x;
+    float segment_goal_y;
+    bool  segment_goal_active;
+
     float move_speed;
-    float spot_delay_sec;
     float arrival_radius;
+
+    bool two_phase_door;  // Use two-phase door crossing (handoff + entry), or direct crossing
+} cmp_nav_plan_t;
+
+typedef struct {
+    ai_state_t state;
+    ai_state_t prev_state;
+    float state_timer;
+
     float home_x;
     float home_y;
+    room_id_t home_room;
+    bool  home_initialized;
+
+    bool  can_see_player;
     float last_seen_x;
     float last_seen_y;
+    room_id_t last_seen_room;
     float seen_timer;
-    ai_chaser_state_t state;
-    bool home_initialized;
-} cmp_ai_chaser_t;
+
+    nav_location_t target;
+    bool  target_valid;
+
+    float search_goal_x;
+    float search_goal_y;
+    bool  search_goal_active;
+    int   search_point_index;
+
+    room_id_t patrol_goal_room;
+    float patrol_goal_x;
+    float patrol_goal_y;
+    bool  patrol_goal_active;
+    room_id_t patrol_prev_room;
+    float patrol_pause_timer;
+
+    uint32_t rng_state;
+
+    float spot_delay_sec;
+    float suspicious_timeout;
+    float investigate_timeout;
+    float search_timeout;
+} cmp_ai_state_t;
+
+typedef struct {
+    /* Sight detection parameters */
+    float sight_range;
+    bool  room_chase;           /* only pursue if player in same room/door */
+} cmp_ai_sight_t;
+
+typedef struct {
+    /* Patrol behavior configuration */
+    int patrol_hops;
+    float patrol_pause_min_sec;
+    float patrol_pause_max_sec;
+} cmp_ai_patrol_t;
 
 typedef struct {
     facing_t direction;
@@ -164,7 +235,10 @@ typedef struct {
 // ===== Game component ids =====
 extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_NAV_INTENT;
-extern ecs_component_t CMP_AI_CHASER;
+extern ecs_component_t CMP_NAV_PLAN;
+extern ecs_component_t CMP_AI_STATE;
+extern ecs_component_t CMP_AI_SIGHT;
+extern ecs_component_t CMP_AI_PATROL;
 extern ecs_component_t CMP_RESOURCE;
 extern ecs_component_t CMP_STORAGE;
 extern ecs_component_t CMP_RECYCLE_BIN;
@@ -176,11 +250,15 @@ extern ecs_component_t CMP_GRAV_GUN;
 extern ecs_component_t CMP_GUN_CHARGER;
 extern ecs_component_t CMP_UNPACKER;
 extern ecs_component_t CMP_UNLOADER;
+extern ecs_component_t CMP_OPENS_DOOR;
 
 // ===== Game component storage =====
 extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 extern cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
-extern cmp_ai_chaser_t cmp_ai_chaser[ECS_MAX_ENTITIES];
+extern cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
+extern cmp_ai_state_t cmp_ai_state[ECS_MAX_ENTITIES];
+extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
+extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
 extern cmp_conveyor_rider_t cmp_conveyor_rider[ECS_MAX_ENTITIES];
 extern cmp_liftable_t cmp_liftable[ECS_MAX_ENTITIES];
@@ -199,7 +277,14 @@ void cmp_add_player(ecs_entity_t e);
 void cmp_add_nav_intent(ecs_entity_t e);
 void cmp_nav_intent_clear(ecs_entity_t e);
 bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed, float arrival_radius);
-void cmp_add_ai_chaser(ecs_entity_t e, float sight_range, float move_speed, float spot_delay_sec, float arrival_radius);
+void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius);
+void cmp_nav_plan_set_goal(ecs_entity_t e, nav_location_t goal);
+void cmp_nav_plan_clear(ecs_entity_t e);
+void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
+                      float suspicious_timeout, float investigate_timeout, float search_timeout);
+void cmp_ai_state_set_target(ecs_entity_t e, nav_location_t loc);
+void cmp_add_ai_sight(ecs_entity_t e, float sight_range, bool room_chase);
+void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
 void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool block_player_input);
 void cmp_add_liftable(ecs_entity_t e);
 void cmp_add_grav_gun(ecs_entity_t e);
@@ -210,3 +295,17 @@ void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_
 void cmp_add_resource(ecs_entity_t e, resource_type_t type);
 void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
+void cmp_add_opens_door(ecs_entity_t e);
+
+// ===== AI debug logging (sight + FSM + nav_plan, toggled together) =====
+#if DEBUG_BUILD
+void ai_debug_set_logging(bool v);
+bool ai_debug_get_logging(void);
+void direction_test_set_logging(bool v);
+bool direction_test_get_logging(void);
+#else
+static inline void ai_debug_set_logging(bool v) { (void)v; }
+static inline bool ai_debug_get_logging(void) { return false; }
+static inline void direction_test_set_logging(bool v) { (void)v; }
+static inline bool direction_test_get_logging(void) { return false; }
+#endif

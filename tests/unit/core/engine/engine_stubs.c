@@ -268,6 +268,28 @@ void renderer_shutdown(void)
     g_renderer_shutdown_calls++;
 }
 
+void renderer_ui_registry_init(void)
+{
+}
+
+void renderer_ui_register_layer(renderer_ui_layer_fn fn, void* data, int order)
+{
+    (void)fn;
+    (void)data;
+    (void)order;
+}
+
+void renderer_overlay_registry_init(void)
+{
+}
+
+void renderer_overlay_register_layer(renderer_overlay_layer_fn fn, void* data, int order)
+{
+    (void)fn;
+    (void)data;
+    (void)order;
+}
+
 void camera_init(void)
 {
     g_camera_init_calls++;

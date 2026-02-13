@@ -16,6 +16,7 @@ void sys_render_world_base_adapt(float dt, const input_t* in);
 void sys_render_world_fx_adapt(float dt, const input_t* in);
 void sys_render_world_sprites_adapt(float dt, const input_t* in);
 void sys_render_world_overlays_adapt(float dt, const input_t* in);
+void sys_render_overlay_adapt(float dt, const input_t* in);
 void sys_render_world_end_adapt(float dt, const input_t* in);
 void sys_render_ui_adapt(float dt, const input_t* in);
 void sys_render_end_adapt(float dt, const input_t* in);
@@ -52,6 +53,9 @@ void engine_register_systems(void)
     engine_scheduler_register(PHASE_RENDER, 400, sys_render_world_fx_adapt, "render_world_fx");
     engine_scheduler_register(PHASE_RENDER, 500, sys_render_world_sprites_adapt, "render_world_sprites");
     engine_scheduler_register(PHASE_RENDER, 600, sys_render_world_overlays_adapt, "render_world_overlays");
+#if DEBUG_BUILD
+    engine_scheduler_register(PHASE_RENDER, 650, sys_render_overlay_adapt, "render_overlays");
+#endif
     engine_scheduler_register(PHASE_RENDER, 700, sys_render_world_end_adapt, "render_world_end");
     engine_scheduler_register(PHASE_RENDER, 800, sys_render_ui_adapt, "render_ui");
     engine_scheduler_register(PHASE_RENDER, 900, sys_render_end_adapt, "render_end");

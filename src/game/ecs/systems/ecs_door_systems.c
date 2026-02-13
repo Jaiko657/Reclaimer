@@ -5,8 +5,29 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_map.h"
 #include "game/doors/door_registry.h"
+#include <stdio.h>
 
 static void sys_doors_tick(float dt);
+
+#if DEBUG_BUILD
+static const char* door_state_name(int s)
+{
+    switch (s) {
+        case DOOR_CLOSED:  return "CLOSED";
+        case DOOR_OPENING: return "OPENING";
+        case DOOR_OPEN:    return "OPEN";
+        case DOOR_CLOSING: return "CLOSING";
+        default:           return "?";
+    }
+}
+
+static const char* door_entity_label(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
+        return cmp_name[idx].name;
+    return "(door)";
+}
+#endif
 
 static int door_frame_at(const tiled_tileset_t* ts, int base_tile, float t_ms, bool opening)
 {
@@ -57,6 +78,7 @@ static void sys_doors_tick(float dt)
     if (!world_has_map()) return;
 
     // Build intent from proximity stay/enter
+    // (TRIGGER component filters for OPENS_DOOR, so we only get matching entities here)
     bool door_should_open[ECS_MAX_ENTITIES] = {0};
     ecs_prox_iter_t stay_it = ecs_prox_stay_begin();
     ecs_prox_view_t v;
@@ -78,13 +100,25 @@ static void sys_doors_tick(float dt)
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
+        bool prev_intent = d->intent_open;
         d->intent_open = d->locked ? false : door_should_open[i];
+#if DEBUG_BUILD
+        if (ai_debug_get_logging() && prev_intent != d->intent_open) {
+            printf("door: %s intent=%d prox=%d locked=%d state=%s\n",
+                   door_entity_label(i),
+                   d->intent_open ? 1 : 0,
+                   door_should_open[i] ? 1 : 0,
+                   d->locked ? 1 : 0,
+                   door_state_name(d->state));
+        }
+#endif
     }
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
+        __typeof__(d->state) prev_state = d->state;
 
         int primary_total = d->primary_anim_total_ms;
         float prev_t = d->anim_time_ms;
@@ -152,13 +186,34 @@ static void sys_doors_tick(float dt)
             if (primary_total == 0 || d->anim_time_ms >= (float)primary_total) {
                 d->state = DOOR_OPEN;
                 d->anim_time_ms = (float)primary_total;
+#if DEBUG_BUILD
+                if (ai_debug_get_logging()) {
+                    printf("door: %s OPEN (anim_done)\n", door_entity_label(i));
+                }
+#endif
             }
         } else if (d->state == DOOR_CLOSING) {
             if (primary_total == 0 || d->anim_time_ms >= (float)primary_total) {
                 d->state = DOOR_CLOSED;
                 d->anim_time_ms = 0.0f;
+#if DEBUG_BUILD
+                if (ai_debug_get_logging()) {
+                    printf("door: %s CLOSED (anim_done)\n", door_entity_label(i));
+                }
+#endif
             }
         }
+#if DEBUG_BUILD
+        if (ai_debug_get_logging() && prev_state != d->state
+            && !(prev_state == DOOR_OPENING && d->state == DOOR_OPEN)
+            && !(prev_state == DOOR_CLOSING && d->state == DOOR_CLOSED)) {
+            printf("door: %s %s -> %s intent=%d t=%.0fms/%dms\n",
+                   door_entity_label(i),
+                   door_state_name(prev_state), door_state_name(d->state),
+                   d->intent_open ? 1 : 0,
+                   d->anim_time_ms, primary_total);
+        }
+#endif
     }
 
     // Update registry entries for doors whose state may have changed.

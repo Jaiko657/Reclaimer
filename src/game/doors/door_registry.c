@@ -14,6 +14,10 @@ static uint32_t g_semantic_gen = 0;
 static int g_entity_to_connector[ECS_MAX_ENTITIES];
 static bool g_ready = false;
 
+/* Door connector offset from the door boundary into each room.
+   Smaller inset keeps near/far goals closer to the threshold. */
+#define DOOR_CONNECTOR_INSET_PX 10.0f
+
 static void door_records_reset(void)
 {
     memset(g_records, 0, sizeof(g_records));
@@ -25,25 +29,48 @@ static void door_records_reset(void)
     g_ready = false;
 }
 
-static bool parse_door_name_rooms(const char* name, int* out_a, int* out_b)
+static bool parse_door_name_rooms(const char* name, room_id_t* out_a, room_id_t* out_b)
 {
     if (!name || !out_a || !out_b) return false;
     int a = -1;
     int b = -1;
     if (sscanf(name, "door_entity_%d_%d", &a, &b) != 2) return false;
     if (a < 0 || b < 0) return false;
-    *out_a = a;
-    *out_b = b;
+    *out_a = (room_id_t)a;
+    *out_b = (room_id_t)b;
     return true;
 }
 
-static bool rooms_match_unordered(const area_door_t* d, int a, int b)
+static bool rooms_match_unordered(const area_door_t* d, room_id_t a, room_id_t b)
 {
     if (!d) return false;
     return (d->room_a == a && d->room_b == b) || (d->room_a == b && d->room_b == a);
 }
 
-static int find_best_connector_for_entity(const world_areas_t* areas, int room_a, int room_b, float ex, float ey)
+static bool connector_room_probe_point(const area_door_t* door, room_id_t room_id, float* out_x, float* out_y)
+{
+    if (!door || !out_x || !out_y) return false;
+
+    // Project connector points from the north/south door boundaries:
+    // same X for both sides (door center), Y offset by inset into each room side.
+    const float cx = door->rect_x + door->rect_w * 0.5f;
+    const float y_north = door->rect_y - DOOR_CONNECTOR_INSET_PX;
+    const float y_south = door->rect_y + door->rect_h + DOOR_CONNECTOR_INSET_PX;
+    const float y_candidates[] = { y_north, y_south };
+    for (int i = 0; i < (int)(sizeof(y_candidates) / sizeof(y_candidates[0])); ++i) {
+        const float y = y_candidates[i];
+        room_id_t pr = ROOM_ID_INVALID;
+        world_areas_point_kind_t pk = world_areas_room_at_point(cx, y, &pr);
+        if (pk != WORLD_AREAS_POINT_IN_ROOM || pr != room_id) continue;
+        *out_x = cx;
+        *out_y = y;
+        return true;
+    }
+
+    return false;
+}
+
+static int find_best_connector_for_entity(const world_areas_t* areas, room_id_t room_a, room_id_t room_b, float ex, float ey)
 {
     int best_id = -1;
     float best_d2 = 0.0f;
@@ -92,7 +119,17 @@ static bool ensure_connectors_initialized(void)
             .door_entity = ecs_null(),
             .room_a = d->room_a,
             .room_b = d->room_b,
+            .center_x = d->rect_x + d->rect_w * 0.5f,
+            .center_y = d->rect_y + d->rect_h * 0.5f,
         };
+        if (!connector_room_probe_point(d, d->room_a, &g_records[i].room_a_x, &g_records[i].room_a_y)) {
+            g_records[i].room_a_x = g_records[i].center_x;
+            g_records[i].room_a_y = g_records[i].center_y;
+        }
+        if (!connector_room_probe_point(d, d->room_b, &g_records[i].room_b_x, &g_records[i].room_b_y)) {
+            g_records[i].room_b_x = g_records[i].center_x;
+            g_records[i].room_b_y = g_records[i].center_y;
+        }
     }
     g_record_count = max;
     g_ready = true;
@@ -170,8 +207,8 @@ void door_registry_add_entity(ecs_entity_t e)
     if (idx < 0) return;
     if (!(ecs_mask[idx] & (CMP_MASK(CMP_DOOR) | CMP_MASK(CMP_NAME) | CMP_MASK(CMP_POS)))) return;
 
-    int room_a = -1;
-    int room_b = -1;
+    room_id_t room_a = ROOM_ID_INVALID;
+    room_id_t room_b = ROOM_ID_INVALID;
     if (!parse_door_name_rooms(cmp_name[idx].name, &room_a, &room_b)) return;
 
     const world_areas_t* areas = world_areas_get();
@@ -250,6 +287,66 @@ bool door_registry_get(int connector_id, door_plan_record_t* out)
     if (connector_id < 0 || connector_id >= g_record_count) return false;
     if (out) *out = g_records[connector_id];
     return true;
+}
+
+void door_registry_format_connector(int connector_id, char* buf, size_t buf_sz)
+{
+    if (!buf || buf_sz == 0) return;
+    buf[0] = '\0';
+    if (connector_id < 0) {
+        snprintf(buf, buf_sz, "conn=-");
+        return;
+    }
+    door_plan_record_t rec;
+    if (!door_registry_get(connector_id, &rec)) {
+        snprintf(buf, buf_sz, "conn=%d", connector_id);
+        return;
+    }
+    int ei = ent_index_checked(rec.door_entity);
+    if (ei >= 0 && (ecs_mask[ei] & CMP_MASK(CMP_NAME)) && cmp_name[ei].name[0]) {
+        snprintf(buf, buf_sz, "conn=%d %s", connector_id, cmp_name[ei].name);
+    } else {
+        snprintf(buf, buf_sz, "conn=%d rooms=%d-%d",
+                 connector_id, (int)rec.room_a, (int)rec.room_b);
+    }
+}
+
+const char* door_registry_plan_state_str(door_plan_state_t s)
+{
+    switch (s) {
+        case DOOR_PLAN_OPEN:            return "OPEN";
+        case DOOR_PLAN_CLOSED_OPENABLE: return "CLOS";
+        case DOOR_PLAN_LOCKED:          return "LOCK";
+        case DOOR_PLAN_BLOCKED:         return "BLKD";
+        default:                        return "?";
+    }
+}
+
+bool door_registry_connector_center(int connector_id, float* out_x, float* out_y)
+{
+    door_plan_record_t rec;
+    if (!door_registry_get(connector_id, &rec) || !out_x || !out_y) return false;
+    *out_x = rec.center_x;
+    *out_y = rec.center_y;
+    return true;
+}
+
+bool door_registry_connector_room_point(int connector_id, room_id_t room_id, float* out_x, float* out_y)
+{
+    door_plan_record_t rec;
+    if (!door_registry_get(connector_id, &rec) || !out_x || !out_y) return false;
+
+    if (room_id == rec.room_a) {
+        *out_x = rec.room_a_x;
+        *out_y = rec.room_a_y;
+        return true;
+    }
+    if (room_id == rec.room_b) {
+        *out_x = rec.room_b_x;
+        *out_y = rec.room_b_y;
+        return true;
+    }
+    return false;
 }
 
 bool door_registry_ready(void)

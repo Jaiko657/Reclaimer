@@ -41,12 +41,19 @@ static void renderer_ui_adapt_impl(void)
     renderer_ui(&ctx->frame_view);
 }
 
+static void renderer_overlay_adapt_impl(void)
+{
+    renderer_ctx_t* ctx = renderer_ctx_get();
+    renderer_draw_debug_overlays(&ctx->frame_view);
+}
+
 SYSTEMS_ADAPT_VOID(sys_render_begin_adapt, renderer_frame_begin)
 SYSTEMS_ADAPT_VOID(sys_render_world_prepare_adapt, renderer_world_prepare_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_world_base_adapt, renderer_world_base_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_world_fx_adapt, renderer_world_fx_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_world_sprites_adapt, renderer_world_sprites_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_world_overlays_adapt, renderer_world_overlays_adapt_impl)
+SYSTEMS_ADAPT_VOID(sys_render_overlay_adapt, renderer_overlay_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_world_end_adapt, renderer_world_end)
 SYSTEMS_ADAPT_VOID(sys_render_ui_adapt, renderer_ui_adapt_impl)
 SYSTEMS_ADAPT_VOID(sys_render_end_adapt, renderer_frame_end)
@@ -152,6 +159,7 @@ void renderer_world_overlays(const render_view_t* view)
     draw_debug_areas_overlay(view);
     draw_debug_trigger_overlays(view);
     draw_debug_room_graph_overlay(view);
+    draw_debug_nav_cost_overlay(view);
 }
 
 void renderer_world_end(void)

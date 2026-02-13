@@ -55,9 +55,11 @@ void room_entity_map_rebuild(void)
             room_entity_map_add(door->room_a, e);
             room_entity_map_add(door->room_b, e);
         } else {
-            int room_id = world_areas_room_at_point(x, y);
-            if (room_id >= 0)
-                room_entity_map_add(room_id, e);
+            room_id_t rid = ROOM_ID_INVALID;
+            world_areas_point_kind_t rk = world_areas_room_at_point(x, y, &rid);
+            if (rk == WORLD_AREAS_POINT_IN_ROOM
+                && rid >= 0)
+                room_entity_map_add((int)rid, e);
         }
     }
 }

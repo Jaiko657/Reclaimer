@@ -4,11 +4,17 @@
 
 void debug_command_register_free_cam(void);
 void debug_command_register_door_lock(void);
+void debug_command_register_nav_plan(void);
+void debug_command_register_ai_state(void);
+void debug_command_register_run_test(void);
 
 void debug_command_game_register_all(void)
 {
     debug_command_register_free_cam();
     debug_command_register_door_lock();
+    debug_command_register_nav_plan();
+    debug_command_register_ai_state();
+    debug_command_register_run_test();
 }
 
 #endif

@@ -7,7 +7,12 @@
 void pf_components_game_register_all(void)
 {
     pf_register_set(pf_component_player_ops());
-    pf_register_set(pf_component_ai_chaser_ops());
+    pf_register_set(pf_component_ai_sight_ops());
+    pf_register_set(pf_component_ai_patrol_ops());
+    pf_register_set(pf_component_ai_state_ops());
+    pf_register_set(pf_component_nav_intent_ops());
+    pf_register_set(pf_component_nav_plan_ops());
+    pf_register_set(pf_component_opens_door_ops());
     pf_register_set(pf_component_resource_ops());
     pf_register_set(pf_component_storage_ops());
     pf_register_set(pf_component_recycle_bin_ops());

@@ -19,6 +19,9 @@ extern input_action ACT_DEBUG_TRACE_START;
 extern input_action ACT_DEBUG_TRACE_STOP;
 extern input_action ACT_DEBUG_SCREENSHOT;
 extern input_action ACT_DEBUG_ROOM_GRAPH;
+extern input_action ACT_DEBUG_NAV_PLAN;
+extern input_action ACT_DEBUG_NAV_PROBE;
+extern input_action ACT_DEBUG_NAV_COST;
 #endif
 
 void input_engine_register_actions(void);

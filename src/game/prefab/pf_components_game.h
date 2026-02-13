@@ -13,11 +13,16 @@ bool pf_component_resource_build(const prefab_component_t* comp, const pf_overri
 
 typedef struct {
     float sight_range;
-    float move_speed;
-    float spot_delay_sec;
-    float arrival_radius;
-} pf_component_ai_chaser_t;
-bool pf_component_ai_chaser_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_chaser_t* out_ai_chaser);
+    bool  room_chase;
+} pf_component_ai_sight_t;
+bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_sight_t* out_ai_sight);
+
+typedef struct {
+    int patrol_hops;
+    float patrol_pause_min_sec;
+    float patrol_pause_max_sec;
+} pf_component_ai_patrol_t;
+bool pf_component_ai_patrol_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_patrol_t* out_ai_patrol);
 
 typedef struct {
     int capacity;
@@ -64,7 +69,12 @@ typedef struct {
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader);
 
 const pf_component_ops_t* pf_component_player_ops(void);
-const pf_component_ops_t* pf_component_ai_chaser_ops(void);
+const pf_component_ops_t* pf_component_ai_sight_ops(void);
+const pf_component_ops_t* pf_component_ai_patrol_ops(void);
+const pf_component_ops_t* pf_component_ai_state_ops(void);
+const pf_component_ops_t* pf_component_nav_intent_ops(void);
+const pf_component_ops_t* pf_component_nav_plan_ops(void);
+const pf_component_ops_t* pf_component_opens_door_ops(void);
 const pf_component_ops_t* pf_component_resource_ops(void);
 const pf_component_ops_t* pf_component_storage_ops(void);
 const pf_component_ops_t* pf_component_recycle_bin_ops(void);

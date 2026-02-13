@@ -25,12 +25,14 @@ void cmp_add_nav_intent(ecs_entity_t e)
     if (idx < 0) return;
     cmp_nav_intent[idx] = (cmp_nav_intent_t){
         .arrival_radius = 6.0f,
-        .repath_cooldown_sec = 0.15f,
-        .stuck_timeout_sec = 0.75f,
-        .progress_epsilon = 4.0f,
+        .repath_cooldown_sec = 0.2f,
+        .stuck_timeout_sec = 1.75f,
+        .progress_epsilon = 3.0f,
         .status = NAV_INTENT_NONE,
         .world_gen = 0,
         .collision_gen = 0,
+        .nav_room_id = -1,
+        .nav_exit_room_id = -1,
     };
     nav_path_reset(&cmp_nav_intent[idx].path);
     ecs_mask[idx] |= CMP_MASK(CMP_NAV_INTENT);
@@ -52,6 +54,8 @@ void cmp_nav_intent_clear(ecs_entity_t e)
     nav->last_progress_x = cmp_pos[idx].x;
     nav->last_progress_y = cmp_pos[idx].y;
     nav->status = NAV_INTENT_NONE;
+    nav->nav_room_id = -1;
+    nav->nav_exit_room_id = -1;
     nav_path_reset(&nav->path);
 }
 
@@ -89,6 +93,8 @@ bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, f
     nav->stuck_timer_sec = 0.0f;
     nav->last_progress_x = cmp_pos[idx].x;
     nav->last_progress_y = cmp_pos[idx].y;
+    nav->nav_room_id = -1;
+    nav->nav_exit_room_id = -1;
     nav->status = NAV_INTENT_PENDING;
     nav_path_reset(&nav->path);
     return true;

@@ -19,7 +19,8 @@ static void sys_anim_controller_impl(void)
         float speed2 = vx * vx + vy * vy;
 
         int dir = (int)v->facing.facingDir;
-        int new_anim = (speed2 < 0.01f * 0.01f) ? (8 + dir) : dir;
+        const float IDLE_THRESHOLD_SQ = 0.1f * 0.1f;  /* Speed must be below 0.1 units/frame to be idle */
+        int new_anim = (speed2 < IDLE_THRESHOLD_SQ) ? (8 + dir) : dir;
 
         if (new_anim >= MAX_ANIMS) {
             LOGC(LOGCAT_ECS, LOG_LVL_ERROR, "New animation: %i outside of max animation %i", new_anim, MAX_ANIMS);
@@ -35,9 +36,6 @@ static void sys_anim_controller_impl(void)
 
         int seq_len = a->frames_per_anim[a->current_anim];
         if (seq_len <= 0) continue;
-        if (a->frame_index >= seq_len) {
-            a->frame_index = 0;
-        }
     }
 }
 

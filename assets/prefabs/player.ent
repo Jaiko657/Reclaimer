@@ -4,6 +4,7 @@
   <component type="VEL" x="0" y="0" dir="south"/>
   <component type="SPR" path="assets/images/character.png" src="0,16,16,16" ox="8" oy="8"/>
   <component type="PLAYER"/>
+  <component type="OPENS_DOOR"/>
   <component type="STORAGE"/>
   <component type="COL" hx="5" hy="8"/>
   <component type="PHYS_BODY">

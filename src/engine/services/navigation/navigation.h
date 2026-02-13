@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef enum {
     NAV_RESULT_OK = 0,
@@ -19,6 +20,8 @@ typedef struct {
     float y;
 } nav_point_t;
 
+typedef bool (*nav_walkable_fn)(float cx, float cy, float hx, float hy, void* user);
+
 #define NAV_PATH_MAX_POINTS 128
 
 typedef struct {
@@ -30,6 +33,8 @@ typedef struct {
     float hy;
     int max_nodes;
     unsigned int flags;
+    nav_walkable_fn walkable_fn;
+    void* walkable_user;
 } nav_query_t;
 
 typedef struct {
@@ -41,3 +46,6 @@ typedef struct {
 
 void nav_path_reset(nav_path_t* path);
 nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path);
+
+void nav_cost_grid_shutdown(void);
+uint8_t nav_get_cost_at_world_point(float wx, float wy);

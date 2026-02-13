@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="86">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="87">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -715,19 +715,14 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="85" name="chaser_start" x="1116.67" y="1044.67" width="16" height="16">
+  <object id="85" name="chaser_sight" x="1014.17" y="804.67" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/chaser.ent"/>
    </properties>
   </object>
-  <object id="86" name="listener_1" x="800" y="900" width="16" height="16">
+  <object id="86" name="chaser_start" x="247.5" y="585" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/listener.ent"/>
-   </properties>
-  </object>
-  <object id="87" name="watcher_1" x="600" y="700" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/watcher.ent"/>
+    <property name="entityprefab" value="../prefabs/chaser_blind.ent"/>
    </properties>
   </object>
  </objectgroup>

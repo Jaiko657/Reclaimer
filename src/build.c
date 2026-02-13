@@ -289,7 +289,6 @@ static bool gather_common_sources(Nob_File_Paths *out_sources)
 {
     if (!gather_common_sources_recursive("src/engine", out_sources)) return false;
     if (!gather_common_sources_recursive("src/game", out_sources)) return false;
-    if (!gather_common_sources_recursive("src/shared", out_sources)) return false;
     return true;
 }
 

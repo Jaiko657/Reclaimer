@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="props" tilewidth="32" tileheight="32" tilecount="528" columns="24">
+<tileset version="1.10" tiledversion="1.12.0" name="props" tilewidth="32" tileheight="32" tilecount="528" columns="24">
  <image source="../images/props and items x1.png" width="768" height="704"/>
  <tile id="0">
   <properties>
@@ -2026,13 +2026,13 @@
  </tile>
  <tile id="406">
   <properties>
-   <property name="collider" value="[0000],[0000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[0000],[0000],[0000]"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="407">
   <properties>
-   <property name="collider" value="[0000],[0000],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0000],[0000],[0000]"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>

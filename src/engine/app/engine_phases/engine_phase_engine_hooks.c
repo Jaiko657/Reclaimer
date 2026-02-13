@@ -5,7 +5,6 @@
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
-#include "game/doors/door_registry.h"
 
 // Engine-side scene finalization runs before game hooks so game code can rely on
 // fresh world-derived services (areas/room graph/door connectors).
@@ -29,7 +28,6 @@ static void engine_scene_did_load(engine_phase_t phase, void* data)
         return;
     }
 
-    door_registry_rebuild_connectors();
 }
 
 void engine_phase_register_engine_hooks(void)

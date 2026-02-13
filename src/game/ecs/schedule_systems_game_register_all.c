@@ -1,13 +1,15 @@
 #include "game/ecs/schedule_systems_game_register_all.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "game/ecs/systems/ecs_nav_plan.h"
 
 // Find wrapper definitions via `SYSTEMS_ADAPT_*(sys_*_adapt`.
 // The definitions are in their respective modules.
 void sys_player_controller_adapt(float dt, const input_t* in);
 void sys_nav_intent_update_adapt(float dt, const input_t* in);
 void sys_nav_follow_path_adapt(float dt, const input_t* in);
-void sys_ai_chaser_adapt(float dt, const input_t* in);
+void sys_ai_sight_adapt(float dt, const input_t* in);
+void sys_ai_fsm_tick_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_grav_gun_input_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
@@ -24,18 +26,24 @@ void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
+    void sys_nav_target_input_adapt(float dt, const input_t* in);
 #endif
 
 void schedule_systems_game_register_all(void)
 {
     engine_scheduler_register(PHASE_INPUT, -95, sys_player_controller_adapt, "player_controller");
     engine_scheduler_register(PHASE_INPUT, -90, sys_grav_gun_input_adapt, "grav_gun_input");
+#if DEBUG_BUILD
+    engine_scheduler_register(PHASE_INPUT, -85, sys_nav_target_input_adapt, "nav_target_input");
+#endif
 
-    engine_scheduler_register(PHASE_SIM_PRE, 100, sys_anim_controller_adapt, "animation_controller");
-
-    engine_scheduler_register(PHASE_PHYSICS, 70, sys_ai_chaser_adapt, "ai_chaser");
+    engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_fsm_tick_adapt, "ai_fsm_tick");
+    engine_scheduler_register(PHASE_PHYSICS, 62, sys_nav_plan_strategic_adapt, "nav_plan_strategic");
+    engine_scheduler_register(PHASE_PHYSICS, 65, sys_nav_plan_segment_adapt, "nav_plan_segment");
     engine_scheduler_register(PHASE_PHYSICS, 75, sys_nav_intent_update_adapt, "nav_intent_update");
     engine_scheduler_register(PHASE_PHYSICS, 80, sys_nav_follow_path_adapt, "nav_follow_path");
+    engine_scheduler_register(PHASE_PHYSICS, 85, sys_anim_controller_adapt, "animation_controller");
     engine_scheduler_register(PHASE_PHYSICS, 90, sys_grav_gun_motion_adapt, "grav_gun_motion");
     engine_scheduler_register(PHASE_PHYSICS, 95, sys_conveyor_apply_adapt, "conveyor_apply");
 
