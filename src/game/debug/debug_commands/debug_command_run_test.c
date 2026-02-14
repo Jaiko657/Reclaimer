@@ -15,7 +15,7 @@
 #include <string.h>
 
 /* Shared default for navtest + nav_walk_probe entity collision probe. */
-#define NAVTEST_ENTITY_NAME "chaser_start"
+#define NAVTEST_ENTITY_NAME "ai_nav"
 
 typedef struct {
     int room_id;
@@ -123,7 +123,7 @@ static bool nav_probe_strip_nocoll(char* s)
  *   run nav_walk_probe <sx> <sy> <gx> <gy> <nav_room_id> <exit_room_id> [entity_name] [nocoll]
  *
  * Trailing nocoll: use hx=hy=0 (subtile center probe), ignoring entity AABB.
- * entity_name defaults to chaser_start when not using nocoll-only path form. */
+ * entity_name defaults to ai_nav when not using nocoll-only path form. */
 static void handle_run_nav_walk_probe(const char* args)
 {
     float a = 0.0f, b = 0.0f, c = 0.0f, d = 0.0f;
@@ -245,7 +245,7 @@ static void handle_run_test(const char* args)
     debug_command("set visibility_culling 0");
     debug_command("set free_cam_zoom 1");
     debug_command("set free_cam 1");
-    debug_command("set nav_target chaser_start");
+    debug_command("set nav_target ai_nav");
     debug_command("set ai_log 1");
     debug_command("set show_nav_plan 1");
 }
@@ -267,7 +267,7 @@ static room_id_t navtest_goal_room_at(float wx, float wy)
     return goal_room;
 }
 
-/* Teleport chaser_start and drive FSM to INVESTIGATING toward (goal_x, goal_y) — same path as
+/* Teleport ai_nav and drive FSM to INVESTIGATING toward (goal_x, goal_y) — same path as
  * nav_target LMB. Optional: run navtest <sx> <sy> <gx> <gy> */
 static void handle_run_navtest(const char* args)
 {
@@ -348,7 +348,7 @@ static void handle_run_dirtest(const char* args)
     debug_command("set visibility_culling 0");
     debug_command("set free_cam_zoom 1");
     debug_command("set free_cam 1");
-    debug_command("set nav_target chaser_start");
+    debug_command("set nav_target ai_nav");
     debug_command("set ai_log 0");
     debug_command("set show_nav_plan 1");
     direction_test_set_logging(true);

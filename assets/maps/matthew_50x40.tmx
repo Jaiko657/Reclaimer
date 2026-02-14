@@ -715,14 +715,19 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="85" name="chaser_sight" x="1014.17" y="804.67" width="16" height="16">
+  <object id="85" name="ai_sight" x="1014.17" y="804.67" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/chaser.ent"/>
+    <property name="entityprefab" value="../prefabs/ai_sight.ent"/>
    </properties>
   </object>
-  <object id="86" name="chaser_start" x="247.5" y="585" width="16" height="16">
+  <object id="86" name="ai_nav" x="91.5" y="122.333" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/chaser_blind.ent"/>
+    <property name="entityprefab" value="../prefabs/ai_nav.ent"/>
+   </properties>
+  </object>
+  <object id="87" name="ai_patrol" x="320" y="585" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/ai_patrol.ent"/>
    </properties>
   </object>
  </objectgroup>

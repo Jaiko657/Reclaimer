@@ -198,6 +198,29 @@ static float ai_effective_arrival_radius(const cmp_nav_plan_t* plan, const cmp_n
     return r;
 }
 
+static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float goal_y,
+                                    const cmp_nav_plan_t* plan, const cmp_nav_intent_t* nav)
+{
+    if (!plan || !plan->route_valid || plan->strategic_route.count <= 0)
+        return false;
+    if (plan->strategic_step_index < plan->strategic_route.count - 1)
+        return false;
+
+    float px = cmp_pos[idx].x;
+    float py = cmp_pos[idx].y;
+    if (world_areas_door_at_point(px, py) != NULL)
+        return false;
+
+    int firm_room = ai_entity_room_for_plan(px, py, plan);
+    if (firm_room >= 0 && firm_room != goal_room)
+        return false;
+
+    float r = ai_effective_arrival_radius(plan, nav);
+    float dx = px - goal_x;
+    float dy = py - goal_y;
+    return dx * dx + dy * dy <= r * r;
+}
+
 /* Investigation is complete only after door segments: on final strategic step, clear of door
    geometry, and within arrival radius of the effective target (not nav REACHED alone — that
    often reflects the previous segment because ai_fsm runs before nav_plan_segment). */
@@ -331,8 +354,11 @@ static void ai_choose_patrol_goal(int idx, int current_room, const cmp_ai_patrol
 
     float patrol_x = cmp_pos[idx].x;
     float patrol_y = cmp_pos[idx].y;
-    if (!ai_room_random_point(ai, patrol_room, &patrol_x, &patrol_y)) {
-        return;
+    /* TEMP: favor room center for patrol goals (more stable than random in narrow rooms). */
+    if (!ai_room_center(patrol_room, &patrol_x, &patrol_y)) {
+        if (!ai_room_random_point(ai, patrol_room, &patrol_x, &patrol_y)) {
+            return;
+        }
     }
 
     ai->patrol_goal_room = patrol_room;
@@ -454,7 +480,12 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 nav->repath_cooldown_sec = 0.4f;
             }
 
-            if (ai->patrol_goal_active && nav->status == NAV_INTENT_REACHED) {
+            if (ai->patrol_goal_active &&
+                ai_patrol_point_reached(idx,
+                                        ai->patrol_goal_room,
+                                        ai->patrol_goal_x,
+                                        ai->patrol_goal_y,
+                                        &cmp_nav_plan[idx], nav)) {
                 ai->patrol_prev_room = ai->patrol_goal_room;
                 ai->patrol_goal_active = false;
                 ai->patrol_pause_timer = patrol ? ai_patrol_pause_duration(patrol, ai) : 0.0f;
