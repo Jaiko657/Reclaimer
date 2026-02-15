@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<prefab name="chaser">
+<prefab name="ai_hear">
   <component type="POS" override="true"/>
   <component type="VEL" x="0" y="0" dir="south"/>
   <component type="SPR" path="assets/images/character.png" src="0,16,16,16" ox="8" oy="8"/>
@@ -8,11 +8,11 @@
     <property name="type" value="dynamic"/>
     <property name="mass" value="1.0"/>
   </component>
-  <component type="AI_SIGHT" sight_range="160" room_chase="true"/>
+  <component type="AI_HEARING" hearing_range="200"/>
   <component type="AI_PATROL" patrol_hops="0" patrol_pause_min_sec="2.5" patrol_pause_max_sec="6"/>
   <component type="AI_STATE"/>
   <component type="NAV_INTENT"/>
-  <component type="NAV_PLAN" two_phase="1"/>
+  <component type="NAV_PLAN" two_phase="0"/>
   <component type="OPENS_DOOR"/>
   <component type="ANIM" frame_w="16" frame_h="16" fps="6">
     <anim name="walk_n">
@@ -73,6 +73,6 @@
     </anim>
   </component>
   <component type="NAME">
-    <property name="value" value="chaser_start"/>
+    <property name="value" value="ai_hear"/>
   </component>
 </prefab>

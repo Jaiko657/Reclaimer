@@ -375,8 +375,7 @@ location_t world_areas_location_at_point(float wx, float wy)
     const area_door_t *door = world_areas_door_at_point(wx, wy);
     if (door) {
         return (location_t){
-            .type = LOCATION_TYPE_DOOR,
-            .data.door_rooms = { .a = door->room_a, .b = door->room_b }
+            .door = { .type = LOCATION_TYPE_DOOR, .room_a = door->room_a, .room_b = door->room_b }
         };
     }
 
@@ -384,7 +383,6 @@ location_t world_areas_location_at_point(float wx, float wy)
     room_id_t room_id = ROOM_ID_INVALID;
     world_areas_room_at_point(wx, wy, &room_id);
     return (location_t){
-        .type = LOCATION_TYPE_ROOM,
-        .data.room_id = room_id
+        .room = { .type = LOCATION_TYPE_ROOM, .room_id = room_id }
     };
 }

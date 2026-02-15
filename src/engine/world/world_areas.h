@@ -63,12 +63,19 @@ typedef enum {
 
 typedef struct {
     location_type_t type;
-    union {
-        room_id_t room_id;      /* LOCATION_TYPE_ROOM */
-        struct {
-            room_id_t a, b;     /* LOCATION_TYPE_DOOR */
-        } door_rooms;
-    } data;
+    room_id_t room_id; /* LOCATION_TYPE_ROOM */
+} location_room_t;
+
+typedef struct {
+    location_type_t type;
+    room_id_t room_a;
+    room_id_t room_b;  /* LOCATION_TYPE_DOOR */
+} location_door_t;
+
+typedef union {
+    location_type_t type;
+    location_room_t room;
+    location_door_t door;
 } location_t;
 
 typedef struct {

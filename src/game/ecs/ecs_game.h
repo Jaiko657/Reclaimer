@@ -108,6 +108,7 @@ typedef struct {
     float last_seen_y;
     room_id_t last_seen_room;
     float seen_timer;
+    float sight_grace_timer;
 
     nav_location_t target;
     bool  target_valid;
@@ -135,8 +136,16 @@ typedef struct {
 typedef struct {
     /* Sight detection parameters */
     float sight_range;
+    float sight_fov_deg;       /* 360 = full circle */
     bool  room_chase;           /* only pursue if player in same room/door */
 } cmp_ai_sight_t;
+
+typedef struct {
+    /* Hearing detection parameters */
+    float hearing_range;        /* 0 = unlimited */
+    bool  hear_doors;
+    float hear_doors_radius;    /* 0 = unlimited */
+} cmp_ai_hearing_t;
 
 typedef struct {
     /* Patrol behavior configuration */
@@ -238,6 +247,7 @@ extern ecs_component_t CMP_NAV_INTENT;
 extern ecs_component_t CMP_NAV_PLAN;
 extern ecs_component_t CMP_AI_STATE;
 extern ecs_component_t CMP_AI_SIGHT;
+extern ecs_component_t CMP_AI_HEARING;
 extern ecs_component_t CMP_AI_PATROL;
 extern ecs_component_t CMP_RESOURCE;
 extern ecs_component_t CMP_STORAGE;
@@ -258,6 +268,7 @@ extern cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
 extern cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
 extern cmp_ai_state_t cmp_ai_state[ECS_MAX_ENTITIES];
 extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
+extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
 extern cmp_conveyor_rider_t cmp_conveyor_rider[ECS_MAX_ENTITIES];
@@ -283,7 +294,8 @@ void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
                       float suspicious_timeout, float investigate_timeout, float search_timeout);
 void cmp_ai_state_set_target(ecs_entity_t e, nav_location_t loc);
-void cmp_add_ai_sight(ecs_entity_t e, float sight_range, bool room_chase);
+void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase);
+void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, float hear_doors_radius);
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
 void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool block_player_input);
 void cmp_add_liftable(ecs_entity_t e);
@@ -296,6 +308,11 @@ void cmp_add_resource(ecs_entity_t e, resource_type_t type);
 void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
 void cmp_add_opens_door(ecs_entity_t e);
+
+// ===== AI hearing noise events (game-side, tick-scoped) =====
+void ai_hearing_emit_noise(float x, float y, location_t source_loc,
+                           int noise_room_hops);
+void ai_hearing_emit_door_event(int connector_id);
 
 // ===== AI debug logging (sight + FSM + nav_plan, toggled together) =====
 #if DEBUG_BUILD

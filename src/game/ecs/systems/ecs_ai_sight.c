@@ -14,6 +14,49 @@
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
+static void facing_to_vector(facing_t dir, float* out_x, float* out_y)
+{
+    static const float k_diag = 0.7071067811865475f;
+    static const float k_dx[] = {
+        0.0f,   k_diag, 1.0f,  k_diag,  0.0f,  -k_diag, -1.0f, -k_diag
+    };
+    static const float k_dy[] = {
+        -1.0f, -k_diag, 0.0f,  k_diag,  1.0f,   k_diag,  0.0f, -k_diag
+    };
+
+    int idx = (int)dir;
+    if (idx < 0 || idx >= (int)(sizeof(k_dx) / sizeof(k_dx[0]))) {
+        idx = DIR_EAST;
+    }
+    if (out_x) *out_x = k_dx[idx];
+    if (out_y) *out_y = k_dy[idx];
+}
+
+static bool sight_in_fov(int idx, float target_x, float target_y)
+{
+    const float fov = cmp_ai_sight[idx].sight_fov_deg;
+    if (fov >= 359.5f) return true;
+    if (fov <= 0.0f) return false;
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) == 0) return true;
+
+    float fx = 0.0f, fy = 0.0f;
+    facing_to_vector(cmp_vel[idx].facing.facingDir, &fx, &fy);
+
+    float dx = target_x - cmp_pos[idx].x;
+    float dy = target_y - cmp_pos[idx].y;
+    float d2 = dx * dx + dy * dy;
+    if (d2 <= 1e-6f) return true;
+
+    float inv = 1.0f / sqrtf(d2);
+    dx *= inv;
+    dy *= inv;
+
+    float dot = fx * dx + fy * dy;
+    float cos_half = cosf((fov * 0.5f) * (3.14159265358979323846f / 180.0f));
+    return dot >= cos_half;
+}
+
 #if DEBUG_BUILD
 static const char* ai_sight_label(int idx)
 {
@@ -105,11 +148,11 @@ static void infer_door_traversal(int idx, cmp_ai_state_t* ai,
     /* Get AI's current room using location union */
     location_t ai_loc = world_areas_location_at_point(ai_x, ai_y);
     int ai_room = -1;
-    if (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.data.room_id >= 0) {
-        ai_room = (int)ai_loc.data.room_id;
+    if (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.room.room_id >= 0) {
+        ai_room = (int)ai_loc.room.room_id;
     } else if (ai_loc.type == LOCATION_TYPE_DOOR) {
         /* If in door, use room_a as starting point for neighbor search */
-        ai_room = (int)ai_loc.data.door_rooms.a;
+        ai_room = (int)ai_loc.door.room_a;
     }
     if (ai_room < 0) return;
 
@@ -167,7 +210,7 @@ static void infer_door_traversal(int idx, cmp_ai_state_t* ai,
 
 void sys_ai_sight_impl(float dt)
 {
-    (void)dt;
+    static const float k_ai_sight_fov_grace_sec = 0.4f;
     ecs_entity_t player = ecs_find_player();
     const int player_idx = ent_index_checked(player);
 
@@ -178,6 +221,12 @@ void sys_ai_sight_impl(float dt)
 
         cmp_ai_sight_t* sight = &cmp_ai_sight[idx];
         cmp_ai_state_t* ai    = &cmp_ai_state[idx];
+
+        const bool was_visible = ai->can_see_player;
+        if (ai->sight_grace_timer > 0.0f) {
+            ai->sight_grace_timer -= dt;
+            if (ai->sight_grace_timer < 0.0f) ai->sight_grace_timer = 0.0f;
+        }
 
         bool  player_visible = false;
         float player_x = 0.0f;
@@ -194,6 +243,8 @@ void sys_ai_sight_impl(float dt)
             const float range = sight->sight_range;
             const bool in_range = (range <= 0.0f) ||
                                   (dx * dx + dy * dy <= range * range);
+            const bool in_fov = sight_in_fov(idx, player_x, player_y) ||
+                                (ai->sight_grace_timer > 0.0f);
 
             float hx = 0.0f, hy = 0.0f;
             if (ecs_mask[idx] & CMP_MASK(CMP_COL)) {
@@ -202,7 +253,7 @@ void sys_ai_sight_impl(float dt)
             }
 
             /* Step 1: geometry LOS (walls / collision subtiles) */
-            bool geometry_clear = in_range && world_has_line_of_sight(
+            bool geometry_clear = in_range && in_fov && world_has_line_of_sight(
                 cmp_pos[idx].x, cmp_pos[idx].y,
                 player_x, player_y, range, hx, hy);
 
@@ -221,46 +272,46 @@ void sys_ai_sight_impl(float dt)
                 bool same_location = false;
                 /* Both in same room */
                 if (ai_loc.type == LOCATION_TYPE_ROOM && player_loc.type == LOCATION_TYPE_ROOM) {
-                    same_location = (ai_loc.data.room_id == player_loc.data.room_id);
+                    same_location = (ai_loc.room.room_id == player_loc.room.room_id);
                 }
                 /* Both in same door */
                 else if (ai_loc.type == LOCATION_TYPE_DOOR && player_loc.type == LOCATION_TYPE_DOOR) {
-                    same_location = (ai_loc.data.door_rooms.a == player_loc.data.door_rooms.a &&
-                                    ai_loc.data.door_rooms.b == player_loc.data.door_rooms.b);
+                    same_location = (ai_loc.door.room_a == player_loc.door.room_a &&
+                                    ai_loc.door.room_b == player_loc.door.room_b);
                 }
                 /* AI in room, player in adjacent door (or vice versa) */
                 else if (ai_loc.type == LOCATION_TYPE_ROOM && player_loc.type == LOCATION_TYPE_DOOR) {
-                    same_location = (ai_loc.data.room_id == player_loc.data.door_rooms.a ||
-                                    ai_loc.data.room_id == player_loc.data.door_rooms.b);
+                    same_location = (ai_loc.room.room_id == player_loc.door.room_a ||
+                                    ai_loc.room.room_id == player_loc.door.room_b);
                 }
                 else if (ai_loc.type == LOCATION_TYPE_DOOR && player_loc.type == LOCATION_TYPE_ROOM) {
-                    same_location = (player_loc.data.room_id == ai_loc.data.door_rooms.a ||
-                                    player_loc.data.room_id == ai_loc.data.door_rooms.b);
+                    same_location = (player_loc.room.room_id == ai_loc.door.room_a ||
+                                    player_loc.room.room_id == ai_loc.door.room_b);
                 }
 
                 player_visible = same_location;
             }
         }
 
-        const bool was_visible = ai->can_see_player;
         ai->can_see_player = player_visible;
 
         if (player_visible) {
+            ai->sight_grace_timer = k_ai_sight_fov_grace_sec;
             /* Resolve player location to a room for navigation */
             int player_room = -1;
             location_t player_loc = world_areas_location_at_point(player_x, player_y);
 
-            if (player_loc.type == LOCATION_TYPE_ROOM && player_loc.data.room_id >= 0) {
-                player_room = (int)player_loc.data.room_id;
+            if (player_loc.type == LOCATION_TYPE_ROOM && player_loc.room.room_id >= 0) {
+                player_room = (int)player_loc.room.room_id;
             } else if (player_loc.type == LOCATION_TYPE_DOOR) {
                 /* Player is in a door threshold. Resolve to the far room from AI's perspective. */
                 location_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
-                int ai_room = (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.data.room_id >= 0)
-                    ? (int)ai_loc.data.room_id
+                int ai_room = (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.room.room_id >= 0)
+                    ? (int)ai_loc.room.room_id
                     : -1;
-                player_room = (ai_room == player_loc.data.door_rooms.a)
-                    ? (int)player_loc.data.door_rooms.b
-                    : (int)player_loc.data.door_rooms.a;
+                player_room = (ai_room == player_loc.door.room_a)
+                    ? (int)player_loc.door.room_b
+                    : (int)player_loc.door.room_a;
             }
 
             ai->last_seen_x    = player_x;

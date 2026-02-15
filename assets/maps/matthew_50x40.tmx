@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="87">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="92">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -729,6 +729,31 @@
    <properties>
     <property name="entityprefab" value="../prefabs/ai_patrol.ent"/>
    </properties>
+  </object>
+  <object id="87" name="metal" x="980.167" y="1057.17" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/metal.ent"/>
+   </properties>
+  </object>
+  <object id="88" name="plastic" x="970.167" y="988.167" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/plastic.ent"/>
+   </properties>
+  </object>
+  <object id="89" name="plastic" x="949.167" y="1029.17" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/plastic.ent"/>
+   </properties>
+  </object>
+  <object id="90" name="metal" x="897.167" y="1039.17" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/metal.ent"/>
+   </properties>
+  </object>
+  <object id="91" name="ai_hear" x="664" y="829.333" width="16" height="16">
+    <properties>
+      <property name="entityprefab" value="../prefabs/ai_hear.ent"/>
+    </properties>
   </object>
  </objectgroup>
 </map>

@@ -11,6 +11,7 @@
 #include "engine/core/asset/asset.h"
 #include "engine/renderer/renderer.h"
 #include "engine/ecs/ecs_physics.h"
+#include "engine/world/world_areas.h"
 #include "game/game_actions.h"
 #include <float.h>
 #include <math.h>
@@ -19,6 +20,8 @@ enum { GUN_CHARGER_FLASH_TIME_MS = 750 };
 static const float GUN_CHARGER_FLASH_TIME = 0.001f * (float)GUN_CHARGER_FLASH_TIME_MS;
 static const float GUN_CHARGER_EJECT_DURATION = 0.30f;
 static const float GUN_CHARGER_EJECT_SPEED = 60.0f;
+static const float DROP_NOISE_HOPS_PER_MASS = 0.35f;
+static const int   DROP_NOISE_HOPS_MAX = 4;
 
 static void sprite_clear_component(int idx);
 
@@ -398,6 +401,20 @@ static void release_hold(int idx)
     g->hold_vel_x = 0.0f;
     g->hold_vel_y = 0.0f;
     grav_gun_set_player_filter(idx, false);
+
+    float mass = 1.0f;
+    if (ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) {
+        mass = cmp_phys_body[idx].mass;
+        if (mass < 0.0f) mass = 0.0f;
+    }
+
+    int noise_hops = 1 + (int)(mass * DROP_NOISE_HOPS_PER_MASS);
+    if (noise_hops < 0) noise_hops = 0;
+    if (noise_hops > DROP_NOISE_HOPS_MAX) noise_hops = DROP_NOISE_HOPS_MAX;
+
+    location_t loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
+    ai_hearing_emit_noise(cmp_pos[idx].x, cmp_pos[idx].y,
+                          loc, noise_hops);
 }
 
 static void sys_grav_gun_input_impl(const input_t* in)

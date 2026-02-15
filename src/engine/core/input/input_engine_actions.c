@@ -18,8 +18,7 @@ input_action ACT_DEBUG_TRACE_STOP;
 input_action ACT_DEBUG_SCREENSHOT;
 input_action ACT_DEBUG_ROOM_GRAPH;
 input_action ACT_DEBUG_NAV_PLAN;
-input_action ACT_DEBUG_NAV_PROBE;
-input_action ACT_DEBUG_NAV_COST;
+input_action ACT_DEBUG_DOOR_TOOL;
 #endif
 
 void input_engine_register_actions(void)
@@ -42,8 +41,7 @@ void input_engine_register_actions(void)
     ACT_DEBUG_SCREENSHOT = input_register_action("ACT_DEBUG_SCREENSHOT");
     ACT_DEBUG_ROOM_GRAPH = input_register_action("ACT_DEBUG_ROOM_GRAPH");
     ACT_DEBUG_NAV_PLAN = input_register_action("ACT_DEBUG_NAV_PLAN");
-    ACT_DEBUG_NAV_PROBE = input_register_action("ACT_DEBUG_NAV_PROBE");
-    ACT_DEBUG_NAV_COST = input_register_action("ACT_DEBUG_NAV_COST");
+    ACT_DEBUG_DOOR_TOOL = input_register_action("ACT_DEBUG_DOOR_TOOL");
 #endif
 }
 
@@ -62,8 +60,7 @@ void input_engine_bind_defaults(void)
     input_bind_default(ACT_DEBUG_INSPECT, INPUT_KEY_SIX);
     input_bind_default(ACT_DEBUG_ROOM_GRAPH, INPUT_KEY_SEVEN);
     input_bind_default(ACT_DEBUG_NAV_PLAN, INPUT_KEY_EIGHT);
-    input_bind_default(ACT_DEBUG_NAV_PROBE, INPUT_KEY_NINE);
-    input_bind_default(ACT_DEBUG_NAV_COST, INPUT_KEY_ZERO);
+    input_bind_default(ACT_DEBUG_DOOR_TOOL, INPUT_KEY_F6);
     input_bind_default(ACT_DEBUG_RELOAD_TMX, INPUT_KEY_R);
     input_bind_default(ACT_DEBUG_FPS, INPUT_KEY_GRAVE);
     input_bind_default(ACT_DEBUG_TRACE_START, INPUT_KEY_F9);

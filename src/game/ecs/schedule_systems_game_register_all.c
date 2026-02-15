@@ -9,6 +9,7 @@ void sys_player_controller_adapt(float dt, const input_t* in);
 void sys_nav_intent_update_adapt(float dt, const input_t* in);
 void sys_nav_follow_path_adapt(float dt, const input_t* in);
 void sys_ai_sight_adapt(float dt, const input_t* in);
+void sys_ai_hearing_adapt(float dt, const input_t* in);
 void sys_ai_fsm_tick_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_grav_gun_input_adapt(float dt, const input_t* in);
@@ -38,6 +39,7 @@ void schedule_systems_game_register_all(void)
 #endif
 
     engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 58, sys_ai_hearing_adapt, "ai_hearing_perception");
     engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_fsm_tick_adapt, "ai_fsm_tick");
     engine_scheduler_register(PHASE_PHYSICS, 62, sys_nav_plan_strategic_adapt, "nav_plan_strategic");
     engine_scheduler_register(PHASE_PHYSICS, 65, sys_nav_plan_segment_adapt, "nav_plan_segment");

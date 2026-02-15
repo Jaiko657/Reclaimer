@@ -157,6 +157,14 @@ static void sys_doors_tick(float dt)
             d->anim_time_ms += dt_ms;
         }
 
+        if (prev_state != d->state &&
+            (d->state == DOOR_OPENING || d->state == DOOR_CLOSING)) {
+            int connector_id = door_registry_find_connector_for_entity(handle_from_index(i));
+            if (connector_id >= 0) {
+                ai_hearing_emit_door_event(connector_id);
+            }
+        }
+
         float t_ms = d->anim_time_ms;
         bool play_forward = true;
         switch (d->state) {

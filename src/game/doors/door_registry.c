@@ -289,6 +289,14 @@ bool door_registry_get(int connector_id, door_plan_record_t* out)
     return true;
 }
 
+int door_registry_find_connector_for_entity(ecs_entity_t e)
+{
+    if (!door_registry_ready() || !ecs_alive_handle(e)) return -1;
+    int idx = ent_index_checked(e);
+    if (idx < 0) return -1;
+    return connector_for_entity(idx);
+}
+
 void door_registry_format_connector(int connector_id, char* buf, size_t buf_sz)
 {
     if (!buf || buf_sz == 0) return;

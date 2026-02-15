@@ -9,6 +9,8 @@
 #include "game/debug/debug_str/debug_str_game_register_all.h"
 #include "game/debug/debug_commands/debug_command_game_register_all.h"
 #include "game/debug/game_debug_nav_plan_overlay.h"
+#include "game/debug/game_debug_ai_hearing_overlay.h"
+#include "game/debug/game_debug_ai_sight_overlay.h"
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/app/engine_phases/engine_phase.h"
 #include "engine/services/camera/camera.h"
@@ -25,6 +27,18 @@ static void game_overlay_nav_plan(const render_view_t* view, void* data)
 {
     (void)data;
     draw_game_debug_nav_plan_overlay(view);
+}
+
+static void game_overlay_ai_hearing(const render_view_t* view, void* data)
+{
+    (void)data;
+    draw_game_debug_ai_hearing_overlay(view);
+}
+
+static void game_overlay_ai_sight(const render_view_t* view, void* data)
+{
+    (void)data;
+    draw_game_debug_ai_sight_overlay(view);
 }
 
 // Runs after scene entities are loaded (startup and scene transitions).
@@ -69,6 +83,8 @@ void game_init(void)
 
 #if DEBUG_BUILD
     renderer_overlay_register_layer(game_overlay_nav_plan, NULL, 0);
+    renderer_overlay_register_layer(game_overlay_ai_hearing, NULL, 1);
+    renderer_overlay_register_layer(game_overlay_ai_sight, NULL, 2);
     debug_str_game_register_all();
     debug_command_game_register_all();
 #endif

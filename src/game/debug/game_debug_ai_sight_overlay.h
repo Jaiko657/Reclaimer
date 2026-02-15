@@ -1,0 +1,15 @@
+#pragma once
+
+#include <stdbool.h>
+
+#include "engine/renderer/renderer.h"
+
+void game_debug_ai_sight_overlay_set(bool v);
+bool game_debug_ai_sight_overlay_get(void);
+void draw_game_debug_ai_sight_overlay(const render_view_t* view);
+
+#if !DEBUG_BUILD
+static inline void game_debug_ai_sight_overlay_set(bool v) { (void)v; }
+static inline bool game_debug_ai_sight_overlay_get(void) { return false; }
+static inline void draw_game_debug_ai_sight_overlay(const render_view_t* view) { (void)view; }
+#endif

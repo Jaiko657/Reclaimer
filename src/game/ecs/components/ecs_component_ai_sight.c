@@ -15,15 +15,17 @@ void ecs_component_ai_sight_register(void)
     ecs_register_component_destroy_hook(CMP_AI_SIGHT, ecs_ai_sight_on_destroy);
 }
 
-void cmp_add_ai_sight(ecs_entity_t e, float sight_range, bool room_chase)
+void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
 
     if (sight_range < 0.0f) sight_range = 0.0f;
+    if (sight_fov_deg <= 0.0f) sight_fov_deg = 0.0f;
 
     cmp_ai_sight[idx] = (cmp_ai_sight_t){
         .sight_range = sight_range,
+        .sight_fov_deg = sight_fov_deg,
         .room_chase = room_chase,
     };
     ecs_mask[idx] |= CMP_MASK(CMP_AI_SIGHT);

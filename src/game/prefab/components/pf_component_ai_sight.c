@@ -8,9 +8,11 @@ bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_overri
     if (!out_ai_sight) return false;
 
     float sight_range = 160.0f;
+    float sight_fov_deg = 360.0f;
     bool  room_chase = true;
 
     pf_parse_float(pf_combined_value(comp, ovr, "sight_range"), &sight_range);
+    pf_parse_float(pf_combined_value(comp, ovr, "sight_fov_deg"), &sight_fov_deg);
     /* Parse room_chase as "true"/"false" or 0/1 */
     {
         const char* rc_str = pf_combined_value(comp, ovr, "room_chase");
@@ -21,6 +23,7 @@ bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_overri
 
     *out_ai_sight = (pf_component_ai_sight_t){
         .sight_range = sight_range,
+        .sight_fov_deg = sight_fov_deg,
         .room_chase = room_chase,
     };
     return true;
@@ -29,7 +32,7 @@ bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_overri
 static void pf_component_ai_sight_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_ai_sight_t* ai = (const pf_component_ai_sight_t*)component;
-    cmp_add_ai_sight(e, ai->sight_range, ai->room_chase);
+    cmp_add_ai_sight(e, ai->sight_range, ai->sight_fov_deg, ai->room_chase);
 }
 
 const pf_component_ops_t* pf_component_ai_sight_ops(void)

@@ -13,9 +13,17 @@ bool pf_component_resource_build(const prefab_component_t* comp, const pf_overri
 
 typedef struct {
     float sight_range;
+    float sight_fov_deg;
     bool  room_chase;
 } pf_component_ai_sight_t;
 bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_sight_t* out_ai_sight);
+
+typedef struct {
+    float hearing_range;
+    bool  hear_doors;
+    float hear_doors_radius;
+} pf_component_ai_hearing_t;
+bool pf_component_ai_hearing_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_hearing_t* out_ai_hearing);
 
 typedef struct {
     int patrol_hops;
@@ -70,6 +78,7 @@ bool pf_component_unloader_build(const prefab_component_t* comp, const pf_overri
 
 const pf_component_ops_t* pf_component_player_ops(void);
 const pf_component_ops_t* pf_component_ai_sight_ops(void);
+const pf_component_ops_t* pf_component_ai_hearing_ops(void);
 const pf_component_ops_t* pf_component_ai_patrol_ops(void);
 const pf_component_ops_t* pf_component_ai_state_ops(void);
 const pf_component_ops_t* pf_component_nav_intent_ops(void);

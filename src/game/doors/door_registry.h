@@ -45,6 +45,7 @@ int door_registry_count(void);
 uint32_t door_registry_semantic_generation(void);
 
 bool door_registry_get(int connector_id, door_plan_record_t* out);
+int door_registry_find_connector_for_entity(ecs_entity_t e);
 bool door_registry_connector_center(int connector_id, float* out_x, float* out_y);
 bool door_registry_connector_room_point(int connector_id, room_id_t room_id, float* out_x, float* out_y);
 
