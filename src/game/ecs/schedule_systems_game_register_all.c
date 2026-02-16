@@ -28,6 +28,7 @@ void sys_room_tracker_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
     void sys_nav_target_input_adapt(float dt, const input_t* in);
+    void sys_game_debug_hotkeys_adapt(float dt, const input_t* in);
 #endif
 
 void schedule_systems_game_register_all(void)
@@ -51,6 +52,7 @@ void schedule_systems_game_register_all(void)
 
 #if DEBUG_BUILD
     engine_scheduler_register(PHASE_PHYSICS, 100, sys_freecam_integrate_adapt, "freecam_integrate");
+    engine_scheduler_register(PHASE_DEBUG, 110, sys_game_debug_hotkeys_adapt, "game_debug_hotkeys");
 #endif
 
     engine_scheduler_register(PHASE_SIM_POST, 50,  sys_room_tracker_adapt,   "room_tracker");
