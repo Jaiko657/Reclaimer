@@ -1,5 +1,6 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
 #include "game/ecs/ecs_game.h"
+#include "game/navigation/location_point.h"
 
 #if DEBUG_BUILD
 
@@ -13,7 +14,7 @@ static bool debug_str_nav_plan(ecs_entity_t e, char* out, size_t cap)
     const cmp_nav_plan_t* p = &cmp_nav_plan[idx];
     return snprintf(out, cap,
         "NAV_PLAN(goal_room=%d, route_len=%d, step=%d, valid=%d, seg_active=%d)",
-        p->strategic_goal.room_id,
+        (int)location_area_room_for_graph(&p->strategic_goal.area),
         p->strategic_route.count,
         p->strategic_step_index,
         p->route_valid ? 1 : 0,

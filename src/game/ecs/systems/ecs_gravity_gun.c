@@ -412,9 +412,9 @@ static void release_hold(int idx)
     if (noise_hops < 0) noise_hops = 0;
     if (noise_hops > DROP_NOISE_HOPS_MAX) noise_hops = DROP_NOISE_HOPS_MAX;
 
-    location_t loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
+    location_area_t area = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
     ai_hearing_emit_noise(cmp_pos[idx].x, cmp_pos[idx].y,
-                          loc, noise_hops);
+                          area, noise_hops);
 }
 
 static void sys_grav_gun_input_impl(const input_t* in)

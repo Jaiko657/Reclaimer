@@ -1,7 +1,7 @@
 #include "unity.h"
 
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 #include "game/ecs/ecs_components_game_register_all.h"
 #include "engine/ecs/ecs_engine_components.h"
 #include "engine/ecs/ecs_core.h"
@@ -146,7 +146,8 @@ void test_sys_ai_fsm_loses_player_then_searches_and_returns_home(void)
     ai_pipeline_tick(0.01f);
     TEST_ASSERT_EQUAL_INT(AI_STATE_INVESTIGATING, cmp_ai_state[0].state);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 40.0f, cmp_ai_state[0].last_seen_x);
-    TEST_ASSERT_EQUAL_INT(1, cmp_nav_plan[0].strategic_goal.room_id);
+    TEST_ASSERT_EQUAL_INT(1,
+                          (int)location_area_room_for_graph(&cmp_nav_plan[0].strategic_goal.area));
 
     cmp_pos[0] = (cmp_position_t){ 40.0f, 0.0f };
     cmp_nav_intent[0].status = NAV_INTENT_REACHED;
@@ -171,14 +172,15 @@ void test_sys_ai_investigate_uses_room_interior_before_exact_point(void)
     cmp_pos[0] = (cmp_position_t){ 8.0f, 16.0f };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.0f, 6.0f, 0, 0.75f, 1.5f);
 
-    cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, nav_location_point(1, 31.0f, 16.0f));
+    cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, location_point_room(1, 31.0f, 16.0f));
     cmp_ai_state[0].state = AI_STATE_INVESTIGATING;
     cmp_ai_state[0].prev_state = AI_STATE_IDLE;
 
     ai_pipeline_tick(0.01f);
 
     TEST_ASSERT_EQUAL_INT(AI_STATE_INVESTIGATING, cmp_ai_state[0].state);
-    TEST_ASSERT_EQUAL_INT(1, cmp_nav_plan[0].strategic_goal.room_id);
+    TEST_ASSERT_EQUAL_INT(1,
+                          (int)location_area_room_for_graph(&cmp_nav_plan[0].strategic_goal.area));
     TEST_ASSERT_TRUE(cmp_nav_plan[0].strategic_goal.has_position);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 40.0f, cmp_nav_plan[0].strategic_goal.x);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 16.0f, cmp_nav_plan[0].strategic_goal.y);
@@ -194,7 +196,8 @@ void test_sys_ai_patrol_picks_room_goal_within_hops(void)
     ai_pipeline_tick(0.01f);
 
     TEST_ASSERT_EQUAL_INT(AI_STATE_PATROL, cmp_ai_state[0].state);
-    TEST_ASSERT_EQUAL_INT(1, cmp_nav_plan[0].strategic_goal.room_id);
+    TEST_ASSERT_EQUAL_INT(1,
+                          (int)location_area_room_for_graph(&cmp_nav_plan[0].strategic_goal.area));
     TEST_ASSERT_EQUAL_INT(NAV_INTENT_ACTIVE, cmp_nav_intent[0].status);
 }
 
@@ -211,12 +214,13 @@ void test_sys_ai_searching_visibility_interrupts_immediately(void)
 
     cmp_ai_state[0].state = AI_STATE_SEARCHING;
     cmp_ai_state[0].prev_state = AI_STATE_INVESTIGATING;
-    cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, nav_location_point(1, 52.0f, 16.0f));
+    cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, location_point_room(1, 52.0f, 16.0f));
 
     ai_pipeline_tick(0.01f);
 
     TEST_ASSERT_EQUAL_INT(AI_STATE_ENGAGED, cmp_ai_state[0].state);
-    TEST_ASSERT_EQUAL_INT(1, cmp_nav_plan[0].strategic_goal.room_id);
+    TEST_ASSERT_EQUAL_INT(1,
+                          (int)location_area_room_for_graph(&cmp_nav_plan[0].strategic_goal.area));
     TEST_ASSERT_TRUE(cmp_nav_plan[0].strategic_goal.has_position);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 52.0f, cmp_nav_plan[0].strategic_goal.x);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 16.0f, cmp_nav_plan[0].strategic_goal.y);
@@ -231,7 +235,7 @@ void test_sys_nav_plan_segment_advances_when_entity_enters_doorway(void)
     cmp_add_nav_plan((ecs_entity_t){ 0, 1 }, 90.0f, 6.0f);
 
     cmp_nav_plan[0].route_valid = true;
-    cmp_nav_plan[0].strategic_goal = nav_location_point(1, 40.0f, 16.0f);
+    cmp_nav_plan[0].strategic_goal = location_point_room(1, 40.0f, 16.0f);
     cmp_nav_plan[0].strategic_route.count = 2;
     cmp_nav_plan[0].strategic_route.reachable = true;
     cmp_nav_plan[0].strategic_route.steps[0] = (room_graph_step_t){ .room_id = 0, .connector_id = -1 };
@@ -263,7 +267,7 @@ void test_sys_nav_plan_segment_advances_when_entity_is_already_in_next_room(void
     cmp_add_nav_plan((ecs_entity_t){ 0, 1 }, 90.0f, 6.0f);
 
     cmp_nav_plan[0].route_valid = true;
-    cmp_nav_plan[0].strategic_goal = nav_location_point(1, 48.0f, 16.0f);
+    cmp_nav_plan[0].strategic_goal = location_point_room(1, 48.0f, 16.0f);
     cmp_nav_plan[0].strategic_route.count = 2;
     cmp_nav_plan[0].strategic_route.reachable = true;
     cmp_nav_plan[0].strategic_route.steps[0] = (room_graph_step_t){ .room_id = 0, .connector_id = -1 };
@@ -295,7 +299,7 @@ void test_sys_nav_plan_segment_advances_when_entity_reaches_through_door_point(v
     cmp_add_nav_plan((ecs_entity_t){ 0, 1 }, 90.0f, 6.0f);
 
     cmp_nav_plan[0].route_valid = true;
-    cmp_nav_plan[0].strategic_goal = nav_location_point(1, 48.0f, 16.0f);
+    cmp_nav_plan[0].strategic_goal = location_point_room(1, 48.0f, 16.0f);
     cmp_nav_plan[0].strategic_route.count = 2;
     cmp_nav_plan[0].strategic_route.reachable = true;
     cmp_nav_plan[0].strategic_route.steps[0] = (room_graph_step_t){ .room_id = 0, .connector_id = -1 };
@@ -332,7 +336,7 @@ void test_sys_nav_plan_segment_rearms_nav_when_next_goal_is_only_a_short_hop(voi
     cmp_add_nav_plan((ecs_entity_t){ 0, 1 }, 90.0f, 6.0f);
 
     cmp_nav_plan[0].route_valid = true;
-    cmp_nav_plan[0].strategic_goal = nav_location_point(1, 48.0f, 16.0f);
+    cmp_nav_plan[0].strategic_goal = location_point_room(1, 48.0f, 16.0f);
     cmp_nav_plan[0].strategic_route.count = 2;
     cmp_nav_plan[0].strategic_route.reachable = true;
     cmp_nav_plan[0].strategic_route.steps[0] = (room_graph_step_t){ .room_id = 0, .connector_id = -1 };
@@ -368,7 +372,7 @@ void test_sys_nav_plan_segment_advances_when_entity_reaches_connector_center(voi
     cmp_add_nav_plan((ecs_entity_t){ 0, 1 }, 90.0f, 6.0f);
 
     cmp_nav_plan[0].route_valid = true;
-    cmp_nav_plan[0].strategic_goal = nav_location_point(1, 48.0f, 16.0f);
+    cmp_nav_plan[0].strategic_goal = location_point_room(1, 48.0f, 16.0f);
     cmp_nav_plan[0].strategic_route.count = 2;
     cmp_nav_plan[0].strategic_route.reachable = true;
     cmp_nav_plan[0].strategic_route.steps[0] = (room_graph_step_t){ .room_id = 0, .connector_id = -1 };

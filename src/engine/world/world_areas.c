@@ -369,20 +369,20 @@ bool world_areas_reachable(room_id_t room_a, room_id_t room_b, int max_hops)
     return d >= 0 && d <= max_hops;
 }
 
-location_t world_areas_location_at_point(float wx, float wy)
+location_area_t world_areas_location_at_point(float wx, float wy)
 {
     /* Check door first (finer resolution than room rects) */
     const area_door_t *door = world_areas_door_at_point(wx, wy);
     if (door) {
-        return (location_t){
-            .door = { .type = LOCATION_TYPE_DOOR, .room_a = door->room_a, .room_b = door->room_b }
+        return (location_area_t){
+            .door = { .type = LOCATION_AREA_TYPE_DOOR, .room_a = door->room_a, .room_b = door->room_b }
         };
     }
 
     /* Fall back to room lookup */
     room_id_t room_id = ROOM_ID_INVALID;
     world_areas_room_at_point(wx, wy, &room_id);
-    return (location_t){
-        .room = { .type = LOCATION_TYPE_ROOM, .room_id = room_id }
+    return (location_area_t){
+        .room = { .type = LOCATION_AREA_TYPE_ROOM, .room_id = room_id }
     };
 }

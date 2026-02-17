@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -146,11 +146,11 @@ static void infer_door_traversal(int idx, cmp_ai_state_t* ai,
     if (!areas) return;
 
     /* Get AI's current room using location union */
-    location_t ai_loc = world_areas_location_at_point(ai_x, ai_y);
+    location_area_t ai_loc = world_areas_location_at_point(ai_x, ai_y);
     int ai_room = -1;
-    if (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.room.room_id >= 0) {
+    if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && ai_loc.room.room_id >= 0) {
         ai_room = (int)ai_loc.room.room_id;
-    } else if (ai_loc.type == LOCATION_TYPE_DOOR) {
+    } else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR) {
         /* If in door, use room_a as starting point for neighbor search */
         ai_room = (int)ai_loc.door.room_a;
     }
@@ -178,7 +178,7 @@ static void infer_door_traversal(int idx, cmp_ai_state_t* ai,
                    "(last_seen=%.0f,%.0f ai_room=%d ai_loc=%s)\n",
                    ai_sight_label(idx),
                    ai->last_seen_x, ai->last_seen_y, ai_room,
-                   (ai_loc.type == LOCATION_TYPE_ROOM) ? "room" : "door");
+                   (ai_loc.type == LOCATION_AREA_TYPE_ROOM) ? "room" : "door");
         }
 #endif
         return;
@@ -194,7 +194,7 @@ static void infer_door_traversal(int idx, cmp_ai_state_t* ai,
         ty = door->rect_y + door->rect_h * 0.5f;
     }
 
-    ai->target       = nav_location_point(far_room, tx, ty);
+    ai->target       = location_point_room(far_room, tx, ty);
     ai->target_valid = true;
 
 #if DEBUG_BUILD
@@ -266,25 +266,25 @@ void sys_ai_sight_impl(float dt)
             /* Step 3: room_chase check (if enabled, only pursue if in connected rooms/doors) */
             player_visible = sight_clear;
             if (player_visible && sight->room_chase) {
-                location_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
-                location_t player_loc = world_areas_location_at_point(player_x, player_y);
+                location_area_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
+                location_area_t player_loc = world_areas_location_at_point(player_x, player_y);
 
                 bool same_location = false;
                 /* Both in same room */
-                if (ai_loc.type == LOCATION_TYPE_ROOM && player_loc.type == LOCATION_TYPE_ROOM) {
+                if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && player_loc.type == LOCATION_AREA_TYPE_ROOM) {
                     same_location = (ai_loc.room.room_id == player_loc.room.room_id);
                 }
                 /* Both in same door */
-                else if (ai_loc.type == LOCATION_TYPE_DOOR && player_loc.type == LOCATION_TYPE_DOOR) {
+                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && player_loc.type == LOCATION_AREA_TYPE_DOOR) {
                     same_location = (ai_loc.door.room_a == player_loc.door.room_a &&
                                     ai_loc.door.room_b == player_loc.door.room_b);
                 }
                 /* AI in room, player in adjacent door (or vice versa) */
-                else if (ai_loc.type == LOCATION_TYPE_ROOM && player_loc.type == LOCATION_TYPE_DOOR) {
+                else if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && player_loc.type == LOCATION_AREA_TYPE_DOOR) {
                     same_location = (ai_loc.room.room_id == player_loc.door.room_a ||
                                     ai_loc.room.room_id == player_loc.door.room_b);
                 }
-                else if (ai_loc.type == LOCATION_TYPE_DOOR && player_loc.type == LOCATION_TYPE_ROOM) {
+                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && player_loc.type == LOCATION_AREA_TYPE_ROOM) {
                     same_location = (player_loc.room.room_id == ai_loc.door.room_a ||
                                     player_loc.room.room_id == ai_loc.door.room_b);
                 }
@@ -299,14 +299,14 @@ void sys_ai_sight_impl(float dt)
             ai->sight_grace_timer = k_ai_sight_fov_grace_sec;
             /* Resolve player location to a room for navigation */
             int player_room = -1;
-            location_t player_loc = world_areas_location_at_point(player_x, player_y);
+            location_area_t player_loc = world_areas_location_at_point(player_x, player_y);
 
-            if (player_loc.type == LOCATION_TYPE_ROOM && player_loc.room.room_id >= 0) {
+            if (player_loc.type == LOCATION_AREA_TYPE_ROOM && player_loc.room.room_id >= 0) {
                 player_room = (int)player_loc.room.room_id;
-            } else if (player_loc.type == LOCATION_TYPE_DOOR) {
+            } else if (player_loc.type == LOCATION_AREA_TYPE_DOOR) {
                 /* Player is in a door threshold. Resolve to the far room from AI's perspective. */
-                location_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
-                int ai_room = (ai_loc.type == LOCATION_TYPE_ROOM && ai_loc.room.room_id >= 0)
+                location_area_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
+                int ai_room = (ai_loc.type == LOCATION_AREA_TYPE_ROOM && ai_loc.room.room_id >= 0)
                     ? (int)ai_loc.room.room_id
                     : -1;
                 player_room = (ai_room == player_loc.door.room_a)
@@ -319,7 +319,7 @@ void sys_ai_sight_impl(float dt)
             ai->last_seen_room = player_room;
             if (player_room >= 0)
                 cmp_ai_state_set_target(handle_from_index(idx),
-                                        nav_location_point(player_room, player_x, player_y));
+                                        location_point_from_world(player_x, player_y));
 
 #if DEBUG_BUILD
             if (!was_visible && ai_debug_get_logging()) {

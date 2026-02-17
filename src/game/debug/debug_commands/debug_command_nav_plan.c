@@ -12,7 +12,7 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/renderer/renderer.h"
 #include "engine/services/toast/toast.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -33,9 +33,9 @@ static void handle_get_nav_plan(const char* args)
         return;
     }
     const cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
-    const nav_location_t* g = &plan->strategic_goal;
+    const location_point_t* g = &plan->strategic_goal;
     printf("nav_plan: goal_room=%d goal_pos=%d goal=(%.1f,%.1f) valid=%d step=%d/%d seg=(%.1f,%.1f) seg_active=%d sem_gen=%u\n",
-           g->room_id,
+           (int)location_area_room_for_graph(&g->area),
            g->has_position ? 1 : 0,
            g->has_position ? g->x : 0.0f,
            g->has_position ? g->y : 0.0f,
@@ -282,12 +282,12 @@ static void sys_nav_target_input(const input_t* in)
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
         label = cmp_name[idx].name;
 
-    nav_location_t loc = (g_nav_target_mode == NAV_TARGET_MODE_ROOM)
-        ? nav_location_room_only(goal_room)
-        : nav_location_point(goal_room, world_x, world_y);
+    location_point_t loc = (g_nav_target_mode == NAV_TARGET_MODE_ROOM)
+        ? location_point_room_only(goal_room)
+        : location_point_room(goal_room, world_x, world_y);
 
     float rx = 0.0f, ry = 0.0f;
-    (void)nav_location_resolve_for_nav(&loc, &rx, &ry);
+    (void)location_point_resolve_for_nav(&loc, &rx, &ry);
 
     /* If the entity has an AI brain, drive it through the FSM rather than
        writing directly to nav_plan.  The FSM owns the nav_plan goal every

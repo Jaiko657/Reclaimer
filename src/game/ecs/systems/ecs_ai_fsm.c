@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -44,7 +44,7 @@ static void ai_fsm_transition(int idx, cmp_ai_state_t* ai, ai_state_t new_state)
                fsm_entity_label(idx),
                ai_state_str(ai->state), ai_state_str(new_state),
                ai->state_timer,
-               ai->target.room_id,
+               (int)location_area_room_for_graph(&ai->target.area),
                ai->target_valid ? 1 : 0,
                ai->can_see_player ? 1 : 0);
     }
@@ -238,11 +238,12 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_state_t* ai,
         return false;
 
     int firm_room = ai_entity_room_for_plan(px, py, plan);
-    if (firm_room >= 0 && firm_room != ai->target.room_id)
+    if (firm_room >= 0
+        && !location_area_contains_graph_room(&ai->target.area, firm_room))
         return false;
 
     float gx, gy;
-    if (!nav_location_resolve_for_nav(&ai->target, &gx, &gy))
+    if (!location_point_resolve_for_nav(&ai->target, &gx, &gy))
         return false;
 
     float r = ai_effective_arrival_radius(plan, nav);
@@ -274,11 +275,11 @@ static bool ai_home_point_reached(int idx, const cmp_ai_state_t* ai,
     return dx * dx + dy * dy <= r * r;
 }
 
-static void ai_plan_nav_location(ecs_entity_t e, int current_room, const nav_location_t* loc)
+static void ai_plan_nav_location(ecs_entity_t e, int current_room, const location_point_t* loc)
 {
     (void)current_room;
 
-    if (!loc || loc->room_id < 0) {
+    if (!loc || !location_point_strategic_valid(loc)) {
         cmp_nav_plan_clear(e);
         cmp_nav_intent_clear(e);
         return;
@@ -371,13 +372,18 @@ static void ai_choose_search_goal(int current_room, cmp_ai_state_t* ai)
 {
     ai->search_goal_active = false;
 
-    if (!ai->target_valid || current_room != ai->target.room_id) return;
+    if (!ai->target_valid
+        || !location_area_contains_graph_room(&ai->target.area, current_room))
+        return;
+
+    int search_room = (int)location_area_room_for_graph(&ai->target.area);
+    if (search_room < 0) return;
 
     float goal_x, goal_y;
     if (ai->search_point_index == 0) {
-        if (!nav_location_resolve_for_nav(&ai->target, &goal_x, &goal_y))
+        if (!location_point_resolve_for_nav(&ai->target, &goal_x, &goal_y))
             return;
-    } else if (!ai_room_random_point(ai, ai->target.room_id, &goal_x, &goal_y)) {
+    } else if (!ai_room_random_point(ai, search_room, &goal_x, &goal_y)) {
         return;
     }
 
@@ -524,7 +530,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             }
 
             if (ai->patrol_goal_active) {
-                cmp_nav_plan_set_goal(e, nav_location_point(
+                cmp_nav_plan_set_goal(e, location_point_room(
                     ai->patrol_goal_room, ai->patrol_goal_x, ai->patrol_goal_y));
             } else {
                 cmp_nav_plan_clear(e);
@@ -556,7 +562,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 break;
             }
 
-            if (current_room != ai->target.room_id) {
+            if (!location_area_contains_graph_room(&ai->target.area, current_room)) {
                 ai_plan_nav_location(e, current_room, &ai->target);
                 break;
             }
@@ -572,8 +578,9 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             }
 
             if (ai->search_goal_active) {
-                cmp_nav_plan_set_goal(e, nav_location_point(
-                    ai->target.room_id, ai->search_goal_x, ai->search_goal_y));
+                cmp_nav_plan_set_goal(e, location_point_room(
+                    location_area_room_for_graph(&ai->target.area),
+                    ai->search_goal_x, ai->search_goal_y));
             } else {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
@@ -591,7 +598,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
 
         case AI_STATE_RETURNING: {
             cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
-            nav_location_t home_goal = nav_location_point(ai->home_room, ai->home_x, ai->home_y);
+            location_point_t home_goal = location_point_room(ai->home_room, ai->home_x, ai->home_y);
             ai_plan_nav_location(e, current_room, &home_goal);
             if (ai_home_point_reached(idx, ai, plan, nav)) {
                 cmp_nav_plan_clear(e);
@@ -643,19 +650,10 @@ void sys_ai_fsm_tick(float dt)
 
         int current_room = ai_entity_room_for_plan(
             cmp_pos[idx].x, cmp_pos[idx].y, &cmp_nav_plan[idx]);
-        if (ai->target_valid && ai->target.room_id < 0 && ai->target.has_position) {
-            room_id_t tr = ROOM_ID_INVALID;
-            world_areas_point_kind_t tk =
-                world_areas_room_at_point(ai->target.x, ai->target.y, &tr);
-            if (tk == WORLD_AREAS_POINT_IN_ROOM)
-                ai->target.room_id = tr;
-            else if (tk == WORLD_AREAS_POINT_IN_DOOR) {
-                const area_door_t* td =
-                    world_areas_door_at_point(ai->target.x, ai->target.y);
-                ai->target.room_id = td ? td->room_a : ROOM_ID_INVALID;
-            } else
-                ai->target.room_id = ROOM_ID_INVALID;
-            ai->target_valid = (ai->target.room_id >= 0);
+        if (ai->target_valid && !location_point_strategic_valid(&ai->target)
+            && ai->target.has_position) {
+            ai->target.area = world_areas_location_at_point(ai->target.x, ai->target.y);
+            ai->target_valid = location_point_strategic_valid(&ai->target);
         }
 
         ai_fsm_update_transitions(idx, ai, current_room, dt,

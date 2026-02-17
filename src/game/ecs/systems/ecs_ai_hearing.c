@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -23,7 +23,7 @@ typedef struct {
     hearing_event_kind_t kind;
     float x;
     float y;
-    location_t source_loc;
+    location_area_t source_area;
     int   room_hops;
 } hearing_noise_event_t;
 
@@ -41,25 +41,25 @@ typedef union {
 static hearing_event_t g_hearing_events[AI_HEARING_EVENT_MAX];
 static int g_hearing_event_count = 0;
 
-static room_id_t resolve_room_from_location(location_t loc)
+static room_id_t resolve_room_from_area(location_area_t loc)
 {
-    if (loc.type == LOCATION_TYPE_ROOM && loc.room.room_id >= 0) {
+    if (loc.type == LOCATION_AREA_TYPE_ROOM && loc.room.room_id >= 0) {
         return loc.room.room_id;
     }
-    if (loc.type == LOCATION_TYPE_DOOR) {
-        // IMPROVEMENT: doorway sounds resolve to room_a to avoid 2-root BFS + reconciliation.
+    if (loc.type == LOCATION_AREA_TYPE_DOOR) {
+        /* Doorway sounds resolve to room_a to avoid 2-root BFS + reconciliation. */
         return loc.door.room_a;
     }
     return ROOM_ID_INVALID;
 }
 
-static bool location_overlaps_room(location_t loc, room_id_t room_id)
+static bool location_area_overlaps_room(location_area_t loc, room_id_t room_id)
 {
     if (room_id < 0) return false;
-    if (loc.type == LOCATION_TYPE_ROOM) {
+    if (loc.type == LOCATION_AREA_TYPE_ROOM) {
         return (loc.room.room_id == room_id);
     }
-    if (loc.type == LOCATION_TYPE_DOOR) {
+    if (loc.type == LOCATION_AREA_TYPE_DOOR) {
         return (loc.door.room_a == room_id || loc.door.room_b == room_id);
     }
     return false;
@@ -82,7 +82,7 @@ static bool in_range(float ax, float ay, float bx, float by, float range)
     return (dx * dx + dy * dy) <= range * range;
 }
 
-void ai_hearing_emit_noise(float x, float y, location_t source_loc,
+void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
                            int noise_room_hops)
 {
     if (g_hearing_event_count >= AI_HEARING_EVENT_MAX) return;
@@ -91,7 +91,7 @@ void ai_hearing_emit_noise(float x, float y, location_t source_loc,
             .kind = HEARING_EVENT_NOISE,
             .x = x,
             .y = y,
-            .source_loc = source_loc,
+            .source_area = source_area,
             .room_hops = noise_room_hops,
         }
     };
@@ -133,7 +133,7 @@ static void ai_hearing_drive_investigate(int idx, room_id_t target_room)
     if (target_room < 0) return;
 
     cmp_ai_state_t* ai = &cmp_ai_state[idx];
-    ai->target       = nav_location_room_only(target_room);
+    ai->target       = location_point_room_only(target_room);
     ai->target_valid = true;
 
     ai->prev_state          = ai->state;
@@ -161,8 +161,8 @@ static void process_door_event(const hearing_door_event_t* door_ev)
 
         float ax = cmp_pos[idx].x;
         float ay = cmp_pos[idx].y;
-        location_t ai_loc = world_areas_location_at_point(ax, ay);
-        room_id_t ai_room = resolve_room_from_location(ai_loc);
+        location_area_t ai_loc = world_areas_location_at_point(ax, ay);
+        room_id_t ai_room = resolve_room_from_area(ai_loc);
 
         room_id_t room_a = ROOM_ID_INVALID;
         room_id_t room_b = ROOM_ID_INVALID;
@@ -210,8 +210,8 @@ static void process_door_event(const hearing_door_event_t* door_ev)
 static void process_noise_event(const hearing_noise_event_t* noise)
 {
     if (!noise) return;
-    location_t source_loc = noise->source_loc;
-    room_id_t source_room = resolve_room_from_location(source_loc);
+    location_area_t source_area = noise->source_area;
+    room_id_t source_room = resolve_room_from_area(source_area);
 
     if (noise->room_hops == 0 && source_room >= 0) {
         const room_entity_list_t* list = room_entity_map_get(source_room);
@@ -228,8 +228,8 @@ static void process_noise_event(const hearing_noise_event_t* noise)
 
                 float ax = cmp_pos[idx].x;
                 float ay = cmp_pos[idx].y;
-                location_t ai_loc = world_areas_location_at_point(ax, ay);
-                if (!location_overlaps_room(ai_loc, source_room)) continue;
+                location_area_t ai_loc = world_areas_location_at_point(ax, ay);
+                if (!location_area_overlaps_room(ai_loc, source_room)) continue;
 
                 if (!in_range(ax, ay, noise->x, noise->y,
                               cmp_ai_hearing[idx].hearing_range)) {
@@ -253,8 +253,8 @@ static void process_noise_event(const hearing_noise_event_t* noise)
 
         float ax = cmp_pos[idx].x;
         float ay = cmp_pos[idx].y;
-        location_t ai_loc = world_areas_location_at_point(ax, ay);
-        room_id_t ai_room = resolve_room_from_location(ai_loc);
+        location_area_t ai_loc = world_areas_location_at_point(ax, ay);
+        room_id_t ai_room = resolve_room_from_area(ai_loc);
 
         bool heard = false;
         int heard_door_id = -1;

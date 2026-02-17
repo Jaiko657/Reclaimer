@@ -7,7 +7,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/world/world_query.h"
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -322,7 +322,7 @@ static void handle_run_navtest(const char* args)
     plan->segment_goal_active = false;
     cmp_nav_intent_clear(e);
 
-    nav_location_t loc = nav_location_point(goal_room, gx, gy);
+    location_point_t loc = location_point_room(goal_room, gx, gy);
     cmp_ai_state_t* ai = &cmp_ai_state[idx];
     ai->target = loc;
     ai->target_valid = true;
@@ -335,7 +335,7 @@ static void handle_run_navtest(const char* args)
     ai->investigate_timeout = 120.0f;
 
     float rx = 0.0f, ry = 0.0f;
-    (void)nav_location_resolve_for_nav(&loc, &rx, &ry);
+    (void)location_point_resolve_for_nav(&loc, &rx, &ry);
 
     printf("navtest: teleported '%s' to (%.0f,%.0f) → INVESTIGATING room %d point (%.0f,%.0f) "
            "resolved (%.0f,%.0f)\n",
@@ -440,7 +440,7 @@ static void handle_run_dirtestfixed(const char* args)
     cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
     nav->move_speed = 30.0f;  /* Slow movement for direction observation */
 
-    nav_location_t loc = nav_location_point(goal_room, goal_x, goal_y);
+    location_point_t loc = location_point_room(goal_room, goal_x, goal_y);
     cmp_ai_state_t* ai = &cmp_ai_state[idx];
     ai->target = loc;
     ai->target_valid = true;

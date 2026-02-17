@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #if DEBUG_BUILD
 static bool g_ai_debug_log;
@@ -40,7 +40,7 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
         .can_see_player = false,
         .sight_grace_timer = 0.0f,
         .last_seen_room = -1,
-        .target = { .room_id = -1, .has_position = false },
+        .target = location_point_invalid(),
         .search_goal_active = false,
         .search_point_index = 0,
         .patrol_goal_room = -1,
@@ -55,15 +55,15 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
     ecs_mask[idx] |= CMP_MASK(CMP_AI_STATE);
 }
 
-void cmp_ai_state_set_target(ecs_entity_t e, nav_location_t loc)
+void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) == 0) return;
 
     cmp_ai_state_t* ai = &cmp_ai_state[idx];
-    ai->target = loc;
-    ai->target_valid = (loc.room_id >= 0);
+    ai->target = point;
+    ai->target_valid = location_point_strategic_valid(&point);
     ai->search_goal_active = false;
     ai->search_point_index = 0;
 }

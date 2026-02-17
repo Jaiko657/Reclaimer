@@ -9,7 +9,7 @@
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/door_tiles.h"
 #include "engine/world/world_areas.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 typedef enum {
     GRAV_GUN_STATE_FREE = 0,
@@ -77,7 +77,7 @@ typedef struct {
 } cmp_nav_intent_t;
 
 typedef struct {
-    nav_location_t strategic_goal;
+    location_point_t strategic_goal;
     room_graph_route_t strategic_route;
     int  strategic_step_index;
     uint32_t semantic_gen_snapshot;
@@ -110,7 +110,7 @@ typedef struct {
     float seen_timer;
     float sight_grace_timer;
 
-    nav_location_t target;
+    location_point_t target;
     bool  target_valid;
 
     float search_goal_x;
@@ -289,11 +289,11 @@ void cmp_add_nav_intent(ecs_entity_t e);
 void cmp_nav_intent_clear(ecs_entity_t e);
 bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed, float arrival_radius);
 void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius);
-void cmp_nav_plan_set_goal(ecs_entity_t e, nav_location_t goal);
+void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal);
 void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
                       float suspicious_timeout, float investigate_timeout, float search_timeout);
-void cmp_ai_state_set_target(ecs_entity_t e, nav_location_t loc);
+void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point);
 void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase);
 void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, float hear_doors_radius);
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
@@ -310,7 +310,7 @@ void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
 void cmp_add_opens_door(ecs_entity_t e);
 
 // ===== AI hearing noise events (game-side, tick-scoped) =====
-void ai_hearing_emit_noise(float x, float y, location_t source_loc,
+void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
                            int noise_room_hops);
 void ai_hearing_emit_door_event(int connector_id);
 

@@ -2,6 +2,7 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/world/world_areas.h"
+#include "game/navigation/location_point.h"
 
 #include <stdio.h>
 #include <strings.h>
@@ -76,7 +77,7 @@ static void handle_get_ai_state(const char* args)
            ai->home_x, ai->home_y,
            ai->can_see_player ? 1 : 0,
            ai->last_seen_room,
-           ai->target.room_id,
+           (int)location_area_room_for_graph(&ai->target.area),
            ai->target.has_position ? 1 : 0,
            ai->target.has_position ? ai->target.x : 0.0f,
            ai->target.has_position ? ai->target.y : 0.0f);
@@ -125,7 +126,8 @@ static void handle_run_ai_list(const char* args)
         }
         int goal_room = -1;
         if (ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) {
-            goal_room = cmp_nav_plan[idx].strategic_goal.room_id;
+            goal_room = (int)location_area_room_for_graph(
+                &cmp_nav_plan[idx].strategic_goal.area);
         }
         printf("  [%u:%u] %-20s state=%-14s room=%d goal_room=%d\n",
                handle_from_index(idx).idx, handle_from_index(idx).gen,

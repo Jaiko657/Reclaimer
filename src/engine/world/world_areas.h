@@ -54,29 +54,29 @@ typedef struct {
     float rect_x, rect_y, rect_w, rect_h;
 } area_door_t;
 
-/* Location union: represents either a room or a door threshold. Used for sight,
-   AI queries, and entity positioning. */
+/* Area union: either a room or a door threshold. Used for sight, AI queries,
+   and coarse “where in the map graph” without an optional point. */
 typedef enum {
-    LOCATION_TYPE_ROOM = 0,
-    LOCATION_TYPE_DOOR = 1,
-} location_type_t;
+    LOCATION_AREA_TYPE_ROOM = 0,
+    LOCATION_AREA_TYPE_DOOR = 1,
+} location_area_type_t;
 
 typedef struct {
-    location_type_t type;
-    room_id_t room_id; /* LOCATION_TYPE_ROOM */
-} location_room_t;
+    location_area_type_t type;
+    room_id_t room_id; /* LOCATION_AREA_TYPE_ROOM */
+} location_area_room_t;
 
 typedef struct {
-    location_type_t type;
+    location_area_type_t type;
     room_id_t room_a;
-    room_id_t room_b;  /* LOCATION_TYPE_DOOR */
-} location_door_t;
+    room_id_t room_b; /* LOCATION_AREA_TYPE_DOOR */
+} location_area_door_t;
 
 typedef union {
-    location_type_t type;
-    location_room_t room;
-    location_door_t door;
-} location_t;
+    location_area_type_t type;
+    location_area_room_t room;
+    location_area_door_t door;
+} location_area_t;
 
 typedef struct {
     area_room_t rooms[WORLD_AREAS_MAX_ROOMS];
@@ -110,6 +110,6 @@ const area_door_t *world_areas_door_at_point(float wx, float wy);
 int  world_areas_distance(room_id_t room_a, room_id_t room_b);
 bool world_areas_reachable(room_id_t room_a, room_id_t room_b, int max_hops);
 
-/* Returns location (room or door) at world point, or LOCATION_TYPE_ROOM with
+/* Returns area (room or door) at world point, or LOCATION_AREA_TYPE_ROOM with
    room_id ROOM_ID_INVALID if point is outside ready areas. */
-location_t world_areas_location_at_point(float wx, float wy);
+location_area_t world_areas_location_at_point(float wx, float wy);

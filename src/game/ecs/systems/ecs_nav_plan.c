@@ -1,7 +1,7 @@
 #include "game/ecs/systems/ecs_nav_plan.h"
 
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/time/time.h"
@@ -90,7 +90,7 @@ static void nav_plan_log_replan(int idx, int current_room,
            nav_plan_entity_label(idx),
            handle_from_index(idx).idx, handle_from_index(idx).gen,
            reason, current_room,
-           plan->strategic_goal.room_id,
+           (int)location_area_room_for_graph(&plan->strategic_goal.area),
            plan->strategic_route.count,
            plan->route_valid ? 1 : 0);
 }
@@ -127,14 +127,16 @@ static bool nav_plan_needs_strategic_replan(const cmp_nav_plan_t* plan)
 
 static void nav_plan_do_strategic_replan(cmp_nav_plan_t* plan, int current_room)
 {
-    if (plan->strategic_goal.room_id < 0) {
+    if (!location_point_strategic_valid(&plan->strategic_goal)) {
         plan->route_valid = false;
         plan->segment_goal_active = false;
         return;
     }
 
+    room_id_t goal_room = location_area_room_for_graph(&plan->strategic_goal.area);
+
     /* Already in the goal room — trivial single-step route. */
-    if (current_room == plan->strategic_goal.room_id) {
+    if (current_room == (int)goal_room) {
         plan->strategic_route.count = 1;
         plan->strategic_route.steps[0] = (room_graph_step_t){
             .room_id = current_room,
@@ -150,7 +152,7 @@ static void nav_plan_do_strategic_replan(cmp_nav_plan_t* plan, int current_room)
 
     room_graph_route_t route;
     bool found = room_graph_find_route_weighted(
-        current_room, plan->strategic_goal.room_id,
+        current_room, goal_room,
         nav_plan_door_cost, NULL, &route);
 
     if (found && route.reachable) {
@@ -179,7 +181,7 @@ void sys_nav_plan_strategic(float dt)
 
         cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
 
-        if (plan->strategic_goal.room_id < 0) {
+        if (!location_point_strategic_valid(&plan->strategic_goal)) {
             if (plan->segment_goal_active) {
                 plan->segment_goal_active = false;
                 cmp_nav_intent_clear(handle_from_index(idx));
@@ -204,7 +206,7 @@ void sys_nav_plan_strategic(float dt)
                 float sgx = 0.0f, sgy = 0.0f;
                 char rbuf[64];
                 snprintf(rbuf, sizeof rbuf, "strategic_replan_%s", reason);
-                if (nav_location_resolve_for_nav(&plan->strategic_goal, &sgx, &sgy))
+                if (location_point_resolve_for_nav(&plan->strategic_goal, &sgx, &sgy))
                     nav_plan_debug_log_area_context(
                         rbuf, cmp_pos[idx].x, cmp_pos[idx].y, sgx, sgy, plan);
             }
@@ -218,7 +220,8 @@ void sys_nav_plan_strategic(float dt)
                        "valid=%d reachable=%d steps=%d step_idx=%d t=%.2fms\n",
                        nav_plan_entity_label(idx),
                        handle_from_index(idx).idx, handle_from_index(idx).gen,
-                       current_room, plan->strategic_goal.room_id,
+                       current_room,
+                       (int)location_area_room_for_graph(&plan->strategic_goal.area),
                        plan->route_valid ? 1 : 0,
                        plan->strategic_route.reachable ? 1 : 0,
                        plan->strategic_route.count,
@@ -301,7 +304,7 @@ static bool nav_plan_resolve_segment_goal(const cmp_nav_plan_t* plan,
     if (!plan->route_valid) return false;
 
     float sg_x, sg_y;
-    if (!nav_location_resolve_for_nav(&plan->strategic_goal, &sg_x, &sg_y))
+    if (!location_point_resolve_for_nav(&plan->strategic_goal, &sg_x, &sg_y))
         return false;
 
     int step  = plan->strategic_step_index;
@@ -497,7 +500,7 @@ static void nav_plan_assign_segment_goal(int idx, cmp_nav_plan_t* plan,
                "goal_room=%d room=%d exit_room=%d fails=%d%s\n",
                nav_plan_entity_label(idx), gx, gy,
                plan->strategic_step_index, plan->strategic_route.count,
-               plan->strategic_goal.room_id,
+               (int)location_area_room_for_graph(&plan->strategic_goal.area),
                nav_room_id, nav_exit_room_id,
                prev_fails,
                dextra);
@@ -534,7 +537,8 @@ void sys_nav_plan_segment(float dt)
         cmp_nav_plan_t*  plan = &cmp_nav_plan[idx];
         cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
 
-        if (!plan->route_valid || plan->strategic_goal.room_id < 0)
+        if (!plan->route_valid
+            || !location_point_strategic_valid(&plan->strategic_goal))
             continue;
 
         float px = cmp_pos[idx].x;
@@ -639,14 +643,18 @@ void sys_nav_plan_segment(float dt)
                 } else if (nav->status == NAV_INTENT_REACHED) {
                     plan->segment_goal_active = false;
                     if (step < count - 1
-                            && current_room != plan->strategic_goal.room_id) {
+                            && current_room
+                                   != (int)location_area_room_for_graph(
+                                       &plan->strategic_goal.area)) {
 #if DEBUG_BUILD
                         if (ai_debug_get_logging() || g_nav_plan_log) {
                             printf("nav_seg: %s advance step %d->%d "
                                    "(nav_reached) room=%d goal_room=%d\n",
                                    nav_plan_entity_label(idx),
                                    step, next_step,
-                                   current_room, plan->strategic_goal.room_id);
+                                   current_room,
+                                   (int)location_area_room_for_graph(
+                                       &plan->strategic_goal.area));
                         }
 #endif
                         plan->strategic_step_index++;

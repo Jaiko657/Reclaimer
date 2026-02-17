@@ -1,5 +1,6 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
 #include "game/ecs/ecs_game.h"
+#include "game/navigation/location_point.h"
 
 #if DEBUG_BUILD
 
@@ -33,7 +34,7 @@ static bool debug_str_ai_state(ecs_entity_t e, char* out, size_t cap)
         ai->home_room,
         ai->can_see_player ? 1 : 0,
         ai->last_seen_room,
-        ai->target.room_id) > 0;
+        (int)location_area_room_for_graph(&ai->target.area)) > 0;
 }
 
 void debug_str_register_ai_state(void)

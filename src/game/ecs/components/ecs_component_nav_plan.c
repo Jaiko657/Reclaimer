@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/nav_location.h"
+#include "game/navigation/location_point.h"
 
 ecs_component_t CMP_NAV_PLAN;
 cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
@@ -8,7 +8,7 @@ static void ecs_nav_plan_on_destroy(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
     cmp_nav_plan[idx] = (cmp_nav_plan_t){0};
-    cmp_nav_plan[idx].strategic_goal = nav_location_invalid();
+    cmp_nav_plan[idx].strategic_goal = location_point_invalid();
     cmp_nav_plan[idx].two_phase_door = true;
 }
 
@@ -24,7 +24,7 @@ void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius)
     if (idx < 0) return;
 
     cmp_nav_plan[idx] = (cmp_nav_plan_t){
-        .strategic_goal = { .room_id = -1, .has_position = false },
+        .strategic_goal = location_point_invalid(),
         .strategic_step_index = 0,
         .route_valid = false,
         .segment_goal_active = false,
@@ -35,14 +35,14 @@ void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius)
     ecs_mask[idx] |= CMP_MASK(CMP_NAV_PLAN);
 }
 
-void cmp_nav_plan_set_goal(ecs_entity_t e, nav_location_t goal)
+void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) return;
 
     cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
-    if (nav_location_equals(&plan->strategic_goal, &goal))
+    if (location_point_equals(&plan->strategic_goal, &goal))
         return;
 
     plan->strategic_goal = goal;
@@ -55,7 +55,7 @@ void cmp_nav_plan_clear(ecs_entity_t e)
     if (idx < 0) return;
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) return;
 
-    cmp_nav_plan[idx].strategic_goal = nav_location_invalid();
+    cmp_nav_plan[idx].strategic_goal = location_point_invalid();
     cmp_nav_plan[idx].route_valid = false;
     cmp_nav_plan[idx].segment_goal_active = false;
 }

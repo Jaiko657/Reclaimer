@@ -194,6 +194,23 @@ const area_door_t* world_areas_door_at_point(float wx, float wy)
     return NULL;
 }
 
+location_area_t world_areas_location_at_point(float wx, float wy)
+{
+    const area_door_t* door = world_areas_door_at_point(wx, wy);
+    if (door) {
+        return (location_area_t){
+            .door = { .type = LOCATION_AREA_TYPE_DOOR,
+                      .room_a = door->room_a,
+                      .room_b = door->room_b }
+        };
+    }
+    room_id_t room_id = ROOM_ID_INVALID;
+    world_areas_room_at_point(wx, wy, &room_id);
+    return (location_area_t){
+        .room = { .type = LOCATION_AREA_TYPE_ROOM, .room_id = room_id }
+    };
+}
+
 bool world_areas_room_center(int room_id, float* out_x, float* out_y)
 {
     const world_areas_t* areas = world_areas_get();
