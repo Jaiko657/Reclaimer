@@ -239,13 +239,13 @@ void name_entity_map_on_destroy_entity(int idx)
 void name_entity_map_debug_print_all(void)
 {
     if (g_debug_names_count == 0) {
-        printf("name_entity_map: (empty)\n");
+        dbgcmd_replyf("name_entity_map: (empty)\n");
         return;
     }
     for (int i = 0; i < g_debug_names_count; ++i) {
         ecs_entity_t e = ecs_null();
         if (name_map_lookup(g_debug_names[i], &e)) {
-            printf("  \"%s\" -> %u:%u\n", g_debug_names[i], e.idx, e.gen);
+            dbgcmd_replyf("  \"%s\" -> %u:%u\n", g_debug_names[i], e.idx, e.gen);
         }
     }
 }

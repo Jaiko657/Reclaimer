@@ -19,6 +19,8 @@ input_action ACT_DEBUG_SCREENSHOT;
 input_action ACT_DEBUG_ROOM_GRAPH;
 input_action ACT_DEBUG_NAV_PLAN;
 input_action ACT_DEBUG_DOOR_TOOL;
+input_action ACT_DEBUG_AI_HEARING_OVERLAY;
+input_action ACT_DEBUG_AI_SIGHT_OVERLAY;
 #endif
 
 void input_engine_register_actions(void)
@@ -42,6 +44,8 @@ void input_engine_register_actions(void)
     ACT_DEBUG_ROOM_GRAPH = input_register_action("ACT_DEBUG_ROOM_GRAPH");
     ACT_DEBUG_NAV_PLAN = input_register_action("ACT_DEBUG_NAV_PLAN");
     ACT_DEBUG_DOOR_TOOL = input_register_action("ACT_DEBUG_DOOR_TOOL");
+    ACT_DEBUG_AI_HEARING_OVERLAY = input_register_action("ACT_DEBUG_AI_HEARING_OVERLAY");
+    ACT_DEBUG_AI_SIGHT_OVERLAY = input_register_action("ACT_DEBUG_AI_SIGHT_OVERLAY");
 #endif
 }
 
@@ -61,6 +65,8 @@ void input_engine_bind_defaults(void)
     input_bind_default(ACT_DEBUG_ROOM_GRAPH, INPUT_KEY_F7);
     input_bind_default(ACT_DEBUG_NAV_PLAN, INPUT_KEY_ONE);
     input_bind_default(ACT_DEBUG_DOOR_TOOL, INPUT_KEY_TWO);
+    input_bind_default(ACT_DEBUG_AI_HEARING_OVERLAY, INPUT_KEY_THREE);
+    input_bind_default(ACT_DEBUG_AI_SIGHT_OVERLAY, INPUT_KEY_FOUR);
     input_bind_default(ACT_DEBUG_RELOAD_TMX, INPUT_KEY_F8);
     input_bind_default(ACT_DEBUG_FPS, INPUT_KEY_F12);
     input_bind_default(ACT_DEBUG_TRACE_START, INPUT_KEY_F9);

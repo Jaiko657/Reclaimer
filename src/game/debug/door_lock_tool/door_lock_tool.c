@@ -1,4 +1,4 @@
-#include "game/debug/door_click_tool.h"
+#include "game/debug/door_lock_tool/door_lock_tool.h"
 
 #if DEBUG_BUILD
 
@@ -57,30 +57,30 @@ static void show_click_toast(int door_id, bool locked)
 void door_lock_toggle_tool_on_click(float world_x, float world_y)
 {
     if (!door_registry_ready()) {
-        ui_toast(1.5f, "Door tool: registry not ready");
+        ui_toast(1.5f, "Door lock tool: registry not ready");
         return;
     }
 
     const area_door_t* door = world_areas_door_at_point(world_x, world_y);
     if (!door) {
-        ui_toast(1.5f, "Door tool: no door here");
+        ui_toast(1.5f, "Door lock tool: no door here");
         return;
     }
 
     const world_areas_t* areas = world_areas_get();
     if (!areas) {
-        ui_toast(1.5f, "Door tool: no area data");
+        ui_toast(1.5f, "Door lock tool: no area data");
         return;
     }
     int door_id = find_door_id(areas, door);
     if (door_id < 0) {
-        ui_toast(1.5f, "Door tool: unknown door");
+        ui_toast(1.5f, "Door lock tool: unknown door");
         return;
     }
 
     int idx = -1;
     if (!get_door_entity_idx(door_id, &idx)) {
-        ui_toast(1.5f, "Door tool: entity missing");
+        ui_toast(1.5f, "Door lock tool: entity missing");
         return;
     }
 
@@ -94,7 +94,7 @@ static void handle_set_door_lock_toggle_tool(const char* args)
 {
     int v = 0;
     if (sscanf(args, "%d", &v) != 1 || (v != 0 && v != 1)) {
-        printf("usage: set door_lock_toggle_tool <0|1>\n");
+        dbgcmd_replyf("usage: set door_lock_toggle_tool <0|1>\n");
         return;
     }
     door_lock_toggle_tool_set_enabled(v != 0);
@@ -105,7 +105,7 @@ static void handle_set_door_lock_toggle_tool(const char* args)
 static void handle_get_door_lock_toggle_tool(const char* args)
 {
     (void)args;
-    printf("door_lock_toggle_tool: %s\n",
+    dbgcmd_replyf("door_lock_toggle_tool: %s\n",
            door_lock_toggle_tool_get_enabled() ? "true" : "false");
 }
 

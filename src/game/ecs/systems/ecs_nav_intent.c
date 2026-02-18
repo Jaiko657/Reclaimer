@@ -6,6 +6,7 @@
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/time/time.h"
+#include "engine/core/logger/logger.h"
 #include "engine/services/navigation/navigation.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
@@ -205,20 +206,19 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         } else if (result == NAV_RESULT_INVALID_QUERY) {
             note = " note=invalid_query";
         }
-        printf("nav_astar: %s scope=%s room=%d exit=%d "
-               "start=(%.0f,%.0f) goal=(%.0f,%.0f) "
-               "result=%s explored=%d points=%d t=%.2fms fails=%d%s%s\n",
-               nav_intent_entity_label(idx),
-               scope, nav->nav_room_id, nav->nav_exit_room_id,
-               cmp_pos[idx].x, cmp_pos[idx].y,
-               nav->goal_x, nav->goal_y,
-               nav_result_str(result),
-               nav->path.explored_nodes,
-               nav->path.point_count,
-               ms,
-               nav->fail_count,
-               note,
-               dextra);
+        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+             "astar %s scope=%s room=%d exit=%d start=(%.0f,%.0f) goal=(%.0f,%.0f) result=%s explored=%d points=%d t=%.2fms fails=%d%s%s",
+             nav_intent_entity_label(idx),
+             scope, nav->nav_room_id, nav->nav_exit_room_id,
+             cmp_pos[idx].x, cmp_pos[idx].y,
+             nav->goal_x, nav->goal_y,
+             nav_result_str(result),
+             nav->path.explored_nodes,
+             nav->path.point_count,
+             ms,
+             nav->fail_count,
+             note,
+             dextra);
         if (result == NAV_RESULT_UNREACHABLE || result == NAV_RESULT_INVALID_QUERY
             || result == NAV_RESULT_BUDGET_EXCEEDED) {
             const cmp_nav_plan_t* p = NULL;
@@ -229,9 +229,9 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
                                                        : "astar_budget";
             nav_plan_debug_log_area_context(
                 rs, cmp_pos[idx].x, cmp_pos[idx].y, nav->goal_x, nav->goal_y, p);
-            printf("[nav_areas] A* scope: nav_room_id=%d nav_exit_room_id=%d "
-                   "(scoped walk uses nav_walk_id + door-neighbors of nav_room)\n",
-                   nav->nav_room_id, nav->nav_exit_room_id);
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "A* scope: nav_room_id=%d nav_exit_room_id=%d (scoped walk uses nav_walk_id + door-neighbors of nav_room)",
+                 nav->nav_room_id, nav->nav_exit_room_id);
         }
     }
 #endif
@@ -243,22 +243,22 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
             const char* ent_name = "(unnamed)";
             if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
                 ent_name = cmp_name[idx].name;
-            printf("nav_astar_complete: %s path ready: "
-                   "waypoint_idx=0 point_count=%d start=(%.1f,%.1f) goal=(%.1f,%.1f)\n",
-                   ent_name,
-                   nav->path.point_count,
-                   cmp_pos[idx].x, cmp_pos[idx].y,
-                   nav->goal_x, nav->goal_y);
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "astar_complete %s path ready: waypoint_idx=0 point_count=%d start=(%.1f,%.1f) goal=(%.1f,%.1f)",
+                 ent_name,
+                 nav->path.point_count,
+                 cmp_pos[idx].x, cmp_pos[idx].y,
+                 nav->goal_x, nav->goal_y);
 
             /* Log first few waypoints */
             if (nav->path.point_count > 0) {
-                printf("nav_astar_complete: %s first 5 waypoints:\n", ent_name);
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG, "astar_complete %s first 5 waypoints:", ent_name);
                 for (int i = 0; i < nav->path.point_count && i < 5; ++i) {
                     const nav_point_t* p = &nav->path.points[i];
-                    printf("  [%d]: (%.1f, %.1f)\n", i, p->x, p->y);
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG, "  [%d]: (%.1f, %.1f)", i, p->x, p->y);
                 }
                 if (nav->path.point_count > 5) {
-                    printf("  ... (%d more waypoints)\n", nav->path.point_count - 5);
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG, "  ... (%d more waypoints)", nav->path.point_count - 5);
                 }
             }
         }
@@ -322,9 +322,10 @@ void sys_nav_intent_update(float dt)
             if (nav->world_gen != world_map_generation()) {
 #if DEBUG_BUILD
                 if (ai_debug_get_logging()) {
-                    printf("nav_repath: %s reason=map_gen old=%u new=%u\n",
-                           nav_intent_entity_label(idx),
-                           nav->world_gen, world_map_generation());
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                         "repath %s reason=map_gen old=%u new=%u",
+                         nav_intent_entity_label(idx),
+                         nav->world_gen, world_map_generation());
                     const cmp_nav_plan_t* p = NULL;
                     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) != 0)
                         p = &cmp_nav_plan[idx];
@@ -337,11 +338,12 @@ void sys_nav_intent_update(float dt)
             } else if (nav->stuck_timer_sec >= nav->stuck_timeout_sec && nav->repath_timer_sec <= 0.0f) {
 #if DEBUG_BUILD
                 if (ai_debug_get_logging()) {
-                    printf("nav_repath: %s reason=stuck timer=%.2f timeout=%.2f cooldown=%.2f\n",
-                           nav_intent_entity_label(idx),
-                           nav->stuck_timer_sec,
-                           nav->stuck_timeout_sec,
-                           nav->repath_timer_sec);
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                         "repath %s reason=stuck timer=%.2f timeout=%.2f cooldown=%.2f",
+                         nav_intent_entity_label(idx),
+                         nav->stuck_timer_sec,
+                         nav->stuck_timeout_sec,
+                         nav->repath_timer_sec);
                     const cmp_nav_plan_t* p = NULL;
                     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) != 0)
                         p = &cmp_nav_plan[idx];
@@ -383,13 +385,12 @@ void sys_nav_follow_path(float dt)
 
         bool is_logging = ai_debug_get_logging();
         if (is_logging && nav->waypoint_index == 0) {
-            printf("nav_follow: %s starting path following: "
-                   "waypoint_idx=0 point_count=%d pos=(%.1f,%.1f) "
-                   "arrival_radius=%.1f move_speed=%.1f\n",
-                   ent_name,
-                   nav->path.point_count,
-                   cmp_pos[idx].x, cmp_pos[idx].y,
-                   nav->arrival_radius, nav->move_speed);
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "follow %s starting: waypoint_idx=0 point_count=%d pos=(%.1f,%.1f) arrival_radius=%.1f move_speed=%.1f",
+                 ent_name,
+                 nav->path.point_count,
+                 cmp_pos[idx].x, cmp_pos[idx].y,
+                 nav->arrival_radius, nav->move_speed);
         }
 #endif
 
@@ -403,15 +404,14 @@ void sys_nav_follow_path(float dt)
 
 #if DEBUG_BUILD
             if (is_logging) {
-                printf("nav_follow: %s checking waypoint[%d]: "
-                       "pos=(%.1f,%.1f) entity_pos=(%.1f,%.1f) "
-                       "dist=%.1f arrival_radius=%.1f %s\n",
-                       ent_name,
-                       nav->waypoint_index,
-                       waypoint.x, waypoint.y,
-                       cmp_pos[idx].x, cmp_pos[idx].y,
-                       sqrtf(dist2), nav->arrival_radius,
-                       (dist2 <= arrival_dist2) ? "SKIP" : "TARGET");
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "follow %s waypoint[%d]: pos=(%.1f,%.1f) entity_pos=(%.1f,%.1f) dist=%.1f arrival_radius=%.1f %s",
+                     ent_name,
+                     nav->waypoint_index,
+                     waypoint.x, waypoint.y,
+                     cmp_pos[idx].x, cmp_pos[idx].y,
+                     sqrtf(dist2), nav->arrival_radius,
+                     (dist2 <= arrival_dist2) ? "SKIP" : "TARGET");
             }
 #endif
 
@@ -421,22 +421,23 @@ void sys_nav_follow_path(float dt)
 
 #if DEBUG_BUILD
         if (is_logging && start_waypoint_idx != nav->waypoint_index) {
-            printf("nav_follow: %s skipped %d waypoints (idx %d->%d)\n",
-                   ent_name,
-                   nav->waypoint_index - start_waypoint_idx,
-                   start_waypoint_idx, nav->waypoint_index);
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "follow %s skipped %d waypoints (idx %d->%d)",
+                 ent_name,
+                 nav->waypoint_index - start_waypoint_idx,
+                 start_waypoint_idx, nav->waypoint_index);
         }
 #endif
 
         if (nav->waypoint_index >= nav->path.point_count) {
 #if DEBUG_BUILD
             if (is_logging) {
-                printf("nav_follow: %s ran out of waypoints! "
-                       "waypoint_idx=%d point_count=%d pos=(%.1f,%.1f) goal=(%.1f,%.1f)\n",
-                       ent_name,
-                       nav->waypoint_index, nav->path.point_count,
-                       cmp_pos[idx].x, cmp_pos[idx].y,
-                       nav->goal_x, nav->goal_y);
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "follow %s ran out of waypoints waypoint_idx=%d point_count=%d pos=(%.1f,%.1f) goal=(%.1f,%.1f)",
+                     ent_name,
+                     nav->waypoint_index, nav->path.point_count,
+                     cmp_pos[idx].x, cmp_pos[idx].y,
+                     nav->goal_x, nav->goal_y);
             }
 #endif
             nav->status = nav_reached_goal(idx, nav) ? NAV_INTENT_REACHED : NAV_INTENT_FAILED;
@@ -505,8 +506,9 @@ void sys_nav_follow_path(float dt)
                 case DIR_NORTHWEST: dir_str = "NW"; break;
                 default:            dir_str = "?"; break;
             }
-            printf("[direction] %s: facing=%s vel=(%.2f,%.2f) speed=%.2f\n",
-                   ent_name, dir_str, vel->x, vel->y, nav->move_speed);
+            LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
+                 "[direction] %s: facing=%s vel=(%.2f,%.2f) speed=%.2f",
+                 ent_name, dir_str, vel->x, vel->y, nav->move_speed);
         }
 #endif
     }

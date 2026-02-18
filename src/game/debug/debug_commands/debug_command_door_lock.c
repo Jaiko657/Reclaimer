@@ -39,7 +39,7 @@ static bool resolve_door_index(const char* args, int* out_idx)
 static void print_door_lock_status(int idx)
 {
     const char* name = (ecs_mask[idx] & CMP_MASK(CMP_NAME)) ? cmp_name[idx].name : "(unnamed)";
-    printf("door_lock: %s (%u:%u) locked=%d\n",
+    dbgcmd_replyf("door_lock: %s (%u:%u) locked=%d\n",
            name ? name : "(unnamed)",
            handle_from_index(idx).idx, handle_from_index(idx).gen,
            cmp_door[idx].locked ? 1 : 0);
@@ -49,25 +49,25 @@ static void handle_run_door_lock(const char* args)
 {
     int idx = -1;
     if (!resolve_door_index(args, &idx)) {
-        printf("usage: set door_lock <door_name|idx gen> <0|1>\n");
+        dbgcmd_replyf("usage: set door_lock <door_name|idx gen> <0|1>\n");
         return;
     }
 
     const char* p = skip_ws(args);
     ecs_entity_t ignore = ecs_null();
     if (!get_handle(&p, &ignore)) {
-        printf("usage: set door_lock <door_name|idx gen> <0|1>\n");
+        dbgcmd_replyf("usage: set door_lock <door_name|idx gen> <0|1>\n");
         return;
     }
 
     const char* tail = skip_ws(p);
     bool value = false;
     if (!tail || !*tail) {
-        printf("usage: set door_lock <door_name|idx gen> <0|1>\n");
+        dbgcmd_replyf("usage: set door_lock <door_name|idx gen> <0|1>\n");
         return;
     }
     if (!parse_bool_loose(tail, &value)) {
-        printf("door_lock: invalid value '%s' (expected 0/1,true/false)\n", tail);
+        dbgcmd_replyf("door_lock: invalid value '%s' (expected 0/1,true/false)\n", tail);
         return;
     }
 
@@ -80,7 +80,7 @@ static void handle_run_door_lock_toggle(const char* args)
 {
     int idx = -1;
     if (!resolve_door_index(args, &idx)) {
-        printf("usage: run door_lock_toggle <door_name|idx gen>\n");
+        dbgcmd_replyf("usage: run door_lock_toggle <door_name|idx gen>\n");
         return;
     }
     cmp_door[idx].locked = !cmp_door[idx].locked;
@@ -92,7 +92,7 @@ static void handle_get_door_lock(const char* args)
 {
     int idx = -1;
     if (!resolve_door_index(args, &idx)) {
-        printf("usage: get door_lock <door_name|idx gen>\n");
+        dbgcmd_replyf("usage: get door_lock <door_name|idx gen>\n");
         return;
     }
     print_door_lock_status(idx);

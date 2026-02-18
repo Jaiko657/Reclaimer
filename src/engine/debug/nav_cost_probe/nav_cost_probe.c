@@ -15,7 +15,7 @@ bool nav_cost_probe_get_enabled(void)   { return s_enabled; }
 void nav_cost_probe_on_click(float world_x, float world_y)
 {
     uint8_t cost = nav_get_cost_at_world_point(world_x, world_y);
-    printf("[nav_cost] (%.1f, %.1f) cost=%d\n", world_x, world_y, (int)cost);
+    dbgcmd_replyf("[nav_cost] (%.1f, %.1f) cost=%d\n", world_x, world_y, (int)cost);
 }
 
 static void handle_set_nav_cost_probe_mode(const char* args)
@@ -28,7 +28,7 @@ static void handle_set_nav_cost_probe_mode(const char* args)
 static void handle_get_nav_cost_probe_mode(const char* args)
 {
     (void)args;
-    printf("nav_cost_probe_mode: %s\n", s_enabled ? "true" : "false");
+    dbgcmd_replyf("nav_cost_probe_mode: %s\n", s_enabled ? "true" : "false");
 }
 
 void debug_command_register_nav_cost_probe(void)

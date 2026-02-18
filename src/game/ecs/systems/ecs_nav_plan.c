@@ -7,6 +7,7 @@
 #include "engine/core/time/time.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/services/room_graph/room_graph.h"
+#include "engine/core/logger/logger.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_query.h"
 #include "game/doors/door_registry.h"
@@ -85,14 +86,14 @@ static void nav_plan_log_replan(int idx, int current_room,
                                 const cmp_nav_plan_t* plan, const char* reason)
 {
     if (!g_nav_plan_log) return;
-    printf("nav_plan: replan %s (%u:%u) reason=%s room=%d goal_room=%d"
-           " route_len=%d valid=%d\n",
-           nav_plan_entity_label(idx),
-           handle_from_index(idx).idx, handle_from_index(idx).gen,
-           reason, current_room,
-           (int)location_area_room_for_graph(&plan->strategic_goal.area),
-           plan->strategic_route.count,
-           plan->route_valid ? 1 : 0);
+    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+         "replan %s (%u:%u) reason=%s room=%d goal_room=%d route_len=%d valid=%d",
+         nav_plan_entity_label(idx),
+         handle_from_index(idx).idx, handle_from_index(idx).gen,
+         reason, current_room,
+         (int)location_area_room_for_graph(&plan->strategic_goal.area),
+         plan->strategic_route.count,
+         plan->route_valid ? 1 : 0);
 }
 #endif
 
@@ -216,17 +217,17 @@ void sys_nav_plan_strategic(float dt)
             double t1 = time_now();
 #if DEBUG_BUILD
             if (ai_debug_get_logging() || g_nav_plan_log) {
-                printf("nav_plan: route %s (%u:%u) room=%d goal_room=%d "
-                       "valid=%d reachable=%d steps=%d step_idx=%d t=%.2fms\n",
-                       nav_plan_entity_label(idx),
-                       handle_from_index(idx).idx, handle_from_index(idx).gen,
-                       current_room,
-                       (int)location_area_room_for_graph(&plan->strategic_goal.area),
-                       plan->route_valid ? 1 : 0,
-                       plan->strategic_route.reachable ? 1 : 0,
-                       plan->strategic_route.count,
-                       plan->strategic_step_index,
-                       (t1 - t0) * 1000.0);
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "route %s (%u:%u) room=%d goal_room=%d valid=%d reachable=%d steps=%d step_idx=%d t=%.2fms",
+                     nav_plan_entity_label(idx),
+                     handle_from_index(idx).idx, handle_from_index(idx).gen,
+                     current_room,
+                     (int)location_area_room_for_graph(&plan->strategic_goal.area),
+                     plan->route_valid ? 1 : 0,
+                     plan->strategic_route.reachable ? 1 : 0,
+                     plan->strategic_route.count,
+                     plan->strategic_step_index,
+                     (t1 - t0) * 1000.0);
             }
 #endif
         }
@@ -239,19 +240,18 @@ void nav_plan_debug_log_area_context(const char* reason,
                                      float goal_x, float goal_y,
                                      const cmp_nav_plan_t* plan)
 {
-    printf("nav_replan_areas: %s\n", reason ? reason : "?");
+    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG, "replan_areas: %s", reason ? reason : "?");
     world_areas_debug_log_point("entity", entity_x, entity_y);
     world_areas_debug_log_point("goal", goal_x, goal_y);
     if (plan) {
         int er = nav_plan_entity_room(entity_x, entity_y, plan);
         int gr = nav_plan_entity_room(goal_x, goal_y, plan);
-        printf("[nav_areas] plan_entity_room (segment/strategic room id; may differ "
-               "from rect_room when standing in a door threshold): entity=%d goal=%d "
-               "route_valid=%d step=%d/%d\n",
-               er, gr,
-               plan->route_valid ? 1 : 0,
-               plan->strategic_step_index,
-               plan->strategic_route.count);
+        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+             "plan_entity_room (segment/strategic room id; may differ from rect_room in door threshold): entity=%d goal=%d route_valid=%d step=%d/%d",
+             er, gr,
+             plan->route_valid ? 1 : 0,
+             plan->strategic_step_index,
+             plan->strategic_route.count);
     }
 }
 
@@ -496,14 +496,14 @@ static void nav_plan_assign_segment_goal(int idx, cmp_nav_plan_t* plan,
     if (ai_debug_get_logging() || g_nav_plan_log) {
         char dextra[160] = "";
         nav_plan_fmt_approach_door(plan, dextra, sizeof dextra);
-        printf("nav_seg: %s assign goal=(%.0f,%.0f) step=%d/%d "
-               "goal_room=%d room=%d exit_room=%d fails=%d%s\n",
-               nav_plan_entity_label(idx), gx, gy,
-               plan->strategic_step_index, plan->strategic_route.count,
-               (int)location_area_room_for_graph(&plan->strategic_goal.area),
-               nav_room_id, nav_exit_room_id,
-               prev_fails,
-               dextra);
+        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+             "seg %s assign goal=(%.0f,%.0f) step=%d/%d goal_room=%d room=%d exit_room=%d fails=%d%s",
+             nav_plan_entity_label(idx), gx, gy,
+             plan->strategic_step_index, plan->strategic_route.count,
+             (int)location_area_room_for_graph(&plan->strategic_goal.area),
+             nav_room_id, nav_exit_room_id,
+             prev_fails,
+             dextra);
     }
 #endif
 
@@ -578,11 +578,11 @@ void sys_nav_plan_segment(float dt)
                         if (ai_debug_get_logging() || g_nav_plan_log) {
                             char dextra[160] = "";
                             nav_plan_fmt_approach_door(plan, dextra, sizeof dextra);
-                            printf("nav_seg: %s door trigger reached, door open → "
-                                   "advance step %d->%d room=%d (phase2=%s)%s\n",
-                                   nav_plan_entity_label(idx), step, next_step, current_room,
-                                   plan->two_phase_door ? "ON" : "OFF",
-                                   dextra);
+                            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                                 "seg %s door trigger reached, door open -> advance step %d->%d room=%d (phase2=%s)%s",
+                                 nav_plan_entity_label(idx), step, next_step, current_room,
+                                 plan->two_phase_door ? "ON" : "OFF",
+                                 dextra);
                         }
 #endif
                         plan->segment_goal_active = false;
@@ -594,10 +594,10 @@ void sys_nav_plan_segment(float dt)
                     if (ai_debug_get_logging() || g_nav_plan_log) {
                         char dextra[160] = "";
                         nav_plan_fmt_approach_door(plan, dextra, sizeof dextra);
-                        printf("nav_seg: %s door approach failed %d times, "
-                               "forcing replan (step=%d room=%d)%s\n",
-                               nav_plan_entity_label(idx), nav->fail_count,
-                               step, current_room, dextra);
+                        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                             "seg %s door approach failed %d times, forcing replan (step=%d room=%d)%s",
+                             nav_plan_entity_label(idx), nav->fail_count,
+                             step, current_room, dextra);
                         nav_plan_debug_areas_entity_and_intent_goal(
                             idx, "segment_force_replan_door_fail3", plan);
                     }
@@ -610,11 +610,11 @@ void sys_nav_plan_segment(float dt)
                     if (ai_debug_get_logging() || g_nav_plan_log) {
                         char dextra[160] = "";
                         nav_plan_fmt_approach_door(plan, dextra, sizeof dextra);
-                        printf("nav_repath: %s reason=astar_retry "
-                               "(waiting_at_door_segment) step=%d fails=%d room=%d%s\n",
-                               nav_plan_entity_label(idx),
-                               step, nav->fail_count, current_room,
-                               dextra);
+                        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                             "repath %s reason=astar_retry (waiting_at_door_segment) step=%d fails=%d room=%d%s",
+                             nav_plan_entity_label(idx),
+                             step, nav->fail_count, current_room,
+                             dextra);
                         nav_plan_debug_areas_entity_and_intent_goal(
                             idx, "astar_retry_door_segment", plan);
                     }
@@ -631,10 +631,10 @@ void sys_nav_plan_segment(float dt)
                 if (crossed) {
 #if DEBUG_BUILD
                     if (ai_debug_get_logging() || g_nav_plan_log) {
-                        printf("nav_seg: %s advance step %d->%d (crossed) "
-                               "room=%d\n",
-                               nav_plan_entity_label(idx),
-                               step, next_step, current_room);
+                        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                             "seg %s advance step %d->%d (crossed) room=%d",
+                             nav_plan_entity_label(idx),
+                             step, next_step, current_room);
                     }
 #endif
                     plan->segment_goal_active = false;
@@ -648,13 +648,13 @@ void sys_nav_plan_segment(float dt)
                                        &plan->strategic_goal.area)) {
 #if DEBUG_BUILD
                         if (ai_debug_get_logging() || g_nav_plan_log) {
-                            printf("nav_seg: %s advance step %d->%d "
-                                   "(nav_reached) room=%d goal_room=%d\n",
-                                   nav_plan_entity_label(idx),
-                                   step, next_step,
-                                   current_room,
-                                   (int)location_area_room_for_graph(
-                                       &plan->strategic_goal.area));
+                            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                                 "seg %s advance step %d->%d (nav_reached) room=%d goal_room=%d",
+                                 nav_plan_entity_label(idx),
+                                 step, next_step,
+                                 current_room,
+                                 (int)location_area_room_for_graph(
+                                     &plan->strategic_goal.area));
                         }
 #endif
                         plan->strategic_step_index++;
@@ -664,10 +664,10 @@ void sys_nav_plan_segment(float dt)
                     if (nav->fail_count >= 3) {
 #if DEBUG_BUILD
                         if (ai_debug_get_logging() || g_nav_plan_log) {
-                            printf("nav_seg: %s path failed %d times, "
-                                   "forcing replan (step=%d room=%d)\n",
-                                   nav_plan_entity_label(idx), nav->fail_count,
-                                   step, current_room);
+                            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                                 "seg %s path failed %d times, forcing replan (step=%d room=%d)",
+                                 nav_plan_entity_label(idx), nav->fail_count,
+                                 step, current_room);
                             nav_plan_debug_areas_entity_and_intent_goal(
                                 idx, "segment_force_replan_plain_fail3", plan);
                         }
@@ -678,10 +678,10 @@ void sys_nav_plan_segment(float dt)
                     } else {
 #if DEBUG_BUILD
                         if (ai_debug_get_logging() || g_nav_plan_log) {
-                            printf("nav_repath: %s reason=astar_retry "
-                                   "(plain_segment) step=%d fails=%d room=%d\n",
-                                   nav_plan_entity_label(idx),
-                                   step, nav->fail_count, current_room);
+                            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                                 "repath %s reason=astar_retry (plain_segment) step=%d fails=%d room=%d",
+                                 nav_plan_entity_label(idx),
+                                 step, nav->fail_count, current_room);
                             nav_plan_debug_areas_entity_and_intent_goal(
                                 idx, "astar_retry_plain_segment", plan);
                         }

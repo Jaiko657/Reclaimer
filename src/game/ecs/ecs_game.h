@@ -10,6 +10,7 @@
 #include "engine/world/door_tiles.h"
 #include "engine/world/world_areas.h"
 #include "game/navigation/location_point.h"
+#include "game/perception/perception_events.h"
 
 typedef enum {
     GRAV_GUN_STATE_FREE = 0,
@@ -108,7 +109,6 @@ typedef struct {
     float last_seen_y;
     room_id_t last_seen_room;
     float seen_timer;
-    float sight_grace_timer;
 
     location_point_t target;
     bool  target_valid;
@@ -138,6 +138,7 @@ typedef struct {
     float sight_range;
     float sight_fov_deg;       /* 360 = full circle */
     bool  room_chase;           /* only pursue if player in same room/door */
+    float sight_grace_timer;   /* extends FOV grace after losing sight */
 } cmp_ai_sight_t;
 
 typedef struct {
@@ -153,6 +154,16 @@ typedef struct {
     float patrol_pause_min_sec;
     float patrol_pause_max_sec;
 } cmp_ai_patrol_t;
+
+#define PERCEPTION_INBOX_CAP 32
+
+typedef struct {
+    perception_event_t events[PERCEPTION_INBOX_CAP];
+    uint16_t head;     /* pop index */
+    uint16_t tail;     /* push index */
+    uint16_t count;
+    uint16_t dropped;  /* overflow drops (debug/telemetry) */
+} cmp_perception_inbox_t;
 
 typedef struct {
     facing_t direction;
@@ -241,6 +252,14 @@ typedef struct {
     ecs_entity_t storage;
 } cmp_recycle_bin_t;
 
+typedef enum {
+    PERCEPTION_LOG_HEARING_QUEUE = 1u << 0,
+    PERCEPTION_LOG_SIGHT_EMIT    = 1u << 1,
+    PERCEPTION_LOG_INBOX         = 1u << 2,
+    PERCEPTION_LOG_PROCESS       = 1u << 3,
+    PERCEPTION_LOG_ALL           = (1u << 4) - 1u,
+} perception_log_flags_t;
+
 // ===== Game component ids =====
 extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_NAV_INTENT;
@@ -261,6 +280,7 @@ extern ecs_component_t CMP_GUN_CHARGER;
 extern ecs_component_t CMP_UNPACKER;
 extern ecs_component_t CMP_UNLOADER;
 extern ecs_component_t CMP_OPENS_DOOR;
+extern ecs_component_t CMP_PERCEPTION_INBOX;
 
 // ===== Game component storage =====
 extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
@@ -281,6 +301,7 @@ extern cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
 extern resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
 extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
+extern cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
 
 void ecs_game_shutdown(void);
 
@@ -308,6 +329,9 @@ void cmp_add_resource(ecs_entity_t e, resource_type_t type);
 void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
 void cmp_add_opens_door(ecs_entity_t e);
+void cmp_add_perception_inbox(ecs_entity_t e);
+bool cmp_perception_inbox_push(int listener_idx, const perception_event_t* ev);
+bool cmp_perception_inbox_pop(int listener_idx, perception_event_t* out_ev);
 
 // ===== AI hearing noise events (game-side, tick-scoped) =====
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area,

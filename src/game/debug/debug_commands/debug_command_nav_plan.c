@@ -6,7 +6,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
-#include "game/debug/game_debug_nav_plan_overlay.h"
+#include "game/debug/overlays/game_debug_nav_plan_overlay.h"
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
@@ -24,17 +24,17 @@ static void handle_get_nav_plan(const char* args)
     const char* p = skip_ws(args);
     ecs_entity_t e = ecs_null();
     if (!get_handle(&p, &e)) {
-        printf("usage: get nav_plan <entity_name|idx gen>\n");
+        dbgcmd_replyf("usage: get nav_plan <entity_name|idx gen>\n");
         return;
     }
     int idx = ent_index_checked(e);
     if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) {
-        printf("nav_plan: entity has no NAV_PLAN component\n");
+        dbgcmd_replyf("nav_plan: entity has no NAV_PLAN component\n");
         return;
     }
     const cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
     const location_point_t* g = &plan->strategic_goal;
-    printf("nav_plan: goal_room=%d goal_pos=%d goal=(%.1f,%.1f) valid=%d step=%d/%d seg=(%.1f,%.1f) seg_active=%d sem_gen=%u\n",
+    dbgcmd_replyf("nav_plan: goal_room=%d goal_pos=%d goal=(%.1f,%.1f) valid=%d step=%d/%d seg=(%.1f,%.1f) seg_active=%d sem_gen=%u\n",
            (int)location_area_room_for_graph(&g->area),
            g->has_position ? 1 : 0,
            g->has_position ? g->x : 0.0f,
@@ -46,14 +46,14 @@ static void handle_get_nav_plan(const char* args)
            plan->semantic_gen_snapshot);
 
     if (plan->route_valid && plan->strategic_route.count > 0) {
-        printf("  route: ");
+        dbgcmd_replyf("  route: ");
         for (int i = 0; i < plan->strategic_route.count; ++i) {
             const room_graph_step_t* s = &plan->strategic_route.steps[i];
-            if (i > 0) printf(" -> ");
-            printf("room%d", s->room_id);
-            if (s->connector_id >= 0) printf("(door%d)", s->connector_id);
+            if (i > 0) dbgcmd_replyf(" -> ");
+            dbgcmd_replyf("room%d", s->room_id);
+            if (s->connector_id >= 0) dbgcmd_replyf("(door%d)", s->connector_id);
         }
-        printf("\n");
+        dbgcmd_replyf("\n");
     }
 }
 
@@ -62,50 +62,50 @@ static void handle_run_nav_plan_replan(const char* args)
     const char* p = skip_ws(args);
     ecs_entity_t e = ecs_null();
     if (!get_handle(&p, &e)) {
-        printf("usage: run nav_plan_replan <entity_name|idx gen>\n");
+        dbgcmd_replyf("usage: run nav_plan_replan <entity_name|idx gen>\n");
         return;
     }
     int idx = ent_index_checked(e);
     if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) {
-        printf("nav_plan_replan: entity has no NAV_PLAN component\n");
+        dbgcmd_replyf("nav_plan_replan: entity has no NAV_PLAN component\n");
         return;
     }
     cmp_nav_plan[idx].route_valid = false;
-    printf("nav_plan_replan: forced replan for %u:%u\n", e.idx, e.gen);
+    dbgcmd_replyf("nav_plan_replan: forced replan for %u:%u\n", e.idx, e.gen);
 }
 
 static void handle_set_nav_plan_log(const char* args)
 {
     int v = 0;
     if (sscanf(args, "%d", &v) != 1) {
-        printf("usage: set nav_plan_log <0|1>\n");
+        dbgcmd_replyf("usage: set nav_plan_log <0|1>\n");
         return;
     }
     nav_plan_debug_set_logging(v != 0);
-    printf("nav_plan_log: %s\n", v != 0 ? "on" : "off");
+    dbgcmd_replyf("nav_plan_log: %s\n", v != 0 ? "on" : "off");
 }
 
 static void handle_get_nav_plan_log(const char* args)
 {
     (void)args;
-    printf("nav_plan_log: %s\n", nav_plan_debug_get_logging() ? "true" : "false");
+    dbgcmd_replyf("nav_plan_log: %s\n", nav_plan_debug_get_logging() ? "true" : "false");
 }
 
 static void handle_set_show_nav_plan(const char* args)
 {
     int v = 0;
     if (sscanf(args, "%d", &v) != 1) {
-        printf("usage: set show_nav_plan <0|1>\n");
+        dbgcmd_replyf("usage: set show_nav_plan <0|1>\n");
         return;
     }
     game_debug_nav_plan_overlay_set(v != 0);
-    printf("show_nav_plan: %s\n", v != 0 ? "on" : "off");
+    dbgcmd_replyf("show_nav_plan: %s\n", v != 0 ? "on" : "off");
 }
 
 static void handle_get_show_nav_plan(const char* args)
 {
     (void)args;
-    printf("show_nav_plan: %s\n", game_debug_nav_plan_overlay_get() ? "true" : "false");
+    dbgcmd_replyf("show_nav_plan: %s\n", game_debug_nav_plan_overlay_get() ? "true" : "false");
 }
 
 /* ============================================================
@@ -127,7 +127,7 @@ static nav_target_mode_t g_nav_target_mode = NAV_TARGET_MODE_POINT;
 /* Print all alive entities that have NAV_PLAN (+ optionally AI_STATE). */
 static void nav_target_list_candidates(void)
 {
-    printf("nav_target: entities with NAV_PLAN:\n");
+    dbgcmd_replyf("nav_target: entities with NAV_PLAN:\n");
     int found = 0;
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
@@ -136,10 +136,10 @@ static void nav_target_list_candidates(void)
         if ((ecs_mask[i] & CMP_MASK(CMP_NAME)) && cmp_name[i].name[0])
             label = cmp_name[i].name;
         const char* has_ai = (ecs_mask[i] & CMP_MASK(CMP_AI_STATE)) ? " [AI]" : "";
-        printf("  %u:%u  %s%s\n", handle_from_index(i).idx, handle_from_index(i).gen, label, has_ai);
+        dbgcmd_replyf("  %u:%u  %s%s\n", handle_from_index(i).idx, handle_from_index(i).gen, label, has_ai);
         found++;
     }
-    if (!found) printf("  (none)\n");
+    if (!found) dbgcmd_replyf("  (none)\n");
 }
 
 static void handle_set_nav_target(const char* args)
@@ -151,26 +151,26 @@ static void handle_set_nav_target(const char* args)
         (p[0] == 'o' && p[1] == 'f' && p[2] == 'f')) {
         g_nav_target_active = false;
         g_nav_target_entity = (ecs_entity_t){ .idx = UINT32_MAX, .gen = 0 };
-        printf("nav_target: off\n");
+        dbgcmd_replyf("nav_target: off\n");
         ui_toast(2.0f, "nav_target: off");
         return;
     }
 
     ecs_entity_t e = ecs_null();
     if (!get_handle(&p, &e)) {
-        printf("nav_target: name not found — usage: set nav_target <entity_name|idx gen|off>\n");
+        dbgcmd_replyf("nav_target: name not found — usage: set nav_target <entity_name|idx gen|off>\n");
         nav_target_list_candidates();
         return;
     }
 
     int idx = ent_index_checked(e);
     if (idx < 0) {
-        printf("nav_target: entity not found\n");
+        dbgcmd_replyf("nav_target: entity not found\n");
         nav_target_list_candidates();
         return;
     }
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) {
-        printf("nav_target: entity has no NAV_PLAN component\n");
+        dbgcmd_replyf("nav_target: entity has no NAV_PLAN component\n");
         nav_target_list_candidates();
         return;
     }
@@ -182,7 +182,7 @@ static void handle_set_nav_target(const char* args)
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
         label = cmp_name[idx].name;
 
-    printf("nav_target: tracking '%s' — LMB to set goal\n", label);
+    dbgcmd_replyf("nav_target: tracking '%s' — LMB to set goal\n", label);
     ui_toast(3.0f, "nav_target: '%s' — LMB to set goal", label);
 }
 
@@ -190,19 +190,19 @@ static void handle_get_nav_target(const char* args)
 {
     (void)args;
     if (!g_nav_target_active) {
-        printf("nav_target: off\n");
+        dbgcmd_replyf("nav_target: off\n");
         return;
     }
     int idx = ent_index_checked(g_nav_target_entity);
     if (idx < 0) {
-        printf("nav_target: off (entity gone)\n");
+        dbgcmd_replyf("nav_target: off (entity gone)\n");
         g_nav_target_active = false;
         return;
     }
     const char* label = "(unnamed)";
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
         label = cmp_name[idx].name;
-    printf("nav_target: tracking '%s' (%u:%u)\n",
+    dbgcmd_replyf("nav_target: tracking '%s' (%u:%u)\n",
            label, g_nav_target_entity.idx, g_nav_target_entity.gen);
 }
 
@@ -210,30 +210,30 @@ static void handle_set_nav_target_mode(const char* args)
 {
     char mode[16] = {0};
     if (sscanf(args, "%15s", mode) != 1) {
-        printf("usage: set nav_target_mode <point|room>\n");
+        dbgcmd_replyf("usage: set nav_target_mode <point|room>\n");
         return;
     }
 
     if (strcmp(mode, "point") == 0) {
         g_nav_target_mode = NAV_TARGET_MODE_POINT;
-        printf("nav_target_mode: point\n");
+        dbgcmd_replyf("nav_target_mode: point\n");
         ui_toast(2.0f, "nav_target_mode: point");
         return;
     }
     if (strcmp(mode, "room") == 0) {
         g_nav_target_mode = NAV_TARGET_MODE_ROOM;
-        printf("nav_target_mode: room\n");
+        dbgcmd_replyf("nav_target_mode: room\n");
         ui_toast(2.0f, "nav_target_mode: room");
         return;
     }
 
-    printf("usage: set nav_target_mode <point|room>\n");
+    dbgcmd_replyf("usage: set nav_target_mode <point|room>\n");
 }
 
 static void handle_get_nav_target_mode(const char* args)
 {
     (void)args;
-    printf("nav_target_mode: %s\n",
+    dbgcmd_replyf("nav_target_mode: %s\n",
            g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point");
 }
 
@@ -272,7 +272,7 @@ static void sys_nav_target_input(const input_t* in)
     }
 
     if (goal_room < 0) {
-        printf("nav_target: click position (%.0f,%.0f) is outside all rooms\n",
+        dbgcmd_replyf("nav_target: click position (%.0f,%.0f) is outside all rooms\n",
                world_x, world_y);
         ui_toast(1.5f, "nav_target: outside rooms");
         return;
@@ -311,7 +311,7 @@ static void sys_nav_target_input(const input_t* in)
            to actually arrive, rather than falling into SEARCHING immediately. */
         ai->investigate_timeout  = 120.0f;
 
-        printf("nav_target: drove FSM of '%s' to INVESTIGATING room %d (%s resolved %.0f,%.0f)\n",
+        dbgcmd_replyf("nav_target: drove FSM of '%s' to INVESTIGATING room %d (%s resolved %.0f,%.0f)\n",
                label, goal_room,
                g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
                rx, ry);
@@ -323,7 +323,7 @@ static void sys_nav_target_input(const input_t* in)
 
     /* Fallback for entities with nav_plan but no AI state (pure nav test). */
     cmp_nav_plan_set_goal(g_nav_target_entity, loc);
-    printf("nav_target: set goal for '%s' to room %d (%s resolved %.0f, %.0f)\n",
+    dbgcmd_replyf("nav_target: set goal for '%s' to room %d (%s resolved %.0f, %.0f)\n",
            label, goal_room,
            g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
            rx, ry);

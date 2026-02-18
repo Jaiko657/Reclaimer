@@ -1,6 +1,5 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
-#include "game/debug/debug_commands/debug_command_free_cam.h"
 #include "engine/ecs/ecs.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
@@ -110,7 +109,7 @@ static void handle_set_free_cam(const char* args)
 static void handle_get_free_cam(const char* args)
 {
     (void)args;
-    printf("free_cam: %d\n", freecam_get());
+    dbgcmd_replyf("free_cam: %d\n", freecam_get());
 }
 
 static void handle_set_free_cam_zoom(const char* args)
@@ -129,7 +128,7 @@ static void handle_set_free_cam_zoom(const char* args)
 static void handle_get_free_cam_zoom(const char* args)
 {
     (void)args;
-    printf("free_cam_zoom: %.2f\n", g_freecam_zoom);
+    dbgcmd_replyf("free_cam_zoom: %.2f\n", g_freecam_zoom);
 }
 
 void debug_command_register_free_cam(void)

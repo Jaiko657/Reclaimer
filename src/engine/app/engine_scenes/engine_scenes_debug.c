@@ -5,8 +5,6 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/services/toast/toast.h"
 
-#include <stdio.h>
-
 static void handle_run_scene_transition(const char* args)
 {
     scene_transition_options_t options;
@@ -19,7 +17,7 @@ static void handle_run_scene_transition(const char* args)
 
     err = engine_scenes_transition_to("assets/maps/start2.tmx", &options);
     ui_toast(1.5f, "Scene transition: %s", engine_scenes_err_str(err));
-    printf("scene_transition: %s\n", engine_scenes_err_str(err));
+    dbgcmd_replyf("scene_transition: %s\n", engine_scenes_err_str(err));
 }
 
 void debug_command_register_engine_scenes(void)

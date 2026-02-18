@@ -9,18 +9,18 @@ static void handle_set_platform_fps(const char* args)
 {
     int fps = 0;
     if (sscanf(args, "%d", &fps) != 1 || fps <= 0) {
-        printf("platform_fps: invalid FPS (must be > 0)\n");
+        dbgcmd_replyf("platform_fps: invalid FPS (must be > 0)\n");
         return;
     }
     platform_set_target_fps(fps);
-    printf("platform_fps: set to %d\n", fps);
+    dbgcmd_replyf("platform_fps: set to %d\n", fps);
 }
 
 static void handle_get_platform_fps(const char* args)
 {
     (void)args;
     int fps = platform_get_target_fps();
-    printf("platform_fps: %d\n", fps);
+    dbgcmd_replyf("platform_fps: %d\n", fps);
 }
 
 void debug_command_register_platform(void)

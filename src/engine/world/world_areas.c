@@ -1,7 +1,6 @@
 #include "engine/world/world_areas.h"
 #include "engine/core/logger/logger.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -247,13 +246,10 @@ void world_areas_debug_log_point(const char* tag, float wx, float wy)
     room_id_t rid = ROOM_ID_INVALID;
     world_areas_point_kind_t k = world_areas_room_at_point(wx, wy, &rid);
     int nwid = world_areas_room_id_for_nav_walk(wx, wy);
-    printf("[nav_areas] %s (%.1f, %.1f) -> %s",
-           tag ? tag : "point", wx, wy, world_areas_point_kind_str(k));
-    if (rid >= 0)
-        printf(" rect_room=%d", (int)rid);
-    else
-        printf(" rect_room=(none)");
-    printf(" nav_walk_id=%d\n", nwid);
+    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+         "[nav_areas] %s (%.1f, %.1f) -> %s rect_room=%d nav_walk_id=%d",
+         tag ? tag : "point", wx, wy, world_areas_point_kind_str(k),
+         (int)rid, nwid);
 }
 
 static bool room_is_door_neighbor(room_id_t room, room_id_t other)

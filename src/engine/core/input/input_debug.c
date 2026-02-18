@@ -50,13 +50,13 @@ static void print_action_bindings(void)
         input_action act = (input_action)i;
         const char* action_name = input_action_name(act);
         int binding_count = input_binding_count(act);
-        printf("%s=", action_name ? action_name : "(unknown)");
+        dbgcmd_replyf("%s=", action_name ? action_name : "(unknown)");
         for (int j = 0; j < binding_count; ++j) {
             char key_num[16];
-            if (j > 0) printf(",");
-            printf("%s", input_key_name_or_number(input_binding_code(act, j), key_num, sizeof(key_num)));
+            if (j > 0) dbgcmd_replyf(",");
+            dbgcmd_replyf("%s", input_key_name_or_number(input_binding_code(act, j), key_num, sizeof(key_num)));
         }
-        printf("\n");
+        dbgcmd_replyf("\n");
     }
 }
 
@@ -85,21 +85,21 @@ static void print_keymap(void)
         char key_num[16];
         input_key code = seen_codes[i];
         bool first = true;
-        printf("%s -> ", input_key_name_or_number(code, key_num, sizeof(key_num)));
+        dbgcmd_replyf("%s -> ", input_key_name_or_number(code, key_num, sizeof(key_num)));
         for (int j = 0; j < input_action_count(); ++j) {
             input_action act = (input_action)j;
             for (int k = 0; k < input_binding_count(act); ++k) {
                 if (input_binding_code(act, k) != code) continue;
-                printf("%s%s", first ? "" : ", ", input_action_name(act));
+                dbgcmd_replyf("%s%s", first ? "" : ", ", input_action_name(act));
                 first = false;
                 break;
             }
         }
-        printf("\n");
+        dbgcmd_replyf("\n");
     }
 
     if (seen_count == 0) {
-        printf("(no input bindings)\n");
+        dbgcmd_replyf("(no input bindings)\n");
     }
 }
 
@@ -122,16 +122,16 @@ static void handle_run_input_bind(const char* args)
     char key_num[16];
 
     if (!parse_action_and_key(args, &act, &keycode)) {
-        printf("usage: run input_bind <ACTION> <KEY>\n");
+        dbgcmd_replyf("usage: run input_bind <ACTION> <KEY>\n");
         return;
     }
 
     input_bind(act, keycode);
     if (!input_save_bindings_now()) {
-        printf("failed to save input bindings\n");
+        dbgcmd_replyf("failed to save input bindings\n");
         return;
     }
-    printf("bound %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
+    dbgcmd_replyf("bound %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
 }
 
 static void handle_run_input_unbind(const char* args)
@@ -141,20 +141,20 @@ static void handle_run_input_unbind(const char* args)
     char key_num[16];
 
     if (!parse_action_and_key(args, &act, &keycode)) {
-        printf("usage: run input_unbind <ACTION> <KEY>\n");
+        dbgcmd_replyf("usage: run input_unbind <ACTION> <KEY>\n");
         return;
     }
 
     if (!input_unbind(act, keycode)) {
-        printf("no binding: %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
+        dbgcmd_replyf("no binding: %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
         return;
     }
 
     if (!input_save_bindings_now()) {
-        printf("failed to save input bindings\n");
+        dbgcmd_replyf("failed to save input bindings\n");
         return;
     }
-    printf("unbound %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
+    dbgcmd_replyf("unbound %s -> %s\n", input_action_name(act), input_key_name_or_number(keycode, key_num, sizeof(key_num)));
 }
 
 static void handle_run_input_clear(const char* args)
@@ -163,22 +163,22 @@ static void handle_run_input_clear(const char* args)
     input_action act = INPUT_ACTION_INVALID;
 
     if (!copy_token(action_name, sizeof(action_name), skip_ws(args))) {
-        printf("usage: run input_clear <ACTION>\n");
+        dbgcmd_replyf("usage: run input_clear <ACTION>\n");
         return;
     }
 
     act = input_action_from_name(action_name);
     if (act == INPUT_ACTION_INVALID) {
-        printf("unknown action: %s\n", action_name);
+        dbgcmd_replyf("unknown action: %s\n", action_name);
         return;
     }
 
     input_clear_bindings(act);
     if (!input_save_bindings_now()) {
-        printf("failed to save input bindings\n");
+        dbgcmd_replyf("failed to save input bindings\n");
         return;
     }
-    printf("cleared %s\n", input_action_name(act));
+    dbgcmd_replyf("cleared %s\n", input_action_name(act));
 }
 
 static void handle_run_input_rebind(const char* args)
@@ -191,13 +191,13 @@ static void handle_run_input_rebind(const char* args)
     input_action act = INPUT_ACTION_INVALID;
 
     if (!next || sscanf(next, "%127[^\n]", key_list) != 1) {
-        printf("usage: run input_rebind <ACTION> <KEY[,KEY...]>\n");
+        dbgcmd_replyf("usage: run input_rebind <ACTION> <KEY[,KEY...]>\n");
         return;
     }
 
     act = input_action_from_name(action_name);
     if (act == INPUT_ACTION_INVALID) {
-        printf("unknown action: %s\n", action_name);
+        dbgcmd_replyf("unknown action: %s\n", action_name);
         return;
     }
 
@@ -215,11 +215,11 @@ static void handle_run_input_rebind(const char* args)
         *end = '\0';
 
         if (!input_key_from_name(tok, &keycode)) {
-            printf("unknown key: %s\n", tok);
+            dbgcmd_replyf("unknown key: %s\n", tok);
             return;
         }
         if (key_count >= (int)(sizeof(keycodes) / sizeof(keycodes[0]))) {
-            printf("too many keys for %s\n", action_name);
+            dbgcmd_replyf("too many keys for %s\n", action_name);
             return;
         }
         keycodes[key_count++] = keycode;
@@ -234,20 +234,20 @@ static void handle_run_input_rebind(const char* args)
     }
 
     if (!input_save_bindings_now()) {
-        printf("failed to save input bindings\n");
+        dbgcmd_replyf("failed to save input bindings\n");
         return;
     }
-    printf("rebound %s\n", input_action_name(act));
+    dbgcmd_replyf("rebound %s\n", input_action_name(act));
 }
 
 static void handle_run_input_save(const char* args)
 {
     (void)args;
     if (!input_save_bindings_now()) {
-        printf("failed to save input bindings\n");
+        dbgcmd_replyf("failed to save input bindings\n");
         return;
     }
-    printf("saved input bindings\n");
+    dbgcmd_replyf("saved input bindings\n");
 }
 
 void debug_command_register_input(void)

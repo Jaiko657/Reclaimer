@@ -17,7 +17,7 @@ static void handle_get_ecs_details(const char* args)
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (ecs_alive_idx(i)) alive++;
     }
-    printf("entities_alive: %d\n", alive);
+    dbgcmd_replyf("entities_alive: %d\n", alive);
     const int component_count = ecs_component_count();
     for (int c = 0; c < component_count; ++c) {
         const ComponentMask m = ecs_component_mask((ecs_component_t)c);
@@ -25,7 +25,7 @@ static void handle_get_ecs_details(const char* args)
         for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
             if (ecs_alive_idx(i) && (ecs_mask[i] & m)) count++;
         }
-        printf("  %s: %d\n", ecs_component_name((ecs_component_t)c), count);
+        dbgcmd_replyf("  %s: %d\n", ecs_component_name((ecs_component_t)c), count);
     }
 }
 
@@ -46,7 +46,7 @@ static void handle_set_entity_name(const char* args)
     // Truncate to cmp_name buffer size.
     snprintf(name_buf, sizeof(name_buf), "%s", name);
     cmp_add_name(e, name_buf);
-    printf("entity_name: set %u:%u -> \"%s\"\n", e.idx, e.gen, name_buf);
+    dbgcmd_replyf("entity_name: set %u:%u -> \"%s\"\n", e.idx, e.gen, name_buf);
 }
 
 static void handle_get_entity_name(const char* args)
@@ -56,10 +56,10 @@ static void handle_get_entity_name(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_NAME)) || cmp_name[i].name[0] == '\0') {
-        printf("entity_name: %u:%u -> <none>\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_name: %u:%u -> <none>\n", e.idx, e.gen);
         return;
     }
-    printf("entity_name: %u:%u -> \"%s\"\n", e.idx, e.gen, cmp_name[i].name);
+    dbgcmd_replyf("entity_name: %u:%u -> \"%s\"\n", e.idx, e.gen, cmp_name[i].name);
 }
 
 static void handle_set_entity_pos(const char* args)
@@ -79,7 +79,7 @@ static void handle_set_entity_pos(const char* args)
         cmp_pos[i].x = x;
         cmp_pos[i].y = y;
     }
-    printf("entity_pos: set %u:%u -> %.1f %.1f\n", e.idx, e.gen, x, y);
+    dbgcmd_replyf("entity_pos: set %u:%u -> %.1f %.1f\n", e.idx, e.gen, x, y);
 }
 
 static void handle_get_entity_pos(const char* args)
@@ -89,10 +89,10 @@ static void handle_get_entity_pos(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_POS))) {
-        printf("entity_pos: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_pos: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
-    printf("entity_pos: %u:%u -> %.1f %.1f\n", e.idx, e.gen, cmp_pos[i].x, cmp_pos[i].y);
+    dbgcmd_replyf("entity_pos: %u:%u -> %.1f %.1f\n", e.idx, e.gen, cmp_pos[i].x, cmp_pos[i].y);
 }
 
 static void handle_set_entity_vel(const char* args)
@@ -107,7 +107,7 @@ static void handle_set_entity_vel(const char* args)
     if (dir < 0 || dir > (int)DIR_NORTHWEST) dir = (int)DIR_SOUTH;
 
     cmp_add_velocity(e, vx, vy, (facing_t)dir);
-    printf("entity_vel: set %u:%u -> (%.2f, %.2f) dir=%d\n", e.idx, e.gen, vx, vy, dir);
+    dbgcmd_replyf("entity_vel: set %u:%u -> (%.2f, %.2f) dir=%d\n", e.idx, e.gen, vx, vy, dir);
 }
 
 static void handle_get_entity_vel(const char* args)
@@ -117,10 +117,10 @@ static void handle_get_entity_vel(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_VEL))) {
-        printf("entity_vel: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_vel: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
-    printf("entity_vel: %u:%u -> (%.2f, %.2f) dir=%d\n",
+    dbgcmd_replyf("entity_vel: %u:%u -> (%.2f, %.2f) dir=%d\n",
            e.idx, e.gen, cmp_vel[i].x, cmp_vel[i].y, (int)cmp_vel[i].facing.rawDir);
 }
 
@@ -133,7 +133,7 @@ static void handle_set_entity_col(const char* args)
     if (sscanf(args, "%f %f", &hx, &hy) != 2) return;
 
     cmp_add_size(e, hx, hy);
-    printf("entity_col: set %u:%u -> (hx=%.2f, hy=%.2f)\n", e.idx, e.gen, hx, hy);
+    dbgcmd_replyf("entity_col: set %u:%u -> (hx=%.2f, hy=%.2f)\n", e.idx, e.gen, hx, hy);
 }
 
 static void handle_get_entity_col(const char* args)
@@ -143,10 +143,10 @@ static void handle_get_entity_col(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_COL))) {
-        printf("entity_col: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_col: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
-    printf("entity_col: %u:%u -> (hx=%.2f, hy=%.2f)\n", e.idx, e.gen, cmp_col[i].hx, cmp_col[i].hy);
+    dbgcmd_replyf("entity_col: %u:%u -> (hx=%.2f, hy=%.2f)\n", e.idx, e.gen, cmp_col[i].hx, cmp_col[i].hy);
 }
 
 static PhysicsType parse_phys_type(const char* s, PhysicsType fallback)
@@ -192,7 +192,7 @@ static void handle_set_entity_phys_body(const char* args)
         }
         cmp_add_phys_body(e, pt, mass, cur_cat, cur_mask);
     }
-    printf("entity_phys_body: set %u:%u -> type=%s mass=%.2f cat=0x%08X mask=0x%08X\n",
+    dbgcmd_replyf("entity_phys_body: set %u:%u -> type=%s mass=%.2f cat=0x%08X mask=0x%08X\n",
            e.idx, e.gen, phys_type_name(pt), mass,
            (parsed >= 4) ? cat : cmp_phys_body[ent_index_checked(e)].category_bits,
            (parsed >= 4) ? mask : cmp_phys_body[ent_index_checked(e)].mask_bits);
@@ -205,11 +205,11 @@ static void handle_get_entity_phys_body(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_PHYS_BODY))) {
-        printf("entity_phys_body: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_phys_body: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
     const cmp_phys_body_t* pb = &cmp_phys_body[i];
-    printf("entity_phys_body: %u:%u -> type=%s mass=%.2f cat=0x%08X mask=0x%08X\n",
+    dbgcmd_replyf("entity_phys_body: %u:%u -> type=%s mass=%.2f cat=0x%08X mask=0x%08X\n",
            e.idx, e.gen, phys_type_name(pb->type), pb->mass, pb->category_bits, pb->mask_bits);
 }
 
@@ -223,11 +223,11 @@ static void handle_set_entity_trigger(const char* args)
 
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_TRIGGER))) {
-        printf("entity_trigger: %u:%u -> none (no trigger component)\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_trigger: %u:%u -> none (no trigger component)\n", e.idx, e.gen);
         return;
     }
     cmp_trigger[i].pad = pad;
-    printf("entity_trigger: set %u:%u pad=%.2f\n", e.idx, e.gen, pad);
+    dbgcmd_replyf("entity_trigger: set %u:%u pad=%.2f\n", e.idx, e.gen, pad);
 }
 
 static void handle_get_entity_trigger(const char* args)
@@ -237,11 +237,11 @@ static void handle_get_entity_trigger(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_TRIGGER))) {
-        printf("entity_trigger: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_trigger: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
     const cmp_trigger_t* t = &cmp_trigger[i];
-    printf("entity_trigger: %u:%u -> pad=%.2f target_mask=0x%016llX match=%d\n",
+    dbgcmd_replyf("entity_trigger: %u:%u -> pad=%.2f target_mask=0x%016llX match=%d\n",
            e.idx, e.gen, t->pad, (unsigned long long)t->target_mask, (int)t->match);
 }
 
@@ -275,7 +275,7 @@ static void handle_set_entity_billboard(const char* args)
     text = skip_ws(text);
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_BILLBOARD))) {
-        printf("entity_billboard: %u:%u -> none (no billboard component)\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_billboard: %u:%u -> none (no billboard component)\n", e.idx, e.gen);
         return;
     }
 
@@ -286,7 +286,7 @@ static void handle_set_entity_billboard(const char* args)
     cmp_billboard[i].y_offset = y_off;
     cmp_billboard[i].linger   = linger;
     cmp_billboard[i].state    = parse_billboard_state(state_buf, cmp_billboard[i].state);
-    printf("entity_billboard: set %u:%u -> text=\"%.24s\" y_off=%.1f linger=%.1f state=%s\n",
+    dbgcmd_replyf("entity_billboard: set %u:%u -> text=\"%.24s\" y_off=%.1f linger=%.1f state=%s\n",
            e.idx, e.gen, cmp_billboard[i].text, y_off, linger, billboard_state_short(cmp_billboard[i].state));
 }
 
@@ -297,11 +297,11 @@ static void handle_get_entity_billboard(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_BILLBOARD))) {
-        printf("entity_billboard: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_billboard: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
     const cmp_billboard_t* b = &cmp_billboard[i];
-    printf("entity_billboard: %u:%u -> text=\"%.24s\" y_off=%.1f linger=%.1f state=%s\n",
+    dbgcmd_replyf("entity_billboard: %u:%u -> text=\"%.24s\" y_off=%.1f linger=%.1f state=%s\n",
            e.idx, e.gen, b->text, b->y_offset, b->linger, billboard_state_short(b->state));
 }
 
@@ -315,12 +315,12 @@ static void handle_set_entity_sprite_rotation(const char* args)
 
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_SPR))) {
-        printf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
 
     cmp_spr[i].rotation_deg = rotation_deg;
-    printf("entity_sprite_rotation: set %u:%u -> %.2f\n", e.idx, e.gen, cmp_spr[i].rotation_deg);
+    dbgcmd_replyf("entity_sprite_rotation: set %u:%u -> %.2f\n", e.idx, e.gen, cmp_spr[i].rotation_deg);
 }
 
 static void handle_get_entity_sprite_rotation(const char* args)
@@ -330,11 +330,11 @@ static void handle_get_entity_sprite_rotation(const char* args)
     if (!get_handle(&args, &e)) return;
     int i = ent_index_checked(e);
     if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_SPR))) {
-        printf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
+        dbgcmd_replyf("entity_sprite_rotation: %u:%u -> none\n", e.idx, e.gen);
         return;
     }
 
-    printf("entity_sprite_rotation: %u:%u -> %.2f\n", e.idx, e.gen, cmp_spr[i].rotation_deg);
+    dbgcmd_replyf("entity_sprite_rotation: %u:%u -> %.2f\n", e.idx, e.gen, cmp_spr[i].rotation_deg);
 }
 
 void debug_command_register_ecs(void)

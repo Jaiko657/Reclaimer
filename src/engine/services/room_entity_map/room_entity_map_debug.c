@@ -8,7 +8,7 @@ static void handle_get_room_entity_map(const char* args)
     (void)args;
     const world_areas_t* areas = world_areas_get();
     if (!areas) {
-        printf("room_entity_map: world_areas not loaded\n");
+        dbgcmd_replyf("room_entity_map: world_areas not loaded\n");
         return;
     }
 
@@ -17,16 +17,16 @@ static void handle_get_room_entity_map(const char* args)
         const room_entity_list_t* list = room_entity_map_get(room_id);
         if (!list) continue;
 
-        printf("room %d: ", room_id);
+        dbgcmd_replyf("room %d: ", room_id);
         if (list->count == 0) {
-            printf("(empty)\n");
+            dbgcmd_replyf("(empty)\n");
         } else {
             for (int i = 0; i < list->count; ++i) {
                 int e = list->entity_idx[i];
-                if (i > 0) printf(", ");
-                printf("%d", e);
+                if (i > 0) dbgcmd_replyf(", ");
+                dbgcmd_replyf("%d", e);
             }
-            printf("\n");
+            dbgcmd_replyf("\n");
         }
     }
 }

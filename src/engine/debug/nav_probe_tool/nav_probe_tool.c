@@ -27,7 +27,7 @@ static void handle_set_nav_probe_mode(const char* args)
 static void handle_get_nav_probe_mode(const char* args)
 {
     (void)args;
-    printf("nav_probe_mode: %s\n", s_enabled ? "true" : "false");
+    dbgcmd_replyf("nav_probe_mode: %s\n", s_enabled ? "true" : "false");
 }
 
 void debug_command_register_nav_probe_tool(void)

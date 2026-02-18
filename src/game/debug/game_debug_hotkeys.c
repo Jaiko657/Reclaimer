@@ -9,8 +9,10 @@
 #include "engine/debug/nav_cost_probe/nav_cost_probe.h"
 #include "engine/renderer/renderer.h"
 #include "engine/services/toast/toast.h"
-#include "game/debug/game_debug_nav_plan_overlay.h"
-#include "game/debug/door_click_tool.h"
+#include "game/debug/overlays/game_debug_nav_plan_overlay.h"
+#include "game/debug/overlays/game_debug_ai_hearing_overlay.h"
+#include "game/debug/overlays/game_debug_ai_sight_overlay.h"
+#include "game/debug/door_lock_tool/door_lock_tool.h"
 
 #include <stdio.h>
 
@@ -36,6 +38,22 @@ static void sys_game_debug_hotkeys(const input_t* in)
         snprintf(cmd, sizeof(cmd), "set door_lock_toggle_tool %d", next ? 1 : 0);
         debug_command(cmd);
         ui_toast(1.0f, "Door lock toggle tool: %s", next ? "on" : "off");
+    }
+
+    if (input_pressed(in, ACT_DEBUG_AI_HEARING_OVERLAY)) {
+        bool next = !game_debug_ai_hearing_overlay_get();
+        char cmd[64];
+        snprintf(cmd, sizeof(cmd), "set show_ai_hearing %d", next ? 1 : 0);
+        debug_command(cmd);
+        ui_toast(1.0f, "AI hearing overlay: %s", next ? "on" : "off");
+    }
+
+    if (input_pressed(in, ACT_DEBUG_AI_SIGHT_OVERLAY)) {
+        bool next = !game_debug_ai_sight_overlay_get();
+        char cmd[64];
+        snprintf(cmd, sizeof(cmd), "set show_ai_sight %d", next ? 1 : 0);
+        debug_command(cmd);
+        ui_toast(1.0f, "AI sight overlay: %s", next ? "on" : "off");
     }
 
     if (door_lock_toggle_tool_get_enabled() && input_pressed(in, ACT_MOUSE_L)) {

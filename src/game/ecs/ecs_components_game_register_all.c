@@ -19,6 +19,7 @@ void ecs_component_grav_gun_register(void); // from ecs_component_grav_gun.c
 void ecs_component_gun_charger_register(void); // from ecs_component_gun_charger.c
 void ecs_component_unpacker_register(void); // from ecs_component_unpacker.c
 void ecs_component_unloader_register(void); // from ecs_component_unloader.c
+void ecs_component_perception_inbox_register(void); // from ecs_component_perception_inbox.c
 
 void ecs_components_game_register_all(void)
 {
@@ -41,4 +42,5 @@ void ecs_components_game_register_all(void)
     ecs_component_gun_charger_register();
     ecs_component_unpacker_register();
     ecs_component_unloader_register();
+    ecs_component_perception_inbox_register();
 }

@@ -6,9 +6,9 @@
 #include "engine/world/world_areas.h"
 #include "engine/world/world_query.h"
 #include "engine/services/navigation/navigation.h"
+#include "engine/core/logger/logger.h"
 
 #include <math.h>
-#include <stdio.h>
 
 #if DEBUG_BUILD
 static const char* ai_state_str(ai_state_t s)
@@ -39,14 +39,14 @@ static void ai_fsm_transition(int idx, cmp_ai_state_t* ai, ai_state_t new_state)
 
 #if DEBUG_BUILD
     if (ai_debug_get_logging()) {
-        printf("ai_fsm: %s %s -> %s (timer=%.2fs target_room=%d "
-               "target_valid=%d can_see=%d)\n",
-               fsm_entity_label(idx),
-               ai_state_str(ai->state), ai_state_str(new_state),
-               ai->state_timer,
-               (int)location_area_room_for_graph(&ai->target.area),
-               ai->target_valid ? 1 : 0,
-               ai->can_see_player ? 1 : 0);
+        LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
+             "%s %s -> %s (timer=%.2fs target_room=%d target_valid=%d can_see=%d)",
+             fsm_entity_label(idx),
+             ai_state_str(ai->state), ai_state_str(new_state),
+             ai->state_timer,
+             (int)location_area_room_for_graph(&ai->target.area),
+             ai->target_valid ? 1 : 0,
+             ai->can_see_player ? 1 : 0);
     }
 #else
     (void)idx;
@@ -515,8 +515,9 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                         const char* label = "(unnamed)";
                         if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
                             label = cmp_name[idx].name;
-                        printf("nav_repath: %s reason=patrol_retry_same_goal fails=%d room=%d\n",
-                               label, nav->fail_count, current_room);
+                        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                             "repath %s reason=patrol_retry_same_goal fails=%d room=%d",
+                             label, nav->fail_count, current_room);
                     }
 #endif
                     nav->status = NAV_INTENT_PENDING;

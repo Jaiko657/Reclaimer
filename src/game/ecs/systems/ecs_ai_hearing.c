@@ -7,7 +7,8 @@
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 #include "game/doors/door_registry.h"
-#include "game/debug/game_debug_ai_hearing_overlay.h"
+#include "game/debug/overlays/game_debug_ai_hearing_overlay.h"
+#include "game/perception/perception_debug.h"
 
 #include <math.h>
 
@@ -40,6 +41,17 @@ typedef union {
 
 static hearing_event_t g_hearing_events[AI_HEARING_EVENT_MAX];
 static int g_hearing_event_count = 0;
+
+#if DEBUG_BUILD
+static const char* hearing_event_kind_name(hearing_event_kind_t kind)
+{
+    switch (kind) {
+        case HEARING_EVENT_NOISE: return "noise";
+        case HEARING_EVENT_DOOR:  return "door";
+        default:                  return "none";
+    }
+}
+#endif
 
 static room_id_t resolve_room_from_area(location_area_t loc)
 {
@@ -95,6 +107,10 @@ void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
             .room_hops = noise_room_hops,
         }
     };
+    int source_room = (int)location_area_room_for_graph(&source_area);
+    PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                   "perception/global_queue/hearing: enqueue noise at (%.0f,%.0f) source_room=%d hops=%d global_count=%d\n",
+                   x, y, source_room, noise_room_hops, g_hearing_event_count);
 }
 
 void ai_hearing_emit_door_event(int connector_id)
@@ -106,6 +122,9 @@ void ai_hearing_emit_door_event(int connector_id)
             .connector_id = connector_id,
         }
     };
+    PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                   "perception/global_queue/hearing: enqueue door connector=%d global_count=%d\n",
+                   connector_id, g_hearing_event_count);
 }
 
 static bool door_center_for_connector(int connector_id, float* out_x, float* out_y)
@@ -128,23 +147,6 @@ static bool door_rooms_for_connector(int connector_id, room_id_t* out_a, room_id
     return true;
 }
 
-static void ai_hearing_drive_investigate(int idx, room_id_t target_room)
-{
-    if (target_room < 0) return;
-
-    cmp_ai_state_t* ai = &cmp_ai_state[idx];
-    ai->target       = location_point_room_only(target_room);
-    ai->target_valid = true;
-
-    ai->prev_state          = ai->state;
-    ai->state               = AI_STATE_INVESTIGATING;
-    ai->state_timer         = 0.0f;
-    ai->search_goal_active  = false;
-    ai->patrol_goal_active  = false;
-    ai->seen_timer          = 0.0f;
-    ai->investigate_timeout = 120.0f;
-}
-
 static void process_door_event(const hearing_door_event_t* door_ev)
 {
     if (!door_ev) return;
@@ -152,7 +154,8 @@ static void process_door_event(const hearing_door_event_t* door_ev)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req =
-            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_POS);
+            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
+            CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
 
         cmp_ai_state_t* ai = &cmp_ai_state[idx];
@@ -202,7 +205,23 @@ static void process_door_event(const hearing_door_event_t* door_ev)
 
         if (target_room >= 0) {
             game_debug_ai_hearing_overlay_mark_door(door_ev->connector_id);
-            ai_hearing_drive_investigate(idx, target_room);
+            perception_event_t ev = {0};
+            ev.sound_door.type         = PERCEPT_EVENT_SOUND_DOOR;
+            ev.sound_door.connector_id = door_ev->connector_id;
+            ev.sound_door.location     = (location_point_t){
+                .area = {
+                    .door = { .type  = LOCATION_AREA_TYPE_DOOR,
+                              .room_a = room_a,
+                              .room_b = room_b }
+                },
+                .has_position = true,
+                .x = door_x,
+                .y = door_y,
+            };
+            bool pushed = cmp_perception_inbox_push(idx, &ev);
+            PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                           "perception/global_queue/hearing: dispatch door connector=%d -> entity_inbox listener=%d pushed=%d\n",
+                           door_ev->connector_id, idx, pushed ? 1 : 0);
         }
     }
 }
@@ -220,7 +239,8 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                 int idx = list->entity_idx[i];
                 if (!ecs_alive_idx(idx)) continue;
                 const ComponentMask req =
-                    CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_POS);
+                    CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
+                    CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
                 if ((ecs_mask[idx] & req) != req) continue;
 
                 cmp_ai_state_t* ai = &cmp_ai_state[idx];
@@ -236,7 +256,14 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                     continue;
                 }
 
-                ai_hearing_drive_investigate(idx, source_room);
+                perception_event_t ev = {0};
+                ev.sound_noise.type          = PERCEPT_EVENT_SOUND_NOISE;
+                ev.sound_noise.location      = location_point_room_only(source_room);
+                ev.sound_noise.source_entity = ecs_null();
+                bool pushed = cmp_perception_inbox_push(idx, &ev);
+                PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                               "perception/global_queue/hearing: dispatch noise room=%d -> entity_inbox listener=%d pushed=%d\n",
+                               (int)source_room, idx, pushed ? 1 : 0);
             }
             return;
         }
@@ -245,7 +272,8 @@ static void process_noise_event(const hearing_noise_event_t* noise)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req =
-            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_POS);
+            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
+            CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
 
         cmp_ai_state_t* ai = &cmp_ai_state[idx];
@@ -296,7 +324,14 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                 game_debug_ai_hearing_overlay_mark_door(heard_door_id);
             }
             room_id_t target_room = (source_room >= 0) ? source_room : ai_room;
-            ai_hearing_drive_investigate(idx, target_room);
+            perception_event_t ev = {0};
+            ev.sound_noise.type          = PERCEPT_EVENT_SOUND_NOISE;
+            ev.sound_noise.location      = location_point_room_only(target_room);
+            ev.sound_noise.source_entity = ecs_null();
+            bool pushed = cmp_perception_inbox_push(idx, &ev);
+            PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                           "perception/global_queue/hearing: dispatch noise target_room=%d -> entity_inbox listener=%d pushed=%d\n",
+                           (int)target_room, idx, pushed ? 1 : 0);
         }
     }
 }
@@ -309,6 +344,9 @@ static void sys_ai_hearing_impl(float dt)
     for (int n = 0; n < g_hearing_event_count; ++n) {
         const hearing_event_t* ev = &g_hearing_events[n];
         if (ev->kind == HEARING_EVENT_NONE) continue;
+        PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
+                       "perception/global_queue/hearing: handle event %d/%d kind=%s\n",
+                       n + 1, g_hearing_event_count, hearing_event_kind_name(ev->kind));
 
         if (ev->kind == HEARING_EVENT_NOISE) {
             process_noise_event(&ev->noise);

@@ -63,17 +63,17 @@ void debug_command(const char* cmd)
 
     if (strcmp(verb, "help") == 0) {
         if (strcmp(target, "set") == 0) {
-            printf("Registered 'set' commands:\n");
-            for (int i = 0; i < s_set_count; ++i) printf("  %s\n", s_set_reg[i].name);
+            dbgcmd_replyf("Registered 'set' commands:\n");
+            for (int i = 0; i < s_set_count; ++i) dbgcmd_replyf("  %s\n", s_set_reg[i].name);
         } else if (strcmp(target, "get") == 0) {
-            printf("Registered 'get' commands:\n");
-            for (int i = 0; i < s_get_count; ++i) printf("  %s\n", s_get_reg[i].name);
+            dbgcmd_replyf("Registered 'get' commands:\n");
+            for (int i = 0; i < s_get_count; ++i) dbgcmd_replyf("  %s\n", s_get_reg[i].name);
         } else if (strcmp(target, "run") == 0) {
-            printf("Registered 'run' commands:\n");
-            for (int i = 0; i < s_run_count; ++i) printf("  %s\n", s_run_reg[i].name);
+            dbgcmd_replyf("Registered 'run' commands:\n");
+            for (int i = 0; i < s_run_count; ++i) dbgcmd_replyf("  %s\n", s_run_reg[i].name);
         } else {
-            printf("Debug command verbs: set, get, run, help\n");
-            printf("Usage: help <verb>\n");
+            dbgcmd_replyf("Debug command verbs: set, get, run, help\n");
+            dbgcmd_replyf("Usage: help <verb>\n");
         }
         return;
 
@@ -84,7 +84,7 @@ void debug_command(const char* cmd)
                 return;
             }
         }
-        printf("Unknown set command: %s\n", target);
+        dbgcmd_replyf("Unknown set command: %s\n", target);
 
     } else if (strcmp(verb, "get") == 0) {
         for (int i = 0; i < s_get_count; ++i) {
@@ -93,7 +93,7 @@ void debug_command(const char* cmd)
                 return;
             }
         }
-        printf("Unknown get command: %s\n", target);
+        dbgcmd_replyf("Unknown get command: %s\n", target);
 
     } else if (strcmp(verb, "run") == 0) {
         for (int i = 0; i < s_run_count; ++i) {
@@ -102,11 +102,20 @@ void debug_command(const char* cmd)
                 return;
             }
         }
-        printf("Unknown run command: %s\n", target);
+        dbgcmd_replyf("Unknown run command: %s\n", target);
 
     } else {
-        printf("Unknown verb: %s (try 'help')\n", verb);
+        dbgcmd_replyf("Unknown verb: %s (try 'help')\n", verb);
     }
+}
+
+void dbgcmd_replyf(const char* fmt, ...)
+{
+    if (!fmt) return;
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
 }
 
 

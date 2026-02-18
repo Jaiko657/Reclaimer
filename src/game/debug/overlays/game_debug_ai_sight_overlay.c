@@ -1,4 +1,4 @@
-#include "game/debug/game_debug_ai_sight_overlay.h"
+#include "game/debug/overlays/game_debug_ai_sight_overlay.h"
 
 #include "game/ecs/ecs_game.h"
 

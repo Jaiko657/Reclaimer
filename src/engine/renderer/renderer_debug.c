@@ -402,7 +402,7 @@ static void handle_set_show_fps(const char* args)
 static void handle_get_show_fps(const char* args)
 {
     (void)args;
-    printf("show_fps: %s\n", g_show_fps ? "true" : "false");
+    dbgcmd_replyf("show_fps: %s\n", g_show_fps ? "true" : "false");
 }
 
 static void handle_set_show_ecs_colliders(const char* args)
@@ -413,7 +413,7 @@ static void handle_set_show_ecs_colliders(const char* args)
 static void handle_get_show_ecs_colliders(const char* args)
 {
     (void)args;
-    printf("show_ecs_colliders: %s\n", g_draw_ecs_colliders ? "true" : "false");
+    dbgcmd_replyf("show_ecs_colliders: %s\n", g_draw_ecs_colliders ? "true" : "false");
 }
 
 static void handle_set_show_physics_colliders(const char* args)
@@ -424,7 +424,7 @@ static void handle_set_show_physics_colliders(const char* args)
 static void handle_get_show_physics_colliders(const char* args)
 {
     (void)args;
-    printf("show_physics_colliders: %s\n", g_draw_phys_colliders ? "true" : "false");
+    dbgcmd_replyf("show_physics_colliders: %s\n", g_draw_phys_colliders ? "true" : "false");
 }
 
 static void handle_set_show_static_colliders(const char* args)
@@ -435,7 +435,7 @@ static void handle_set_show_static_colliders(const char* args)
 static void handle_get_show_static_colliders(const char* args)
 {
     (void)args;
-    printf("show_static_colliders: %s\n", g_draw_static_colliders ? "true" : "false");
+    dbgcmd_replyf("show_static_colliders: %s\n", g_draw_static_colliders ? "true" : "false");
 }
 
 static void handle_set_show_areas(const char* args)
@@ -446,7 +446,7 @@ static void handle_set_show_areas(const char* args)
 static void handle_get_show_areas(const char* args)
 {
     (void)args;
-    printf("show_areas: %s\n", g_draw_areas ? "true" : "false");
+    dbgcmd_replyf("show_areas: %s\n", g_draw_areas ? "true" : "false");
 }
 
 static void handle_set_show_triggers(const char* args)
@@ -457,7 +457,7 @@ static void handle_set_show_triggers(const char* args)
 static void handle_get_show_triggers(const char* args)
 {
     (void)args;
-    printf("show_triggers: %s\n", g_draw_triggers ? "true" : "false");
+    dbgcmd_replyf("show_triggers: %s\n", g_draw_triggers ? "true" : "false");
 }
 
 static void handle_set_show_room_graph(const char* args)
@@ -468,7 +468,7 @@ static void handle_set_show_room_graph(const char* args)
 static void handle_get_show_room_graph(const char* args)
 {
     (void)args;
-    printf("show_room_graph: %s\n", g_draw_room_graph ? "true" : "false");
+    dbgcmd_replyf("show_room_graph: %s\n", g_draw_room_graph ? "true" : "false");
 }
 
 static void handle_set_show_nav_cost_grid(const char* args)
@@ -479,7 +479,7 @@ static void handle_set_show_nav_cost_grid(const char* args)
 static void handle_get_show_nav_cost_grid(const char* args)
 {
     (void)args;
-    printf("show_nav_cost_grid: %s\n", g_draw_nav_cost_grid ? "true" : "false");
+    dbgcmd_replyf("show_nav_cost_grid: %s\n", g_draw_nav_cost_grid ? "true" : "false");
 }
 
 void debug_command_register_renderer(void)

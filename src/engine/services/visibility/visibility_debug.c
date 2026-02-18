@@ -15,7 +15,7 @@ static void handle_set_visibility_culling(const char* args)
 static void handle_get_visibility_culling(const char* args)
 {
     (void)args;
-    printf("visibility_culling: %d\n", visibility_is_culling_disabled() ? 0 : 1);
+    dbgcmd_replyf("visibility_culling: %d\n", visibility_is_culling_disabled() ? 0 : 1);
 }
 
 void debug_command_register_visibility(void)

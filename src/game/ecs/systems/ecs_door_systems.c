@@ -2,10 +2,10 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_proximity.h"
 #include "engine/core/input/input.h"
+#include "engine/core/logger/logger.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_map.h"
 #include "game/doors/door_registry.h"
-#include <stdio.h>
 
 static void sys_doors_tick(float dt);
 
@@ -104,12 +104,13 @@ static void sys_doors_tick(float dt)
         d->intent_open = d->locked ? false : door_should_open[i];
 #if DEBUG_BUILD
         if (ai_debug_get_logging() && prev_intent != d->intent_open) {
-            printf("door: %s intent=%d prox=%d locked=%d state=%s\n",
-                   door_entity_label(i),
-                   d->intent_open ? 1 : 0,
-                   door_should_open[i] ? 1 : 0,
-                   d->locked ? 1 : 0,
-                   door_state_name(d->state));
+            LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG,
+                 "%s intent=%d prox=%d locked=%d state=%s",
+                 door_entity_label(i),
+                 d->intent_open ? 1 : 0,
+                 door_should_open[i] ? 1 : 0,
+                 d->locked ? 1 : 0,
+                 door_state_name(d->state));
         }
 #endif
     }
@@ -196,7 +197,7 @@ static void sys_doors_tick(float dt)
                 d->anim_time_ms = (float)primary_total;
 #if DEBUG_BUILD
                 if (ai_debug_get_logging()) {
-                    printf("door: %s OPEN (anim_done)\n", door_entity_label(i));
+                    LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG, "%s OPEN (anim_done)", door_entity_label(i));
                 }
 #endif
             }
@@ -206,7 +207,7 @@ static void sys_doors_tick(float dt)
                 d->anim_time_ms = 0.0f;
 #if DEBUG_BUILD
                 if (ai_debug_get_logging()) {
-                    printf("door: %s CLOSED (anim_done)\n", door_entity_label(i));
+                    LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG, "%s CLOSED (anim_done)", door_entity_label(i));
                 }
 #endif
             }
@@ -215,11 +216,12 @@ static void sys_doors_tick(float dt)
         if (ai_debug_get_logging() && prev_state != d->state
             && !(prev_state == DOOR_OPENING && d->state == DOOR_OPEN)
             && !(prev_state == DOOR_CLOSING && d->state == DOOR_CLOSED)) {
-            printf("door: %s %s -> %s intent=%d t=%.0fms/%dms\n",
-                   door_entity_label(i),
-                   door_state_name(prev_state), door_state_name(d->state),
-                   d->intent_open ? 1 : 0,
-                   d->anim_time_ms, primary_total);
+            LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG,
+                 "%s %s -> %s intent=%d t=%.0fms/%dms",
+                 door_entity_label(i),
+                 door_state_name(prev_state), door_state_name(d->state),
+                 d->intent_open ? 1 : 0,
+                 d->anim_time_ms, primary_total);
         }
 #endif
     }

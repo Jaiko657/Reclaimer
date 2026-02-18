@@ -37,6 +37,12 @@ void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...);
 #define LOGCAT_TILE  ((log_cat_t){ "TILE" })
 #define LOGCAT_PREFAB ((log_cat_t){ "PREFAB" })
 #define LOGCAT_WORLD ((log_cat_t){ "WORLD" })
+#define LOGCAT_DEBUG ((log_cat_t){ "DEBUG" })
+#define LOGCAT_DEBUG_CMD ((log_cat_t){ "DEBUG_CMD" })
+#define LOGCAT_AI ((log_cat_t){ "AI" })
+#define LOGCAT_NAV ((log_cat_t){ "NAV" })
+#define LOGCAT_DOOR ((log_cat_t){ "DOOR" })
+#define LOGCAT_PERCEPTION ((log_cat_t){ "PERCEPTION" })
 
 
 #if DEBUG_BUILD

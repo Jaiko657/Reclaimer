@@ -28,7 +28,7 @@ static void handle_set_log_level(const char* args)
 static void handle_get_log_level(const char* args)
 {
     (void)args;
-    printf("log_level is runtime-configurable; current min cannot be queried directly\n");
+    dbgcmd_replyf("log_level is runtime-configurable; current min cannot be queried directly\n");
 }
 
 void debug_command_register_logger(void)

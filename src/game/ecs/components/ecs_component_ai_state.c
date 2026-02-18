@@ -38,7 +38,6 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
         .home_room = -1,
         .home_initialized = false,
         .can_see_player = false,
-        .sight_grace_timer = 0.0f,
         .last_seen_room = -1,
         .target = location_point_invalid(),
         .search_goal_active = false,
@@ -53,6 +52,7 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
         .search_timeout = search_timeout,
     };
     ecs_mask[idx] |= CMP_MASK(CMP_AI_STATE);
+    cmp_add_perception_inbox(e);
 }
 
 void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point)

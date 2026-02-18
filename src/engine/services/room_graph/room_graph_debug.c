@@ -13,33 +13,33 @@ static void handle_run_room_graph_log(const char* args)
 {
     (void)args;
     if (!room_graph_ready()) {
-        printf("room_graph: not built\n");
+        dbgcmd_replyf("room_graph: not built\n");
         return;
     }
 
     int count = room_graph_node_count();
-    printf("room_graph: %d rooms\n", count);
+    dbgcmd_replyf("room_graph: %d rooms\n", count);
 
     for (int i = 0; i < count; ++i) {
         int room_id = -1;
         float cx = 0, cy = 0;
         room_graph_node_info(i, &room_id, &cx, &cy);
 
-        printf("  room %d (center %.0f,%.0f) -> ", room_id, cx, cy);
+        dbgcmd_replyf("  room %d (center %.0f,%.0f) -> ", room_id, cx, cy);
 
         int ec = room_graph_node_edge_count(i);
         if (ec == 0) {
-            printf("(no neighbors)\n");
+            dbgcmd_replyf("(no neighbors)\n");
             continue;
         }
 
         for (int e = 0; e < ec; ++e) {
             int neighbor_id = -1, conn_id = -1;
             room_graph_node_edge(i, e, &neighbor_id, &conn_id, NULL, NULL);
-            if (e > 0) printf(", ");
-            printf("room %d [door %d]", neighbor_id, conn_id);
+            if (e > 0) dbgcmd_replyf(", ");
+            dbgcmd_replyf("room %d [door %d]", neighbor_id, conn_id);
         }
-        printf("\n");
+        dbgcmd_replyf("\n");
     }
 }
 
@@ -49,22 +49,22 @@ static void handle_run_room_graph_route(const char* args)
 {
     int ra = -1, rb = -1;
     if (!args || sscanf(args, "%d %d", &ra, &rb) != 2) {
-        printf("usage: run room_graph_route <room_a> <room_b>\n");
+        dbgcmd_replyf("usage: run room_graph_route <room_a> <room_b>\n");
         return;
     }
 
     room_graph_route_t route;
     if (!room_graph_find_route(ra, rb, &route) || !route.reachable) {
-        printf("room_graph: no route from room %d to room %d\n", ra, rb);
+        dbgcmd_replyf("room_graph: no route from room %d to room %d\n", ra, rb);
         return;
     }
 
-    printf("room_graph: route %d -> %d (%d steps)\n", ra, rb, route.count);
+    dbgcmd_replyf("room_graph: route %d -> %d (%d steps)\n", ra, rb, route.count);
     for (int i = 0; i < route.count; ++i) {
         if (route.steps[i].connector_id >= 0) {
-            printf("  [%d] room %d (via door %d)\n", i, route.steps[i].room_id, route.steps[i].connector_id);
+            dbgcmd_replyf("  [%d] room %d (via door %d)\n", i, route.steps[i].room_id, route.steps[i].connector_id);
         } else {
-            printf("  [%d] room %d (start)\n", i, route.steps[i].room_id);
+            dbgcmd_replyf("  [%d] room %d (start)\n", i, route.steps[i].room_id);
         }
     }
 }
@@ -75,20 +75,20 @@ static void handle_run_room_graph_ring(const char* args)
 {
     int room_id = -1, k = -1;
     if (!args || sscanf(args, "%d %d", &room_id, &k) != 2) {
-        printf("usage: run room_graph_ring <room_id> <k>\n");
+        dbgcmd_replyf("usage: run room_graph_ring <room_id> <k>\n");
         return;
     }
 
     room_graph_room_list_t list;
     if (!room_graph_get_rooms_within_distance(room_id, k, &list)) {
-        printf("room_graph: query failed for room %d, k=%d\n", room_id, k);
+        dbgcmd_replyf("room_graph: query failed for room %d, k=%d\n", room_id, k);
         return;
     }
 
-    printf("room_graph: rooms within %d hops of room %d (%d results):\n", k, room_id, list.count);
+    dbgcmd_replyf("room_graph: rooms within %d hops of room %d (%d results):\n", k, room_id, list.count);
     for (int i = 0; i < list.count; ++i) {
         int dist = room_graph_distance(room_id, list.room_ids[i]);
-        printf("  room %d (dist %d)\n", list.room_ids[i], dist);
+        dbgcmd_replyf("  room %d (dist %d)\n", list.room_ids[i], dist);
     }
 }
 
