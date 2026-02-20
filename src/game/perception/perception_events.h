@@ -9,6 +9,7 @@ typedef enum {
     PERCEPT_EVENT_SOUND_DOOR,
     PERCEPT_EVENT_SIGHT_TARGET_SEEN,
     PERCEPT_EVENT_SIGHT_TARGET_LOST,
+    PERCEPT_EVENT_ALLY_REPORT,
 } perception_event_type_t;
 
 typedef struct {
@@ -36,10 +37,18 @@ typedef struct {
     location_point_t        last_location; /* last known position */
 } perception_sight_lost_event_t;
 
+typedef struct {
+    perception_event_type_t type; /* must be first */
+    ecs_entity_t            reporter; /* ally (drone) that reported */
+    ecs_entity_t            subject; /* entity seen (player) */
+    location_point_t        location; /* where they were seen */
+} perception_ally_report_event_t;
+
 typedef union {
     perception_event_type_t          type; /* overlap field for quick switch */
     perception_sound_noise_event_t   sound_noise;
     perception_sound_door_event_t    sound_door;
     perception_sight_seen_event_t    sight_seen;
     perception_sight_lost_event_t    sight_lost;
+    perception_ally_report_event_t   ally_report;
 } perception_event_t;

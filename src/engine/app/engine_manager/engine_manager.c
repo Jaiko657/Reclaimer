@@ -28,6 +28,7 @@
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
+#include "engine/debug/engine_args/engine_args.h"
 
 #include <string.h>
 
@@ -91,7 +92,7 @@ static bool engine_scene_bootstrap_load(const char* tmx_path)
 
 // ---- init / run / shutdown --------------------------------------------------
 
-static bool engine_init_subsystems(const char *title)
+static bool engine_init_subsystems(const char *title, int argc, char** argv)
 {
     // Core infrastructure
     platform_init();
@@ -127,6 +128,7 @@ static bool engine_init_subsystems(const char *title)
     // Debug
     debug_hotkeys_init();
     debug_stdin_init();
+    engine_args_init(argc, argv);
 
     // System scheduling + lifecycle hooks
     engine_register_systems();
@@ -152,12 +154,19 @@ static bool engine_init_subsystems(const char *title)
     }
 
     // Load first scene (TMX + entities + SCENE_DID_LOAD phase)
-    return engine_scene_bootstrap_load(g_startup_tmx_path);
+    if (!engine_scene_bootstrap_load(g_startup_tmx_path)) return false;
+
+#if DEBUG_BUILD
+    // Apply debug startup args (e.g. --cmd ...) after scene/content are loaded.
+    engine_phase_run(ENGINE_PHASE_DEBUG_ARGS);
+#endif
+
+    return true;
 }
 
-bool engine_init(const char *title)
+bool engine_init(const char *title, int argc, char** argv)
 {
-    if (!engine_init_subsystems(title)) {
+    if (!engine_init_subsystems(title, argc, argv)) {
         engine_shutdown();
         return false;
     }

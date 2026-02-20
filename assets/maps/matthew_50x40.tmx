@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="92">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="94">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -148,204 +148,374 @@
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="90"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
    </properties>
   </object>
   <object id="2" x="1472" y="1088" width="160" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="1"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="deadend"/>
    </properties>
   </object>
   <object id="3" x="256" y="1024" width="288" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="62"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="4" x="544" y="1120" width="32" height="96">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="62"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="5" x="576" y="1120" width="128" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="62"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="6" x="704" y="1120" width="320" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="62"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="7" x="32" y="1024" width="192" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="3"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="deadend"/>
    </properties>
   </object>
   <object id="8" x="672" y="960" width="384" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="4"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="222"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="9" x="1056" y="928" width="128" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="4"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="222"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="10" x="1248" y="896" width="160" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="5"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="90"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="11" x="1408" y="896" width="160" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="5"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="90"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="12" x="128" y="864" width="320" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="6"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="56"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="13" x="960" y="736" width="96" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="7"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="108"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="14" x="1056" y="736" width="128" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="7"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="108"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="15" x="480" y="736" width="352" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="8"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="112"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="16" x="128" y="704" width="192" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="9"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="22"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="17" x="1216" y="608" width="288" height="256">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="10"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="48"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="18" x="768" y="576" width="320" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="11"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="92"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="19" x="128" y="512" width="256" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="12"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="119"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="20" x="384" y="512" width="192" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="12"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="119"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="21" x="576" y="480" width="128" height="224">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="12"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="119"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="22" x="1216" y="384" width="352" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="13"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="32"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="23" x="768" y="384" width="288" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="14"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="78"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="24" x="64" y="320" width="384" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="15"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="18"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="25" x="512" y="288" width="64" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="16"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="18"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="26" x="576" y="288" width="128" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="16"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="18"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="27" x="896" y="192" width="352" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="17"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="88"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="28" x="1248" y="224" width="224" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="17"/>
+    <property name="distance_from_start" type="int" value="4"/>
+    <property name="door_count" type="int" value="4"/>
+    <property name="importance" type="float" value="88"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="junction"/>
    </properties>
   </object>
   <object id="29" x="32" y="64" width="128" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="18"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="30" x="160" y="96" width="32" height="96">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="18"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="31" x="192" y="96" width="256" height="192">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="18"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="32" x="448" y="96" width="256" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="18"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
    </properties>
   </object>
   <object id="33" x="1344" y="32" width="224" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="19"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="deadend"/>
    </properties>
   </object>
   <object id="34" x="832" y="32" width="288" height="128">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="20"/>
+    <property name="distance_from_start" type="int" value="5"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="deadend"/>
    </properties>
   </object>
   <object id="35" x="960" y="160" width="64" height="32">
@@ -695,7 +865,7 @@
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
-  <object id="81" name="player" x="1232.33" y="1212.67" width="16" height="16">
+  <object id="81" name="player" x="636.33" y="866.003" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/player.ent"/>
    </properties>
@@ -715,19 +885,9 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="85" name="ai_sight" x="1014.17" y="804.67" width="16" height="16">
+  <object id="86" name="mech" x="298.166" y="389" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/ai_sight.ent"/>
-   </properties>
-  </object>
-  <object id="86" name="ai_nav" x="91.5" y="122.333" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/ai_nav.ent"/>
-   </properties>
-  </object>
-  <object id="87" name="ai_patrol" x="320" y="585" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/ai_patrol.ent"/>
+    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
    </properties>
   </object>
   <object id="87" name="metal" x="980.167" y="1057.17" width="16" height="16">
@@ -750,10 +910,17 @@
     <property name="entityprefab" value="../prefabs/metal.ent"/>
    </properties>
   </object>
-  <object id="91" name="ai_hear" x="664" y="829.333" width="16" height="16">
-    <properties>
-      <property name="entityprefab" value="../prefabs/ai_hear.ent"/>
-    </properties>
+  <object id="92" name="drone" x="621.333" y="613.333" width="16" height="16">
+   <properties>
+    <property name="base_name" value="base"/>
+    <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
+   </properties>
+  </object>
+  <object id="93" name="base" x="609.333" y="379.334" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/base_station.ent"/>
+    <property name="mech_name" value="mech"/>
+   </properties>
   </object>
  </objectgroup>
 </map>

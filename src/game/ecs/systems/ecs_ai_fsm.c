@@ -1,5 +1,6 @@
 #include "game/ecs/ecs_game.h"
 #include "game/navigation/location_point.h"
+#include "game/ai/ai_debug.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -33,32 +34,33 @@ static const char* fsm_entity_label(int idx)
 }
 #endif
 
-static void ai_fsm_transition(int idx, cmp_ai_state_t* ai, ai_state_t new_state)
+/* ── ai_fsm_transition ────────────────────────────────────────────────────
+ * Single authority for writing ai->state. Also signals task lifecycle when
+ * a navigation-driven phase completes (mech HUNT → COMPLETED). */
+static void ai_fsm_transition(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
+                               ai_state_t new_state)
 {
     if (ai->state == new_state) return;
 
 #if DEBUG_BUILD
-    if (ai_debug_get_logging()) {
-        LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
-             "%s %s -> %s (timer=%.2fs target_room=%d target_valid=%d can_see=%d)",
-             fsm_entity_label(idx),
-             ai_state_str(ai->state), ai_state_str(new_state),
-             ai->state_timer,
-             (int)location_area_room_for_graph(&ai->target.area),
-             ai->target_valid ? 1 : 0,
-             ai->can_see_player ? 1 : 0);
-    }
+    AI_LOG(AI_LOG_TRANSITION,
+           "%s %s -> %s (timer=%.2fs target_room=%d target_valid=%d can_see=%d)",
+           fsm_entity_label(idx),
+           ai_state_str(ai->state), ai_state_str(new_state),
+           ai->state_timer,
+           (int)location_area_room_for_graph(&facts->target.area),
+           facts->target_valid ? 1 : 0,
+           facts->can_see_target ? 1 : 0);
 #else
     (void)idx;
 #endif
 
-    ai->prev_state = ai->state;
-    ai->state = new_state;
+    ai->prev_state  = ai->state;
+    ai->state       = new_state;
     ai->state_timer = 0.0f;
 
-    /* Done pursuing an external / debug target — home navigation uses home_* only. */
     if (new_state == AI_STATE_RETURNING)
-        ai->target_valid = false;
+        facts->target_valid = false;
 
     if (new_state != AI_STATE_SEARCHING) {
         ai->search_goal_active = false;
@@ -69,7 +71,18 @@ static void ai_fsm_transition(int idx, cmp_ai_state_t* ai, ai_state_t new_state)
         ai->patrol_pause_timer = 0.0f;
     }
     if (new_state != AI_STATE_ENGAGED) {
-        ai->seen_timer = 0.0f;
+        facts->seen_timer = 0.0f;
+    }
+
+    /* Signal task lifecycle: if a mech is hunting and the FSM moves to a
+       terminal state (RETURNING or PATROL), the hunt is over. */
+    if ((new_state == AI_STATE_RETURNING || new_state == AI_STATE_PATROL) &&
+        (ecs_mask[idx] & (CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) ==
+                         (CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) {
+        if (cmp_ai_task[idx].type == AI_TASK_MECH_HUNT &&
+            cmp_ai_task_meta[idx].status == AI_TASK_STATUS_RUNNING) {
+            cmp_ai_task_meta[idx].status = AI_TASK_STATUS_COMPLETED;
+        }
     }
 }
 
@@ -107,13 +120,11 @@ static bool ai_room_center(int room_id, float* out_x, float* out_y)
     return true;
 }
 
-/* Random point inside room floor area — never in a door threshold (shared door rects). */
 static bool ai_room_random_point(cmp_ai_state_t* ai, int room_id, float* out_x, float* out_y)
 {
     const area_room_t* room = NULL;
     if (!ai_room_lookup(room_id, &room) || !out_x || !out_y) return false;
 
-    /* Extra inset keeps goals away from door strips along room edges. */
     const float inset = 24.0f;
     float min_x = room->bounds_x + inset;
     float min_y = room->bounds_y + inset;
@@ -150,7 +161,6 @@ static bool ai_room_random_point(cmp_ai_state_t* ai, int room_id, float* out_x, 
         return true;
     }
 
-    /* Fallback: room center if it is valid floor (not door / not ambiguous). */
     float cx = room->bounds_x + room->bounds_w * 0.5f;
     float cy = room->bounds_y + room->bounds_h * 0.5f;
     {
@@ -170,7 +180,6 @@ static bool ai_room_random_point(cmp_ai_state_t* ai, int room_id, float* out_x, 
 
 #define AI_PATROL_NAV_FAIL_GIVE_UP 10
 
-/* Mirrors nav_plan_entity_room (see ecs_nav_plan.c). */
 static int ai_entity_room_for_plan(float px, float py, const cmp_nav_plan_t* plan)
 {
     room_id_t rid = ROOM_ID_INVALID;
@@ -221,13 +230,11 @@ static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float 
     return dx * dx + dy * dy <= r * r;
 }
 
-/* Investigation is complete only after door segments: on final strategic step, clear of door
-   geometry, and within arrival radius of the effective target (not nav REACHED alone — that
-   often reflects the previous segment because ai_fsm runs before nav_plan_segment). */
-static bool ai_investigation_point_reached(int idx, const cmp_ai_state_t* ai,
-                                           const cmp_nav_plan_t* plan, const cmp_nav_intent_t* nav)
+static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
+                                           const cmp_nav_plan_t* plan,
+                                           const cmp_nav_intent_t* nav)
 {
-    if (!ai->target_valid || !plan || !plan->route_valid || plan->strategic_route.count <= 0)
+    if (!facts->target_valid || !plan || !plan->route_valid || plan->strategic_route.count <= 0)
         return false;
     if (plan->strategic_step_index < plan->strategic_route.count - 1)
         return false;
@@ -239,11 +246,11 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_state_t* ai,
 
     int firm_room = ai_entity_room_for_plan(px, py, plan);
     if (firm_room >= 0
-        && !location_area_contains_graph_room(&ai->target.area, firm_room))
+        && !location_area_contains_graph_room(&facts->target.area, firm_room))
         return false;
 
     float gx, gy;
-    if (!location_point_resolve_for_nav(&ai->target, &gx, &gy))
+    if (!location_point_resolve_for_nav(&facts->target, &gx, &gy))
         return false;
 
     float r = ai_effective_arrival_radius(plan, nav);
@@ -285,7 +292,6 @@ static void ai_plan_nav_location(ecs_entity_t e, int current_room, const locatio
         return;
     }
 
-    /* NAV_PLAN resolves room-only goals to room center inside the segment layer. */
     cmp_nav_plan_set_goal(e, *loc);
 }
 
@@ -306,7 +312,6 @@ static bool ai_choose_patrol_room(int current_room, const cmp_ai_patrol_t* patro
     int candidates[ROOM_GRAPH_MAX_ROOMS];
     int candidate_count = 0;
 
-    /* 0 = roam only inside home_room (stay in spawn room). */
     if (patrol->patrol_hops == 0) {
         if (ai->home_room < 0) return false;
         candidates[candidate_count++] = ai->home_room;
@@ -348,51 +353,52 @@ static bool ai_choose_patrol_room(int current_room, const cmp_ai_patrol_t* patro
     return true;
 }
 
-static void ai_choose_patrol_goal(int idx, int current_room, const cmp_ai_patrol_t* patrol, cmp_ai_state_t* ai)
+static void ai_choose_patrol_goal(int idx, int current_room, const cmp_ai_patrol_t* patrol,
+                                  cmp_ai_state_t* ai)
 {
     int patrol_room = -1;
     if (!ai_choose_patrol_room(current_room, patrol, ai, &patrol_room)) return;
 
     float patrol_x = cmp_pos[idx].x;
     float patrol_y = cmp_pos[idx].y;
-    /* TEMP: favor room center for patrol goals (more stable than random in narrow rooms). */
     if (!ai_room_center(patrol_room, &patrol_x, &patrol_y)) {
         if (!ai_room_random_point(ai, patrol_room, &patrol_x, &patrol_y)) {
             return;
         }
     }
 
-    ai->patrol_goal_room = patrol_room;
-    ai->patrol_goal_x = patrol_x;
-    ai->patrol_goal_y = patrol_y;
+    ai->patrol_goal_room   = patrol_room;
+    ai->patrol_goal_x      = patrol_x;
+    ai->patrol_goal_y      = patrol_y;
     ai->patrol_goal_active = true;
 }
 
-static void ai_choose_search_goal(int current_room, cmp_ai_state_t* ai)
+static void ai_choose_search_goal(int current_room, cmp_ai_state_t* ai,
+                                  const cmp_ai_facts_t* facts)
 {
     ai->search_goal_active = false;
 
-    if (!ai->target_valid
-        || !location_area_contains_graph_room(&ai->target.area, current_room))
+    if (!facts->target_valid
+        || !location_area_contains_graph_room(&facts->target.area, current_room))
         return;
 
-    int search_room = (int)location_area_room_for_graph(&ai->target.area);
+    int search_room = (int)location_area_room_for_graph(&facts->target.area);
     if (search_room < 0) return;
 
     float goal_x, goal_y;
     if (ai->search_point_index == 0) {
-        if (!location_point_resolve_for_nav(&ai->target, &goal_x, &goal_y))
+        if (!location_point_resolve_for_nav(&facts->target, &goal_x, &goal_y))
             return;
     } else if (!ai_room_random_point(ai, search_room, &goal_x, &goal_y)) {
         return;
     }
 
-    ai->search_goal_x = goal_x;
-    ai->search_goal_y = goal_y;
+    ai->search_goal_x      = goal_x;
+    ai->search_goal_y      = goal_y;
     ai->search_goal_active = true;
 }
 
-static void ai_fsm_update_transitions(int idx, cmp_ai_state_t* ai,
+static void ai_fsm_update_transitions(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
                                       int current_room, float dt,
                                       const cmp_nav_intent_t* nav,
                                       const cmp_nav_plan_t* plan)
@@ -400,65 +406,105 @@ static void ai_fsm_update_transitions(int idx, cmp_ai_state_t* ai,
     (void)current_room;
     ai->state_timer += dt;
 
-    if (ai->can_see_player) {
-        ai->seen_timer += dt;
+    /* ── Arbitrator interrupt (highest priority — FSM executes it immediately) */
+    if (ai->arb.interrupt_pending) {
+        if (ai->arb.interrupt_nav_valid) {
+            facts->target       = ai->arb.interrupt_nav_target;
+            facts->target_valid = true;
+            ai->search_goal_active = false;
+            ai->patrol_goal_active = false;
+            facts->seen_timer      = 0.0f;
+            if (ai->arb.interrupt_timeout > 0.0f)
+                ai->investigate_timeout = ai->arb.interrupt_timeout;
+        }
+        ai_fsm_transition(idx, ai, facts, ai->arb.interrupt_target);
+        if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK_META)) != 0 &&
+            cmp_ai_task_meta[idx].status == AI_TASK_STATUS_SUSPENDED) {
+            cmp_ai_task_meta[idx].resume_requested = true;
+        }
+        ai->arb.interrupt_pending = false;
+        ai->arb.interrupt_from_task = false;
+        ai->state_timer = 0.0f;
+        return;
+    }
+
+    /* ── Sight-driven ENGAGED transition */
+    bool allow_sight_interrupt = true;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK_META)) != 0) {
+        const ai_task_policy_t* pol = &cmp_ai_task_meta[idx].policy;
+        if (pol->active && (pol->blocked_mask & PERCEPT_MASK_SIGHT) != 0) {
+            allow_sight_interrupt = false;
+        }
+    }
+
+    if (facts->can_see_target && allow_sight_interrupt) {
+        facts->seen_timer += dt;
         if (ai->state != AI_STATE_ENGAGED) {
-            ai_fsm_transition(idx, ai, AI_STATE_ENGAGED);
+            ai_fsm_transition(idx, ai, facts, AI_STATE_ENGAGED);
         }
         return;
     }
 
-    ai->seen_timer = 0.0f;
+    facts->seen_timer = 0.0f;
 
     switch (ai->state) {
         case AI_STATE_IDLE:
             break;
 
         case AI_STATE_PATROL:
-            /* patrol_hops==0 means home-room roam, not "disable patrol". */
             break;
 
         case AI_STATE_SUSPICIOUS:
             if (ai->state_timer >= ai->suspicious_timeout) {
-                if (ai->target_valid) ai_fsm_transition(idx, ai, AI_STATE_INVESTIGATING);
-                else ai_fsm_transition(idx, ai, AI_STATE_PATROL);
+                if (facts->target_valid) ai_fsm_transition(idx, ai, facts, AI_STATE_INVESTIGATING);
+                else                     ai_fsm_transition(idx, ai, facts, AI_STATE_PATROL);
             }
             break;
 
-        case AI_STATE_INVESTIGATING:
-            if (!ai->target_valid) {
-                ai_fsm_transition(idx, ai, AI_STATE_RETURNING);
-            } else if (nav && nav->status == NAV_INTENT_FAILED && nav->fail_count >= 3) {
-                /* Persistent path failure — search the room instead of spinning on investigate. */
-                ai_fsm_transition(idx, ai, AI_STATE_SEARCHING);
-            } else if (nav && plan && ai_investigation_point_reached(idx, ai, plan, nav)) {
-                ai_fsm_transition(idx, ai, AI_STATE_SEARCHING);
-            } else if (ai->state_timer > ai->investigate_timeout) {
-                ai_fsm_transition(idx, ai, AI_STATE_SEARCHING);
+        case AI_STATE_INVESTIGATING: {
+            bool task_locks_investigating = false;
+            if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 &&
+                cmp_ai_task[idx].type == AI_TASK_DRONE_RADIO) {
+                task_locks_investigating = true;
+            }
+
+            if (!facts->target_valid) {
+                ai_fsm_transition(idx, ai, facts, AI_STATE_RETURNING);
+            } else if (!task_locks_investigating &&
+                       nav && nav->status == NAV_INTENT_FAILED && nav->fail_count >= 3) {
+                ai_fsm_transition(idx, ai, facts, AI_STATE_SEARCHING);
+            } else if (!task_locks_investigating &&
+                       nav && plan && ai_investigation_point_reached(idx, facts, plan, nav)) {
+                ai_fsm_transition(idx, ai, facts, AI_STATE_SEARCHING);
+            } else if (!task_locks_investigating &&
+                       ai->state_timer > ai->investigate_timeout) {
+                ai_fsm_transition(idx, ai, facts, AI_STATE_SEARCHING);
             }
             break;
+        }
 
         case AI_STATE_SEARCHING:
-            if (!ai->target_valid || ai->state_timer > ai->search_timeout) {
-                ai_fsm_transition(idx, ai, AI_STATE_RETURNING);
+            if (!facts->target_valid || ai->state_timer > ai->search_timeout) {
+                ai_fsm_transition(idx, ai, facts, AI_STATE_RETURNING);
             }
             break;
 
         case AI_STATE_ENGAGED:
-            ai_fsm_transition(idx, ai, AI_STATE_SUSPICIOUS);
+            ai_fsm_transition(idx, ai, facts, AI_STATE_SUSPICIOUS);
             break;
 
         case AI_STATE_RETURNING:
             break;
 
         default:
-            ai_fsm_transition(idx, ai, AI_STATE_IDLE);
+            ai_fsm_transition(idx, ai, facts, AI_STATE_IDLE);
             break;
     }
 }
 
 static void ai_fsm_update_goal(int idx, int current_room, float dt,
-                               const cmp_ai_patrol_t* patrol, cmp_ai_state_t* ai)
+                               const cmp_ai_patrol_t* patrol, cmp_ai_state_t* ai,
+                               cmp_ai_facts_t* facts)
 {
     cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
     ecs_entity_t e = handle_from_index(idx);
@@ -480,7 +526,6 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 break;
             }
 
-            /* Longer stuck / repath budget while patrolling so far goals can be reached. */
             if (ai->patrol_goal_active) {
                 nav->stuck_timeout_sec   = 3.5f;
                 nav->repath_cooldown_sec = 0.4f;
@@ -492,7 +537,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                                         ai->patrol_goal_x,
                                         ai->patrol_goal_y,
                                         &cmp_nav_plan[idx], nav)) {
-                ai->patrol_prev_room = ai->patrol_goal_room;
+                ai->patrol_prev_room   = ai->patrol_goal_room;
                 ai->patrol_goal_active = false;
                 ai->patrol_pause_timer = patrol ? ai_patrol_pause_duration(patrol, ai) : 0.0f;
                 cmp_nav_plan_clear(e);
@@ -500,11 +545,9 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 break;
             }
 
-            /* Keep the same patrol point and retry pathfinding — do not pick a new random
-               goal on the first A* failure (common for long paths). */
             if (ai->patrol_goal_active && nav->status == NAV_INTENT_FAILED) {
                 if (nav->fail_count >= AI_PATROL_NAV_FAIL_GIVE_UP) {
-                    ai->patrol_prev_room = ai->patrol_goal_room;
+                    ai->patrol_prev_room   = ai->patrol_goal_room;
                     ai->patrol_goal_active = false;
                     ai->patrol_pause_timer = patrol ? ai_patrol_pause_duration(patrol, ai) : 0.0f;
                     cmp_nav_plan_clear(e);
@@ -545,26 +588,23 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             break;
 
         case AI_STATE_INVESTIGATING:
-            if (!ai->target_valid) {
+            if (!facts->target_valid) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
                 break;
             }
-            /* Completion is decided in ai_fsm_update_transitions (spatial + final segment),
-               not nav REACHED — REACHED often reflects a door segment; ai_fsm runs before
-               nav_plan assigns the next segment. */
-            ai_plan_nav_location(e, current_room, &ai->target);
+            ai_plan_nav_location(e, current_room, &facts->target);
             break;
 
         case AI_STATE_SEARCHING:
-            if (!ai->target_valid) {
+            if (!facts->target_valid) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
                 break;
             }
 
-            if (!location_area_contains_graph_room(&ai->target.area, current_room)) {
-                ai_plan_nav_location(e, current_room, &ai->target);
+            if (!location_area_contains_graph_room(&facts->target.area, current_room)) {
+                ai_plan_nav_location(e, current_room, &facts->target);
                 break;
             }
 
@@ -575,12 +615,12 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             }
 
             if (!ai->search_goal_active) {
-                ai_choose_search_goal(current_room, ai);
+                ai_choose_search_goal(current_room, ai, facts);
             }
 
             if (ai->search_goal_active) {
                 cmp_nav_plan_set_goal(e, location_point_room(
-                    location_area_room_for_graph(&ai->target.area),
+                    location_area_room_for_graph(&facts->target.area),
                     ai->search_goal_x, ai->search_goal_y));
             } else {
                 cmp_nav_plan_clear(e);
@@ -589,12 +629,12 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             break;
 
         case AI_STATE_ENGAGED:
-            if (!ai->target_valid) {
+            if (!facts->target_valid) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
                 break;
             }
-            ai_plan_nav_location(e, current_room, &ai->target);
+            ai_plan_nav_location(e, current_room, &facts->target);
             break;
 
         case AI_STATE_RETURNING: {
@@ -604,7 +644,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             if (ai_home_point_reached(idx, ai, plan, nav)) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
-                ai_fsm_transition(idx, ai, AI_STATE_PATROL);
+                ai_fsm_transition(idx, ai, facts, AI_STATE_PATROL);
             }
             break;
         }
@@ -620,12 +660,13 @@ void sys_ai_fsm_tick(float dt)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
-        const ComponentMask req = CMP_MASK(CMP_AI_STATE)
+        const ComponentMask req = CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS)
                                 | CMP_MASK(CMP_NAV_PLAN) | CMP_MASK(CMP_NAV_INTENT)
                                 | CMP_MASK(CMP_POS);
         if ((ecs_mask[idx] & req) != req) continue;
 
-        cmp_ai_state_t* ai = &cmp_ai_state[idx];
+        cmp_ai_state_t* ai    = &cmp_ai_state[idx];
+        cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         const cmp_ai_patrol_t* patrol =
             ((ecs_mask[idx] & CMP_MASK(CMP_AI_PATROL)) != 0) ? &cmp_ai_patrol[idx] : NULL;
 
@@ -651,15 +692,17 @@ void sys_ai_fsm_tick(float dt)
 
         int current_room = ai_entity_room_for_plan(
             cmp_pos[idx].x, cmp_pos[idx].y, &cmp_nav_plan[idx]);
-        if (ai->target_valid && !location_point_strategic_valid(&ai->target)
-            && ai->target.has_position) {
-            ai->target.area = world_areas_location_at_point(ai->target.x, ai->target.y);
-            ai->target_valid = location_point_strategic_valid(&ai->target);
+
+        /* Defensive: repair a target that has world coords but no valid area yet. */
+        if (facts->target_valid && !location_point_strategic_valid(&facts->target)
+            && facts->target.has_position) {
+            facts->target.area   = world_areas_location_at_point(facts->target.x, facts->target.y);
+            facts->target_valid  = location_point_strategic_valid(&facts->target);
         }
 
-        ai_fsm_update_transitions(idx, ai, current_room, dt,
+        ai_fsm_update_transitions(idx, ai, facts, current_room, dt,
                                   &cmp_nav_intent[idx], &cmp_nav_plan[idx]);
-        ai_fsm_update_goal(idx, current_room, dt, patrol, ai);
+        ai_fsm_update_goal(idx, current_room, dt, patrol, ai, facts);
     }
 }
 

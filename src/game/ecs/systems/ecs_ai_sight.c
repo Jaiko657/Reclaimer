@@ -135,41 +135,45 @@ static bool closed_door_blocks_sight(int idx,
 void sys_ai_sight_impl(float dt)
 {
     static const float k_ai_sight_fov_grace_sec = 0.4f;
-    ecs_entity_t player = ecs_find_player();
-    const int player_idx = ent_index_checked(player);
 
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req = CMP_MASK(CMP_AI_SIGHT) | CMP_MASK(CMP_AI_STATE)
+                                | CMP_MASK(CMP_AI_FACTS)
                                 | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
 
         cmp_ai_sight_t* sight = &cmp_ai_sight[idx];
-        cmp_ai_state_t* ai    = &cmp_ai_state[idx];
+        cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
 
         /* was_visible reads last frame's value — set by sys_perception_process */
-        const bool was_visible = ai->can_see_player;
+        const bool was_visible = facts->can_see_target;
         if (sight->sight_grace_timer > 0.0f) {
             sight->sight_grace_timer -= dt;
             if (sight->sight_grace_timer < 0.0f) sight->sight_grace_timer = 0.0f;
         }
 
-        bool  player_visible = false;
-        float player_x = 0.0f;
-        float player_y = 0.0f;
+        bool target_visible = false;
+        ecs_entity_t target_ent = ecs_null();
+        float target_x = 0.0f;
+        float target_y = 0.0f;
 
-        if (player_idx >= 0 && idx != player_idx &&
-            (ecs_mask[player_idx] & CMP_MASK(CMP_POS))) {
+        /* Find first entity matching target_mask that's in range and LOS */
+        for (int target_idx = 0; target_idx < ECS_MAX_ENTITIES; ++target_idx) {
+            if (!ecs_alive_idx(target_idx) || target_idx == idx) continue;
+            if ((ecs_mask[target_idx] & sight->target_mask) == 0) continue;
+            if ((ecs_mask[target_idx] & CMP_MASK(CMP_POS)) == 0) continue;
 
-            player_x = cmp_pos[player_idx].x;
-            player_y = cmp_pos[player_idx].y;
+            target_ent = handle_from_index(target_idx);
+            target_x = cmp_pos[target_idx].x;
+            target_y = cmp_pos[target_idx].y;
 
-            const float dx    = player_x - cmp_pos[idx].x;
-            const float dy    = player_y - cmp_pos[idx].y;
+            const float dx    = target_x - cmp_pos[idx].x;
+            const float dy    = target_y - cmp_pos[idx].y;
             const float range = sight->sight_range;
             const bool in_range = (range <= 0.0f) ||
                                   (dx * dx + dy * dy <= range * range);
-            const bool in_fov = sight_in_fov(idx, player_x, player_y) ||
+            const bool in_fov = sight_in_fov(idx, target_x, target_y) ||
                                 (sight->sight_grace_timer > 0.0f);
 
             float hx = 0.0f, hy = 0.0f;
@@ -181,87 +185,87 @@ void sys_ai_sight_impl(float dt)
             /* Step 1: geometry LOS (walls / collision subtiles) */
             bool geometry_clear = in_range && in_fov && world_has_line_of_sight(
                 cmp_pos[idx].x, cmp_pos[idx].y,
-                player_x, player_y, range, hx, hy);
+                target_x, target_y, range, hx, hy);
 
             /* Step 2: a closed door blocks sight the same way a wall does */
             bool sight_clear = geometry_clear &&
                 !closed_door_blocks_sight(idx,
                                           cmp_pos[idx].x, cmp_pos[idx].y,
-                                          player_x, player_y);
+                                          target_x, target_y);
 
             /* Step 3: room_chase check (if enabled, only pursue if in connected rooms/doors) */
-            player_visible = sight_clear;
-            if (player_visible && sight->room_chase) {
+            target_visible = sight_clear;
+            if (target_visible && sight->room_chase) {
                 location_area_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
-                location_area_t player_loc = world_areas_location_at_point(player_x, player_y);
+                location_area_t target_loc = world_areas_location_at_point(target_x, target_y);
 
                 bool same_location = false;
                 /* Both in same room */
-                if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && player_loc.type == LOCATION_AREA_TYPE_ROOM) {
-                    same_location = (ai_loc.room.room_id == player_loc.room.room_id);
+                if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && target_loc.type == LOCATION_AREA_TYPE_ROOM) {
+                    same_location = (ai_loc.room.room_id == target_loc.room.room_id);
                 }
                 /* Both in same door */
-                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && player_loc.type == LOCATION_AREA_TYPE_DOOR) {
-                    same_location = (ai_loc.door.room_a == player_loc.door.room_a &&
-                                    ai_loc.door.room_b == player_loc.door.room_b);
+                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && target_loc.type == LOCATION_AREA_TYPE_DOOR) {
+                    same_location = (ai_loc.door.room_a == target_loc.door.room_a &&
+                                    ai_loc.door.room_b == target_loc.door.room_b);
                 }
-                /* AI in room, player in adjacent door (or vice versa) */
-                else if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && player_loc.type == LOCATION_AREA_TYPE_DOOR) {
-                    same_location = (ai_loc.room.room_id == player_loc.door.room_a ||
-                                    ai_loc.room.room_id == player_loc.door.room_b);
+                /* AI in room, target in adjacent door (or vice versa) */
+                else if (ai_loc.type == LOCATION_AREA_TYPE_ROOM && target_loc.type == LOCATION_AREA_TYPE_DOOR) {
+                    same_location = (ai_loc.room.room_id == target_loc.door.room_a ||
+                                    ai_loc.room.room_id == target_loc.door.room_b);
                 }
-                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && player_loc.type == LOCATION_AREA_TYPE_ROOM) {
-                    same_location = (player_loc.room.room_id == ai_loc.door.room_a ||
-                                    player_loc.room.room_id == ai_loc.door.room_b);
+                else if (ai_loc.type == LOCATION_AREA_TYPE_DOOR && target_loc.type == LOCATION_AREA_TYPE_ROOM) {
+                    same_location = (target_loc.room.room_id == ai_loc.door.room_a ||
+                                    target_loc.room.room_id == ai_loc.door.room_b);
                 }
 
-                player_visible = same_location;
+                target_visible = same_location;
             }
+
+            if (target_visible) break;
         }
 
-        if (player_visible) {
+        if (target_visible) {
             sight->sight_grace_timer = k_ai_sight_fov_grace_sec;
 
-            location_point_t player_loc_pt = location_point_from_world(player_x, player_y);
+            location_point_t target_loc_pt = location_point_from_world(target_x, target_y);
 
             perception_event_t ev = {0};
             ev.sight_seen.type     = PERCEPT_EVENT_SIGHT_TARGET_SEEN;
-            ev.sight_seen.subject  = player;
-            ev.sight_seen.location = player_loc_pt;
+            ev.sight_seen.subject  = target_ent;
+            ev.sight_seen.location = target_loc_pt;
             bool pushed = cmp_perception_inbox_push(idx, &ev);
-            int player_room_for_log = (int)location_area_room_for_graph(&player_loc_pt.area);
+            int target_room_for_log = (int)location_area_room_for_graph(&target_loc_pt.area);
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                           "perception/sight: emit seen listener=%d (%s) player_room=%d pushed=%d\n",
-                           idx, ai_sight_label(idx), player_room_for_log, pushed ? 1 : 0);
+                           "perception/sight: emit seen listener=%d (%s) target_room=%d pushed=%d\n",
+                           idx, ai_sight_label(idx), target_room_for_log, pushed ? 1 : 0);
 
             if (!was_visible) {
-                int player_room = (int)location_area_room_for_graph(&player_loc_pt.area);
+                int target_room = (int)location_area_room_for_graph(&target_loc_pt.area);
                 PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                               "perception/sight: %s LOS gained, player_room=%d "
-                               "player=(%.0f,%.0f)\n",
-                               ai_sight_label(idx), player_room,
-                               player_x, player_y);
+                               "perception/sight: %s LOS gained, target_room=%d "
+                               "target=(%.0f,%.0f)\n",
+                               ai_sight_label(idx), target_room,
+                               target_x, target_y);
             }
         } else if (was_visible) {
-            /* Player just disappeared — push a LOST event so process can infer door traversal */
-            location_point_t last_loc = location_point_room(
-                ai->last_seen_room, ai->last_seen_x, ai->last_seen_y);
-
+            /* Target just disappeared — push a LOST event so process can infer door traversal */
             perception_event_t ev = {0};
             ev.sight_lost.type          = PERCEPT_EVENT_SIGHT_TARGET_LOST;
-            ev.sight_lost.subject       = player;
-            ev.sight_lost.last_location = last_loc;
+            ev.sight_lost.subject       = facts->seen_target;
+            ev.sight_lost.last_location = facts->last_seen_loc;
             bool pushed = cmp_perception_inbox_push(idx, &ev);
+            int last_room = (int)location_area_room_for_graph(&facts->last_seen_loc.area);
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
                            "perception/sight: emit lost listener=%d (%s) last_room=%d pushed=%d\n",
-                           idx, ai_sight_label(idx), ai->last_seen_room, pushed ? 1 : 0);
+                           idx, ai_sight_label(idx), last_room, pushed ? 1 : 0);
 
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
                            "perception/sight: %s LOS lost, last_seen=(%.0f,%.0f) "
-                           "last_seen_room=%d\n",
+                           "last_room=%d\n",
                            ai_sight_label(idx),
-                           ai->last_seen_x, ai->last_seen_y,
-                           ai->last_seen_room);
+                           facts->last_seen_loc.x, facts->last_seen_loc.y,
+                           last_room);
         }
     }
 }

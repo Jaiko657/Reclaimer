@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include "engine/ecs/ecs.h"
 
-bool engine_init(const char *title);
+bool engine_init(const char *title, int argc, char** argv);
 int  engine_run(void);
 void engine_shutdown(void);
 

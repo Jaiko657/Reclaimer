@@ -10,6 +10,9 @@ void sys_nav_intent_update_adapt(float dt, const input_t* in);
 void sys_nav_follow_path_adapt(float dt, const input_t* in);
 void sys_ai_sight_adapt(float dt, const input_t* in);
 void sys_ai_hearing_adapt(float dt, const input_t* in);
+void sys_task_perception_filter_adapt(float dt, const input_t* in);
+void sys_ai_task_tick_adapt(float dt, const input_t* in);
+void sys_ai_arbitrate_adapt(float dt, const input_t* in);
 void sys_ai_fsm_tick_adapt(float dt, const input_t* in);
 void sys_perception_process_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
@@ -41,10 +44,13 @@ void schedule_systems_game_register_all(void)
 #endif
 
     engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
-    engine_scheduler_register(PHASE_PHYSICS, 58, sys_ai_hearing_adapt, "ai_hearing_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 58, sys_task_perception_filter_adapt, "ai_task_perception_filter");
     engine_scheduler_register(PHASE_PHYSICS, 59, sys_perception_process_adapt, "ai_perception_process");
-    engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_fsm_tick_adapt, "ai_fsm_tick");
-    engine_scheduler_register(PHASE_PHYSICS, 62, sys_nav_plan_strategic_adapt, "nav_plan_strategic");
+    engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_task_tick_adapt, "ai_task_tick");
+    engine_scheduler_register(PHASE_PHYSICS, 61, sys_ai_arbitrate_adapt, "ai_arbitrate");
+    engine_scheduler_register(PHASE_PHYSICS, 62, sys_ai_fsm_tick_adapt, "ai_fsm_tick");
+    engine_scheduler_register(PHASE_PHYSICS, 63, sys_nav_plan_strategic_adapt, "nav_plan_strategic");
     engine_scheduler_register(PHASE_PHYSICS, 65, sys_nav_plan_segment_adapt, "nav_plan_segment");
     engine_scheduler_register(PHASE_PHYSICS, 75, sys_nav_intent_update_adapt, "nav_intent_update");
     engine_scheduler_register(PHASE_PHYSICS, 80, sys_nav_follow_path_adapt, "nav_follow_path");

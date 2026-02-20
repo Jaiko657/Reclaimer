@@ -10,6 +10,10 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_ai_sight_ops());
     pf_register_set(pf_component_ai_hearing_ops());
     pf_register_set(pf_component_ai_patrol_ops());
+    pf_register_set(pf_component_ai_role_ops());
+    pf_register_set(pf_component_ai_task_ops());
+    pf_register_set(pf_component_ai_base_ops());
+    pf_register_set(pf_component_tardas_ops());
     pf_register_set(pf_component_ai_state_ops());
     pf_register_set(pf_component_nav_intent_ops());
     pf_register_set(pf_component_nav_plan_ops());

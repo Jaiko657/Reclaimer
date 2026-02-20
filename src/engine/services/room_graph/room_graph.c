@@ -36,6 +36,59 @@ static int idx_for_room_id(int room_id)
     return -1;
 }
 
+static bool bfs_find_first_match(int source_room_id,
+                                 room_graph_room_predicate_fn predicate,
+                                 void* user,
+                                 int* out_room_id,
+                                 int* out_distance)
+{
+    if (!predicate) return false;
+    int start = idx_for_room_id(source_room_id);
+    if (start < 0) return false;
+
+    int dist[ROOM_GRAPH_MAX_ROOMS];
+    memset(dist, -1, sizeof(dist));
+
+    int queue[ROOM_GRAPH_MAX_ROOMS];
+    int head = 0, tail = 0;
+
+    dist[start] = 0;
+    queue[tail++] = start;
+
+    while (head < tail) {
+        int ci = queue[head++];
+        int room_id = g_rooms[ci].room_id;
+
+        if (predicate(room_id, user)) {
+            if (out_room_id) *out_room_id = room_id;
+            if (out_distance) *out_distance = dist[ci];
+            return true;
+        }
+
+        const room_node_t* n = &g_rooms[ci];
+        for (int e = 0; e < n->edge_count; ++e) {
+            int ni = n->edges[e].neighbor_idx;
+            if (dist[ni] >= 0) continue;
+            dist[ni] = dist[ci] + 1;
+            queue[tail++] = ni;
+        }
+    }
+
+    return false;
+}
+
+static bool room_is_dead_end_from_metadata_or_degree(int room_id, void* user)
+{
+    (void)user;
+
+    const area_room_t* room = world_areas_room_by_id((room_id_t)room_id);
+    if (room && room->meta.type == AREA_ROOM_TYPE_DEADEND) return true;
+
+    int idx = idx_for_room_id(room_id);
+    if (idx < 0) return false;
+    return g_rooms[idx].edge_count <= 1;
+}
+
 static void add_edge(int from_idx, int to_idx, int connector_id)
 {
     room_node_t* n = &g_rooms[from_idx];
@@ -132,6 +185,14 @@ int room_graph_distance(int room_a, int room_b)
         }
     }
     return -1;
+}
+
+int room_graph_room_degree(int room_id)
+{
+    if (!g_ready) return -1;
+    int idx = idx_for_room_id(room_id);
+    if (idx < 0) return -1;
+    return g_rooms[idx].edge_count;
 }
 
 // ---- ring queries -----------------------------------------------------------
@@ -378,6 +439,29 @@ bool room_graph_find_route_weighted(int room_a, int room_b,
     }
 
     return true;
+}
+
+bool room_graph_find_nearest_room_matching(int source_room_id,
+                                           room_graph_room_predicate_fn predicate,
+                                           void* user,
+                                           int* out_room_id,
+                                           int* out_distance)
+{
+    if (out_room_id) *out_room_id = -1;
+    if (out_distance) *out_distance = -1;
+    if (!g_ready) return false;
+    return bfs_find_first_match(source_room_id, predicate, user, out_room_id, out_distance);
+}
+
+bool room_graph_find_nearest_dead_end_room(int source_room_id,
+                                           int* out_room_id,
+                                           int* out_distance)
+{
+    return room_graph_find_nearest_room_matching(source_room_id,
+                                                 room_is_dead_end_from_metadata_or_degree,
+                                                 NULL,
+                                                 out_room_id,
+                                                 out_distance);
 }
 
 // ---- debug overlay data access (used by renderer_debug.c) -------------------

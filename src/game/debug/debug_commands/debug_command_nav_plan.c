@@ -293,23 +293,23 @@ static void sys_nav_target_input(const input_t* in)
        writing directly to nav_plan.  The FSM owns the nav_plan goal every
        frame (idle/suspicious clears it, etc.), so we must tell the FSM what
        to do — otherwise our goal is erased within the same physics tick. */
-    if (ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) {
-        cmp_ai_state_t* ai = &cmp_ai_state[idx];
+    if ((ecs_mask[idx] & (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS))) ==
+                         (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS))) {
+        cmp_ai_state_t* ai    = &cmp_ai_state[idx];
+        cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
 
         /* Write the target the FSM will chase. */
-        ai->target       = loc;
-        ai->target_valid = true;
+        facts->target       = loc;
+        facts->target_valid = true;
+        facts->seen_timer   = 0.0f;
 
-        /* Force INVESTIGATING state — replicates what ai_fsm_transition does. */
-        ai->prev_state           = ai->state;
-        ai->state                = AI_STATE_INVESTIGATING;
-        ai->state_timer          = 0.0f;
-        ai->search_goal_active   = false;
-        ai->patrol_goal_active   = false;
-        ai->seen_timer           = 0.0f;
-        /* Give a generous timeout so the entity keeps navigating long enough
-           to actually arrive, rather than falling into SEARCHING immediately. */
-        ai->investigate_timeout  = 120.0f;
+        /* Request an INVESTIGATING interrupt via the arbitration slot so the
+           FSM (the sole state writer) handles the transition next tick. */
+        ai->arb.interrupt_pending    = true;
+        ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
+        ai->arb.interrupt_nav_target = loc;
+        ai->arb.interrupt_nav_valid  = true;
+        ai->arb.interrupt_timeout    = 120.0f;
 
         dbgcmd_replyf("nav_target: drove FSM of '%s' to INVESTIGATING room %d (%s resolved %.0f,%.0f)\n",
                label, goal_room,

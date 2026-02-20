@@ -81,8 +81,8 @@ void draw_game_debug_ai_sight_overlay(const render_view_t* view)
         if (range <= 0.0f) continue;
 
         bool can_see = false;
-        if (ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) {
-            can_see = cmp_ai_state[idx].can_see_player;
+        if (ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS)) {
+            can_see = cmp_ai_facts[idx].can_see_target;
         }
 
         gfx_color c = can_see ? see_color : idle_color;

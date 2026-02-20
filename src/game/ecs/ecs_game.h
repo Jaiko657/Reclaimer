@@ -42,6 +42,26 @@ typedef enum {
     NAV_INTENT_FAILED,
 } nav_intent_status_t;
 
+typedef enum {
+    AI_ROLE_GUARD = 0,
+    AI_ROLE_THIEF,
+    AI_ROLE_DRONE,
+    AI_ROLE_MECH,
+} ai_role_t;
+
+typedef enum {
+    AI_TASK_NONE = 0,
+    AI_TASK_THIEF_SEEK,
+    AI_TASK_THIEF_APPROACH,
+    AI_TASK_THIEF_STEAL,
+    AI_TASK_THIEF_RELOCATE,
+    AI_TASK_THIEF_DROP,
+    AI_TASK_DRONE_PATROL,
+    AI_TASK_DRONE_RADIO,
+    AI_TASK_MECH_WAIT,
+    AI_TASK_MECH_HUNT,
+} ai_task_type_t;
+
 // ===== Game component storage types =====
 typedef struct {
     ecs_entity_t held_gun;
@@ -94,6 +114,73 @@ typedef struct {
     bool two_phase_door;  // Use two-phase door crossing (handoff + entry), or direct crossing
 } cmp_nav_plan_t;
 
+/* ── Perception facts — written only by perception systems, read by FSM ── */
+typedef struct {
+    bool             can_see_target;
+    ecs_entity_t     seen_target;
+    location_point_t last_seen_loc;
+    float            seen_timer;
+    location_point_t target;
+    bool             target_valid;
+    /* Transient interrupt signals: set by perception_process (prio 59),
+       consumed and cleared by arbitrator (prio 61) within the same frame. */
+    bool             sound_interrupt_pending;
+    location_point_t sound_interrupt_loc;
+    /* Ally report signal: set by perception_process on PERCEPT_EVENT_ALLY_REPORT.
+       Consumed by task layer (mech task wake-up). */
+    bool             ally_report_pending;
+    ecs_entity_t     ally_report_reporter;
+    ecs_entity_t     ally_report_subject;
+    location_point_t ally_report_loc;
+} cmp_ai_facts_t;
+
+/* ── Task interrupt policy — owned by task, read by filter + arbitrator ── */
+typedef uint32_t perception_event_mask_t;
+#define PERCEPT_MASK(t)    (1u << (unsigned)(t))
+#define PERCEPT_MASK_SIGHT (PERCEPT_MASK(PERCEPT_EVENT_SIGHT_TARGET_SEEN) | \
+                            PERCEPT_MASK(PERCEPT_EVENT_SIGHT_TARGET_LOST))
+#define PERCEPT_MASK_SOUND (PERCEPT_MASK(PERCEPT_EVENT_SOUND_NOISE) | \
+                            PERCEPT_MASK(PERCEPT_EVENT_SOUND_DOOR))
+#define PERCEPT_MASK_ALLY  PERCEPT_MASK(PERCEPT_EVENT_ALLY_REPORT)
+#define PERCEPT_MASK_ALL   (PERCEPT_MASK_SIGHT | PERCEPT_MASK_SOUND | PERCEPT_MASK_ALLY)
+
+typedef enum {
+    TASK_POLICY_DROP  = 0, /* discard blocked events */
+    TASK_POLICY_DEFER = 1, /* save blocked events for replay after task phase ends */
+} task_policy_action_t;
+
+typedef struct {
+    perception_event_mask_t blocked_mask;
+    task_policy_action_t    blocked_action;
+    bool                    active; /* false = pass everything through */
+} ai_task_policy_t;
+
+/* ── Task lifecycle status ───────────────────────────────────────────── */
+typedef enum {
+    AI_TASK_STATUS_IDLE      = 0, /* no task active */
+    AI_TASK_STATUS_RUNNING   = 1,
+    AI_TASK_STATUS_SUSPENDED = 2, /* paused by higher-priority interrupt */
+    AI_TASK_STATUS_COMPLETED = 3,
+    AI_TASK_STATUS_FAILED    = 4,
+} ai_task_status_t;
+
+/* ── Task meta component: policy + lifecycle (parallel to cmp_ai_task_t) */
+typedef struct {
+    ai_task_policy_t policy;
+    ai_task_status_t status;
+    bool             resume_requested; /* set by arbitrator to wake SUSPENDED task */
+} cmp_ai_task_meta_t;
+
+/* ── Arbitration result — written by task+arbitrator, consumed by FSM ── */
+typedef struct {
+    bool             interrupt_pending;
+    bool             interrupt_from_task; /* true when issued by task layer */
+    ai_state_t       interrupt_target;
+    location_point_t interrupt_nav_target;
+    bool             interrupt_nav_valid;
+    float            interrupt_timeout; /* override investigate_timeout if > 0 */
+} ai_arbitration_t;
+
 typedef struct {
     ai_state_t state;
     ai_state_t prev_state;
@@ -103,15 +190,6 @@ typedef struct {
     float home_y;
     room_id_t home_room;
     bool  home_initialized;
-
-    bool  can_see_player;
-    float last_seen_x;
-    float last_seen_y;
-    room_id_t last_seen_room;
-    float seen_timer;
-
-    location_point_t target;
-    bool  target_valid;
 
     float search_goal_x;
     float search_goal_y;
@@ -131,6 +209,9 @@ typedef struct {
     float suspicious_timeout;
     float investigate_timeout;
     float search_timeout;
+
+    /* Written by task tick (prio 60) or arbitrator (prio 61), consumed by FSM (prio 62). */
+    ai_arbitration_t arb;
 } cmp_ai_state_t;
 
 typedef struct {
@@ -139,6 +220,7 @@ typedef struct {
     float sight_fov_deg;       /* 360 = full circle */
     bool  room_chase;           /* only pursue if player in same room/door */
     float sight_grace_timer;   /* extends FOV grace after losing sight */
+    ComponentMask target_mask;  /* which entities to look for (e.g. CMP_MASK(CMP_PLAYER)) */
 } cmp_ai_sight_t;
 
 typedef struct {
@@ -155,7 +237,47 @@ typedef struct {
     float patrol_pause_max_sec;
 } cmp_ai_patrol_t;
 
-#define PERCEPTION_INBOX_CAP 32
+typedef struct {
+    ai_role_t role;
+} cmp_ai_role_t;
+
+typedef struct {
+    char mech_name[64];
+    ecs_entity_t mech_handle;
+} cmp_ai_base_t;
+
+/* Task variants — tagged union for multi-step objectives */
+typedef struct {
+    ai_task_type_t type; /* must be first */
+    ecs_entity_t target;
+    float seek_timer;
+} ai_task_thief_t;
+
+typedef struct {
+    ai_task_type_t type; /* must be first */
+    ecs_entity_t sighted;
+    location_point_t sighted_loc;
+    ecs_entity_t base;
+    char base_name[64];
+    bool report_latched; /* true after reporting current continuous sighting */
+    float report_cooldown_sec; /* minimum delay before another report cycle */
+} ai_task_drone_t;
+
+typedef struct {
+    ai_task_type_t type; /* must be first */
+    location_point_t hunt_loc;
+    ecs_entity_t reporter;
+} ai_task_mech_t;
+
+typedef union {
+    ai_task_type_t type; /* overlap field for quick switch */
+    ai_task_thief_t thief;
+    ai_task_drone_t drone;
+    ai_task_mech_t mech;
+} cmp_ai_task_t;
+
+#define PERCEPTION_INBOX_CAP  32
+#define PERCEPTION_DEFER_CAP   8  /* deferred events saved by TASK_POLICY_DEFER */
 
 typedef struct {
     perception_event_t events[PERCEPTION_INBOX_CAP];
@@ -163,6 +285,9 @@ typedef struct {
     uint16_t tail;     /* push index */
     uint16_t count;
     uint16_t dropped;  /* overflow drops (debug/telemetry) */
+    /* Events deferred by task policy; replayed when the policy clears. */
+    perception_event_t deferred[PERCEPTION_DEFER_CAP];
+    uint16_t           deferred_count;
 } cmp_perception_inbox_t;
 
 typedef struct {
@@ -260,14 +385,29 @@ typedef enum {
     PERCEPTION_LOG_ALL           = (1u << 4) - 1u,
 } perception_log_flags_t;
 
+typedef enum {
+    AI_LOG_FACT_CHANGES   = 1u << 0, /* can_see_target, target changes, etc. */
+    AI_LOG_TRANSITION     = 1u << 1, /* FSM state/timer changes */
+    AI_LOG_INTERRUPT      = 1u << 2, /* arbitration decisions */
+    AI_LOG_TASK           = 1u << 3, /* task lifecycle (RUNNING/SUSPENDED/COMPLETED) */
+    AI_LOG_POLICY         = 1u << 4, /* policy changes */
+    AI_LOG_ALL            = (1u << 5) - 1u,
+} ai_log_flags_t;
+
 // ===== Game component ids =====
 extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_NAV_INTENT;
 extern ecs_component_t CMP_NAV_PLAN;
 extern ecs_component_t CMP_AI_STATE;
+extern ecs_component_t CMP_AI_FACTS;
+extern ecs_component_t CMP_AI_TASK_META;
 extern ecs_component_t CMP_AI_SIGHT;
 extern ecs_component_t CMP_AI_HEARING;
 extern ecs_component_t CMP_AI_PATROL;
+extern ecs_component_t CMP_AI_ROLE;
+extern ecs_component_t CMP_AI_TASK;
+extern ecs_component_t CMP_AI_BASE;
+extern ecs_component_t CMP_TARDAS;
 extern ecs_component_t CMP_RESOURCE;
 extern ecs_component_t CMP_STORAGE;
 extern ecs_component_t CMP_RECYCLE_BIN;
@@ -287,9 +427,14 @@ extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 extern cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
 extern cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
 extern cmp_ai_state_t cmp_ai_state[ECS_MAX_ENTITIES];
+extern cmp_ai_facts_t cmp_ai_facts[ECS_MAX_ENTITIES];
+extern cmp_ai_task_meta_t cmp_ai_task_meta[ECS_MAX_ENTITIES];
 extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
 extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
+extern cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
+extern cmp_ai_base_t cmp_ai_base[ECS_MAX_ENTITIES];
+extern cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
 extern cmp_conveyor_rider_t cmp_conveyor_rider[ECS_MAX_ENTITIES];
 extern cmp_liftable_t cmp_liftable[ECS_MAX_ENTITIES];
@@ -315,9 +460,15 @@ void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
                       float suspicious_timeout, float investigate_timeout, float search_timeout);
 void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point);
-void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase);
+void cmp_add_ai_facts(ecs_entity_t e);
+void cmp_add_ai_task_meta(ecs_entity_t e);
+void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase, ComponentMask target_mask);
 void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, float hear_doors_radius);
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
+void cmp_add_ai_role(ecs_entity_t e, ai_role_t role);
+void cmp_add_ai_task(ecs_entity_t e);
+void cmp_add_ai_base(ecs_entity_t e);
+void cmp_add_tardas(ecs_entity_t e);
 void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool block_player_input);
 void cmp_add_liftable(ecs_entity_t e);
 void cmp_add_grav_gun(ecs_entity_t e);
@@ -332,6 +483,8 @@ void cmp_add_opens_door(ecs_entity_t e);
 void cmp_add_perception_inbox(ecs_entity_t e);
 bool cmp_perception_inbox_push(int listener_idx, const perception_event_t* ev);
 bool cmp_perception_inbox_pop(int listener_idx, perception_event_t* out_ev);
+bool cmp_perception_inbox_push_deferred(int listener_idx, const perception_event_t* ev);
+void cmp_perception_inbox_flush_deferred(int listener_idx);
 
 // ===== AI hearing noise events (game-side, tick-scoped) =====
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area,

@@ -37,9 +37,6 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
         .state_timer = 0.0f,
         .home_room = -1,
         .home_initialized = false,
-        .can_see_player = false,
-        .last_seen_room = -1,
-        .target = location_point_invalid(),
         .search_goal_active = false,
         .search_point_index = 0,
         .patrol_goal_room = -1,
@@ -53,17 +50,22 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
     };
     ecs_mask[idx] |= CMP_MASK(CMP_AI_STATE);
     cmp_add_perception_inbox(e);
+    cmp_add_ai_facts(e);
 }
 
+/* Sets the navigation target on the facts component (perception layer owns this). */
 void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) == 0) return;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS)) == 0) return;
 
-    cmp_ai_state_t* ai = &cmp_ai_state[idx];
-    ai->target = point;
-    ai->target_valid = location_point_strategic_valid(&point);
-    ai->search_goal_active = false;
-    ai->search_point_index = 0;
+    cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
+    facts->target       = point;
+    facts->target_valid = location_point_strategic_valid(&point);
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) != 0) {
+        cmp_ai_state[idx].search_goal_active = false;
+        cmp_ai_state[idx].search_point_index = 0;
+    }
 }

@@ -25,6 +25,31 @@ static int prop_int(const tiled_object_t *obj, const char *key, int def)
     return v ? atoi(v) : def;
 }
 
+static float prop_float(const tiled_object_t *obj, const char *key, float def)
+{
+    const char *v = prop_str(obj, key);
+    return v ? (float)atof(v) : def;
+}
+
+static area_room_type_t parse_room_type(const char* s)
+{
+    if (!s) return AREA_ROOM_TYPE_UNKNOWN;
+    if (strcmp(s, "start") == 0) return AREA_ROOM_TYPE_START;
+    if (strcmp(s, "junction") == 0) return AREA_ROOM_TYPE_JUNCTION;
+    if (strcmp(s, "corridor") == 0) return AREA_ROOM_TYPE_CORRIDOR;
+    if (strcmp(s, "deadend") == 0) return AREA_ROOM_TYPE_DEADEND;
+    return AREA_ROOM_TYPE_UNKNOWN;
+}
+
+static area_room_color_t parse_room_color(const char* s)
+{
+    if (!s) return AREA_ROOM_COLOR_UNKNOWN;
+    if (strcmp(s, "Blue") == 0) return AREA_ROOM_COLOR_BLUE;
+    if (strcmp(s, "Orange") == 0) return AREA_ROOM_COLOR_ORANGE;
+    if (strcmp(s, "Red") == 0) return AREA_ROOM_COLOR_RED;
+    return AREA_ROOM_COLOR_UNKNOWN;
+}
+
 // ---- room helpers -----------------------------------------------------------
 
 static area_room_t *find_or_create_room(world_areas_t *a, room_id_t id)
@@ -41,6 +66,14 @@ static area_room_t *find_or_create_room(world_areas_t *a, room_id_t id)
     r->rect_count = 0;
     r->neighbor_count = 0;
     r->bounds_x = r->bounds_y = r->bounds_w = r->bounds_h = 0.0f;
+    r->meta = (area_room_meta_t){
+        .type = AREA_ROOM_TYPE_UNKNOWN,
+        .color = AREA_ROOM_COLOR_UNKNOWN,
+        .distance_from_start = -1,
+        .door_count = -1,
+        .importance = 0.0f,
+        .has_authored_meta = false,
+    };
     return r;
 }
 
@@ -139,7 +172,17 @@ bool world_areas_load(const world_map_t *map)
             int id = prop_int(obj, "area_id", -1);
             if (id < 0) continue;
             area_room_t *r = find_or_create_room(&a, id);
-            if (r) room_add_rect(r, obj->x, obj->y, obj->w, obj->h);
+            if (r) {
+                room_add_rect(r, obj->x, obj->y, obj->w, obj->h);
+                if (!r->meta.has_authored_meta) {
+                    r->meta.type = parse_room_type(prop_str(obj, "room_type"));
+                    r->meta.color = parse_room_color(prop_str(obj, "room_color"));
+                    r->meta.distance_from_start = prop_int(obj, "distance_from_start", -1);
+                    r->meta.door_count = prop_int(obj, "door_count", -1);
+                    r->meta.importance = prop_float(obj, "importance", 0.0f);
+                    r->meta.has_authored_meta = true;
+                }
+            }
 
         } else if (strcmp(area_type, "door") == 0) {
             int room_a = prop_int(obj, "room_a", -1);
@@ -194,6 +237,24 @@ bool world_areas_ready(void)
 const world_areas_t *world_areas_get(void)
 {
     return g_ready ? &g_areas : NULL;
+}
+
+const area_room_t* world_areas_room_by_id(room_id_t room_id)
+{
+    if (!g_ready) return NULL;
+    for (int i = 0; i < g_areas.room_count; ++i) {
+        if (g_areas.rooms[i].id == room_id) return &g_areas.rooms[i];
+    }
+    return NULL;
+}
+
+bool world_areas_room_meta(room_id_t room_id, area_room_meta_t* out_meta)
+{
+    if (!out_meta) return false;
+    const area_room_t* r = world_areas_room_by_id(room_id);
+    if (!r) return false;
+    *out_meta = r->meta;
+    return true;
 }
 
 const area_door_t* world_areas_door_at_point(float wx, float wy);
@@ -315,6 +376,27 @@ const char* world_areas_point_kind_str(world_areas_point_kind_t k)
         case WORLD_AREAS_POINT_IN_DOOR:       return "IN_DOOR";
         case WORLD_AREAS_POINT_OUTSIDE:       return "OUTSIDE";
         default:                              return "?";
+    }
+}
+
+const char* world_areas_room_type_str(area_room_type_t t)
+{
+    switch (t) {
+        case AREA_ROOM_TYPE_START: return "start";
+        case AREA_ROOM_TYPE_JUNCTION: return "junction";
+        case AREA_ROOM_TYPE_CORRIDOR: return "corridor";
+        case AREA_ROOM_TYPE_DEADEND: return "deadend";
+        default: return "unknown";
+    }
+}
+
+const char* world_areas_room_color_str(area_room_color_t c)
+{
+    switch (c) {
+        case AREA_ROOM_COLOR_BLUE: return "Blue";
+        case AREA_ROOM_COLOR_ORANGE: return "Orange";
+        case AREA_ROOM_COLOR_RED: return "Red";
+        default: return "Unknown";
     }
 }
 

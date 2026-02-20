@@ -39,6 +39,30 @@ typedef struct {
     float x, y, w, h;
 } area_rect_t;
 
+typedef enum {
+    AREA_ROOM_TYPE_UNKNOWN = 0,
+    AREA_ROOM_TYPE_START,
+    AREA_ROOM_TYPE_JUNCTION,
+    AREA_ROOM_TYPE_CORRIDOR,
+    AREA_ROOM_TYPE_DEADEND,
+} area_room_type_t;
+
+typedef enum {
+    AREA_ROOM_COLOR_UNKNOWN = 0,
+    AREA_ROOM_COLOR_BLUE,
+    AREA_ROOM_COLOR_ORANGE,
+    AREA_ROOM_COLOR_RED,
+} area_room_color_t;
+
+typedef struct {
+    area_room_type_t  type;
+    area_room_color_t color;
+    int               distance_from_start; // -1 if unset in authored data
+    int               door_count;          // -1 if unset in authored data
+    float             importance;          // 0 when unset
+    bool              has_authored_meta;
+} area_room_meta_t;
+
 typedef struct {
     room_id_t   id;
     area_rect_t rects[WORLD_AREAS_MAX_RECTS];
@@ -46,6 +70,7 @@ typedef struct {
     float       bounds_x, bounds_y, bounds_w, bounds_h;
     room_id_t   neighbors[WORLD_AREAS_MAX_NEIGHBORS];
     int         neighbor_count;
+    area_room_meta_t meta;
 } area_room_t;
 
 typedef struct {
@@ -94,6 +119,10 @@ bool                  world_areas_load(const world_map_t *map);
 void                  world_areas_shutdown(void);
 bool                  world_areas_ready(void);
 const world_areas_t  *world_areas_get(void);
+const area_room_t    *world_areas_room_by_id(room_id_t room_id);
+bool                  world_areas_room_meta(room_id_t room_id, area_room_meta_t* out_meta);
+const char           *world_areas_room_type_str(area_room_type_t t);
+const char           *world_areas_room_color_str(area_room_color_t c);
 
 /* Sets *out_room for IN_ROOM (room rects or exact tile grid cell). IN_DOOR / OUTSIDE / NOT_READY
  * → ROOM_ID_INVALID. out_room may be NULL (classification only). */

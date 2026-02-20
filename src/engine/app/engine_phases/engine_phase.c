@@ -26,6 +26,7 @@ static const char* engine_phase_name(engine_phase_t phase)
 {
     switch (phase) {
     case ENGINE_PHASE_GAME_INIT: return "ENGINE_PHASE_GAME_INIT";
+    case ENGINE_PHASE_DEBUG_ARGS: return "ENGINE_PHASE_DEBUG_ARGS";
     case ENGINE_PHASE_SCENE_WILL_UNLOAD: return "ENGINE_PHASE_SCENE_WILL_UNLOAD";
     case ENGINE_PHASE_SCENE_DID_LOAD: return "ENGINE_PHASE_SCENE_DID_LOAD";
     case ENGINE_PHASE_PRE_SHUTDOWN: return "ENGINE_PHASE_PRE_SHUTDOWN";

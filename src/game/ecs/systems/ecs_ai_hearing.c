@@ -154,12 +154,9 @@ static void process_door_event(const hearing_door_event_t* door_ev)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req =
-            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
-            CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
+            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
 
-        cmp_ai_state_t* ai = &cmp_ai_state[idx];
-        if (ai->state == AI_STATE_ENGAGED) continue;
         if (!cmp_ai_hearing[idx].hear_doors) continue;
 
         float ax = cmp_pos[idx].x;
@@ -243,9 +240,6 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                     CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
                 if ((ecs_mask[idx] & req) != req) continue;
 
-                cmp_ai_state_t* ai = &cmp_ai_state[idx];
-                if (ai->state == AI_STATE_ENGAGED) continue;
-
                 float ax = cmp_pos[idx].x;
                 float ay = cmp_pos[idx].y;
                 location_area_t ai_loc = world_areas_location_at_point(ax, ay);
@@ -272,12 +266,8 @@ static void process_noise_event(const hearing_noise_event_t* noise)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req =
-            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
-            CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
+            CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
-
-        cmp_ai_state_t* ai = &cmp_ai_state[idx];
-        if (ai->state == AI_STATE_ENGAGED) continue;
 
         float ax = cmp_pos[idx].x;
         float ay = cmp_pos[idx].y;
