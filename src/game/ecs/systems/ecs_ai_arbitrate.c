@@ -1,5 +1,6 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ai/ai_debug.h"
+#include "game/debug/debug_handle_ref.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -29,6 +30,8 @@ static void sys_ai_arbitrate_impl(float dt)
 
         cmp_ai_state_t*     ai    = &cmp_ai_state[idx];
         cmp_ai_facts_t*     facts = &cmp_ai_facts[idx];
+        char self_ref[128] = {0};
+        debug_handle_ref_format(handle_from_index(idx), self_ref, sizeof(self_ref));
 
         bool has_meta = (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK_META)) != 0;
         cmp_ai_task_meta_t* meta  = has_meta ? &cmp_ai_task_meta[idx] : NULL;
@@ -37,7 +40,7 @@ static void sys_ai_arbitrate_impl(float dt)
         if (meta && meta->status == AI_TASK_STATUS_COMPLETED) {
             if (meta->policy.active) {
                 meta->policy.active = false;
-                AI_LOG(AI_LOG_TASK, "[%d] task completed, flushing deferred events", idx);
+                AI_LOG(AI_LOG_TASK, "[%s] task completed, flushing deferred events", self_ref);
                 cmp_perception_inbox_flush_deferred(idx);
             }
             /* Leave status as COMPLETED for one frame so tasks can see it;
@@ -63,10 +66,10 @@ static void sys_ai_arbitrate_impl(float dt)
                     ai->arb.interrupt_nav_valid  = true;
                     ai->arb.interrupt_timeout    = 120.0f;
 
-                    AI_LOG(AI_LOG_INTERRUPT, "[%d] sound interrupt accepted (state=%d)",
-                           idx, (int)ai->state);
+                    AI_LOG(AI_LOG_INTERRUPT, "[%s] sound interrupt accepted (state=%d)",
+                           self_ref, (int)ai->state);
                 } else if (blocked) {
-                    AI_LOG(AI_LOG_INTERRUPT, "[%d] sound interrupt blocked by policy", idx);
+                    AI_LOG(AI_LOG_INTERRUPT, "[%s] sound interrupt blocked by policy", self_ref);
                 }
             }
 
@@ -77,7 +80,7 @@ static void sys_ai_arbitrate_impl(float dt)
         if (ai->arb.interrupt_pending && !ai->arb.interrupt_from_task && meta &&
             meta->status == AI_TASK_STATUS_RUNNING) {
             meta->status = AI_TASK_STATUS_SUSPENDED;
-            AI_LOG(AI_LOG_TASK, "[%d] task suspended by interrupt", idx);
+            AI_LOG(AI_LOG_TASK, "[%s] task suspended by interrupt", self_ref);
         }
     }
 }

@@ -1,7 +1,37 @@
 #include "game/prefab/pf_components_game.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/services/name_entity_map/name_entity_map.h"
+#include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/core/logger/logger.h"
+#include <string.h>
+
+typedef struct {
+    ecs_entity_t unloader;
+    char unpacker_name[64];
+} unloader_link_job_ctx_t;
+
+static pf_post_spawn_job_result_t unloader_link_job(void* raw_ctx)
+{
+    unloader_link_job_ctx_t* ctx = (unloader_link_job_ctx_t*)raw_ctx;
+    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ecs_alive_handle(ctx->unloader)) return PF_POST_SPAWN_JOB_DONE;
+
+    ecs_entity_t unpacker = ecs_null();
+    if (!name_entity_map_get(ctx->unpacker_name, &unpacker)) {
+        return PF_POST_SPAWN_JOB_NOT_READY;
+    }
+    int uidx = ent_index_checked(ctx->unloader);
+    int pidx = ent_index_checked(unpacker);
+    if (uidx < 0 || pidx < 0 || !ecs_alive_idx(uidx) || !ecs_alive_idx(pidx)) {
+        return PF_POST_SPAWN_JOB_NOT_READY;
+    }
+    if ((ecs_mask[pidx] & CMP_MASK(CMP_UNPACKER)) == 0) {
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
+
+    cmp_unloader[uidx].unpacker_handle = unpacker;
+    return PF_POST_SPAWN_JOB_DONE;
+}
 
 bool pf_component_unloader_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_unloader_t* out_unloader)
 {
@@ -16,15 +46,25 @@ bool pf_component_unloader_build(const prefab_component_t* comp, const pf_overri
 static void pf_component_unloader_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_unloader_t* cfg = (const pf_component_unloader_t*)component;
-    ecs_entity_t unpacker = ecs_null();
+    cmp_add_unloader(e, ecs_null());
+
     if (cfg && cfg->unpacker_name && cfg->unpacker_name[0] != '\0') {
-        if (!name_entity_map_get(cfg->unpacker_name, &unpacker)) {
-            LOGC(LOGCAT_PREFAB, LOG_LVL_WARN,
-                 "unloader: unpacker_name '%s' not found in name_entity_map", cfg->unpacker_name);
-            unpacker = ecs_null();
+        unloader_link_job_ctx_t ctx = {
+            .unloader = e,
+            .unpacker_name = {0}
+        };
+        strncpy(ctx.unpacker_name, cfg->unpacker_name, sizeof(ctx.unpacker_name) - 1);
+        if (!pf_post_spawn_jobs_enqueue_ex("unloader_link_unpacker",
+                                           unloader_link_job,
+                                           &ctx,
+                                           sizeof(ctx),
+                                           PF_POST_SPAWN_JOB_OPTS_EAGER_EXEC)) {
+            LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
+                 "unloader: failed to queue post-spawn link job for unpacker '%s'",
+                 cfg->unpacker_name);
+            ecs_destroy(e);
         }
     }
-    cmp_add_unloader(e, unpacker);
 }
 
 // Returns a pointer to the static ops struct for this component type.

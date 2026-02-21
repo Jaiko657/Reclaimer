@@ -1,6 +1,7 @@
 #include "game/ecs/ecs_game.h"
 #include "game/navigation/location_point.h"
 #include "game/ai/ai_debug.h"
+#include "game/debug/debug_handle_ref.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/ecs/ecs_core.h"
@@ -160,7 +161,13 @@ static void apply_ally_report(int idx, cmp_ai_facts_t* facts,
     facts->seen_timer   = 0.0f;
 
     if (changed_target) {
-        AI_LOG(AI_LOG_FACT_CHANGES, "[%d] target_valid=true (ally_report)", idx);
+        char reporter_ref[128] = {0};
+        char subject_ref[128] = {0};
+        debug_handle_ref_format(ev->reporter, reporter_ref, sizeof(reporter_ref));
+        debug_handle_ref_format(ev->subject, subject_ref, sizeof(subject_ref));
+        AI_LOG(AI_LOG_FACT_CHANGES,
+               "[%d] target_valid=true (ally_report reporter=%s subject=%s)",
+               idx, reporter_ref, subject_ref);
     }
 
     facts->ally_report_pending   = true;
@@ -183,12 +190,28 @@ static void sys_perception_process_impl(float dt)
         if ((ecs_mask[idx] & req) != req) continue;
 
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
+        char listener_ref[128] = {0};
+        debug_handle_ref_format(handle_from_index(idx), listener_ref, sizeof(listener_ref));
         perception_event_t ev;
 
         while (cmp_perception_inbox_pop(idx, &ev)) {
-            PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                           "perception/processor: listener=%d consume entity_inbox event=%s pre_state=%d\n",
-                           idx, perception_event_name(ev.type), (int)cmp_ai_state[idx].state);
+            if (ev.type == PERCEPT_EVENT_ALLY_REPORT) {
+                char reporter_ref[128] = {0};
+                char subject_ref[128] = {0};
+                debug_handle_ref_format(ev.ally_report.reporter, reporter_ref, sizeof(reporter_ref));
+                debug_handle_ref_format(ev.ally_report.subject, subject_ref, sizeof(subject_ref));
+                PERCEPTION_LOG(
+                    PERCEPTION_LOG_PROCESS,
+                    "perception/processor: listener=%s consume entity_inbox event=%s "
+                    "reporter=%s subject=%s pre_state=%d\n",
+                    listener_ref, perception_event_name(ev.type),
+                    reporter_ref, subject_ref, (int)cmp_ai_state[idx].state);
+            } else {
+                PERCEPTION_LOG(
+                    PERCEPTION_LOG_PROCESS,
+                    "perception/processor: listener=%s consume entity_inbox event=%s pre_state=%d\n",
+                    listener_ref, perception_event_name(ev.type), (int)cmp_ai_state[idx].state);
+            }
             switch (ev.type) {
                 case PERCEPT_EVENT_SIGHT_TARGET_SEEN:
                     apply_sight_seen(idx, facts, &ev.sight_seen);
@@ -215,8 +238,9 @@ static void sys_perception_process_impl(float dt)
             }
             int target_room = (int)location_area_room_for_graph(&facts->target.area);
             PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                           "perception/processor: listener=%d post_state=%d target_valid=%d target_room=%d\n",
-                           idx, (int)cmp_ai_state[idx].state, facts->target_valid ? 1 : 0, target_room);
+                           "perception/processor: listener=%s post_state=%d target_valid=%d target_room=%d\n",
+                           listener_ref, (int)cmp_ai_state[idx].state,
+                           facts->target_valid ? 1 : 0, target_room);
         }
     }
 }

@@ -1,31 +1,12 @@
 #include "game/ecs/ecs_game.h"
 #include "game/navigation/location_point.h"
 #include "game/ai/ai_debug.h"
+#include "game/debug/debug_handle_ref.h"
 
 #include "engine/ecs/ecs_core.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
-
-static int resolve_named_handle(char name_buf[64], ecs_entity_t* inout_handle, ComponentMask req_mask)
-{
-    if (!name_buf || !inout_handle || name_buf[0] == '\0') return -1;
-
-    int idx = ent_index_checked(*inout_handle);
-    if (idx >= 0 && ecs_alive_idx(idx) && (ecs_mask[idx] & req_mask) == req_mask) {
-        return idx;
-    }
-
-    ecs_entity_t by_name = ecs_null();
-    if (!name_entity_map_get(name_buf, &by_name)) return -1;
-    idx = ent_index_checked(by_name);
-    if (idx < 0 || !ecs_alive_idx(idx)) return -1;
-    if ((ecs_mask[idx] & req_mask) != req_mask) return -1;
-
-    *inout_handle = by_name;
-    return idx;
-}
 
 /* ── Policy helpers ────────────────────────────────────────────────────── */
 
@@ -225,18 +206,20 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     drone->sighted     = facts->seen_target;
                     drone->sighted_loc = facts->last_seen_loc;
 
-                    int base_idx = resolve_named_handle(
-                        drone->base_name,
-                        &drone->base,
-                        CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX));
-                    if (base_idx >= 0) {
+                    const ComponentMask base_req = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS)
+                                                 | CMP_MASK(CMP_PERCEPTION_INBOX);
+                    int base_idx = ent_index_checked(drone->base);
+                    if (base_idx >= 0 && ecs_alive_idx(base_idx)
+                        && (ecs_mask[base_idx] & base_req) == base_req) {
                         drone->type        = AI_TASK_DRONE_RADIO;
                         drone->report_latched = true;
                         location_point_t base_loc =
                             location_point_from_world(cmp_pos[base_idx].x,
                                                       cmp_pos[base_idx].y);
-                        AI_LOG(AI_LOG_TASK, "[%d] task DRONE_PATROL -> DRONE_RADIO (base=%d)",
-                               idx, base_idx);
+                        char base_ref[128] = {0};
+                        debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
+                        AI_LOG(AI_LOG_TASK, "[%d] task DRONE_PATROL -> DRONE_RADIO (%s)",
+                               idx, base_ref);
 
                         /* Block sight + ally + sound during radio run — committed to reaching base. */
                         task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
@@ -250,9 +233,11 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                         ai->arb.interrupt_nav_valid  = true;
                         ai->arb.interrupt_timeout    = 120.0f;
                     } else {
+                        char base_ref[128] = {0};
+                        debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
                         AI_LOG(AI_LOG_TASK,
-                               "[%d] task DRONE_PATROL saw target but base '%s' was not found/ready",
-                               idx, drone->base_name);
+                               "[%d] task DRONE_PATROL saw target but base handle is unavailable (%s)",
+                               idx, base_ref);
                     }
                 }
             }
@@ -284,9 +269,11 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                         }
 
                         /* Resume patrol — signal COMPLETED so arbitrator flushes deferred. */
+                        char base_ref[128] = {0};
+                        debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
                         AI_LOG(AI_LOG_TASK,
-                               "[%d] task DRONE_RADIO reached base, queued ally_report to base=%d count=%d",
-                               idx, base_idx, reports_sent);
+                               "[%d] task DRONE_RADIO reached base, queued ally_report to %s count=%d",
+                               idx, base_ref, reports_sent);
                         drone->report_cooldown_sec = 5.0f;
                         drone->type     = AI_TASK_DRONE_PATROL;
                         meta->status = AI_TASK_STATUS_COMPLETED;
@@ -356,7 +343,7 @@ static void ai_task_mech_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts
 
 /* Base station inbox processor:
  * 1) Consume ALLY_REPORT events in base inbox.
- * 2) Forward each report to the configured mech inbox (by name).
+ * 2) Forward each report to the configured mech inbox.
  */
 static void sys_ai_base_forward_reports(void)
 {
@@ -369,30 +356,37 @@ static void sys_ai_base_forward_reports(void)
         while (cmp_perception_inbox_pop(bidx, &ev)) {
             if (ev.type != PERCEPT_EVENT_ALLY_REPORT) continue;
 
-            int mech_idx = resolve_named_handle(
-                cmp_ai_base[bidx].mech_name,
-                &cmp_ai_base[bidx].mech_handle,
-                CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_ROLE) |
-                CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS));
-            if (mech_idx < 0) {
+            const ComponentMask mech_req = CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_ROLE)
+                                         | CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
+            int mech_idx = ent_index_checked(cmp_ai_base[bidx].mech_handle);
+            if (mech_idx < 0 || !ecs_alive_idx(mech_idx)
+                || (ecs_mask[mech_idx] & mech_req) != mech_req) {
+                char mech_ref[128] = {0};
+                debug_handle_ref_format(cmp_ai_base[bidx].mech_handle, mech_ref, sizeof(mech_ref));
                 AI_LOG(AI_LOG_TASK,
-                       "[%d] base forward ally_report: mech '%s' unavailable",
-                       bidx, cmp_ai_base[bidx].mech_name);
+                       "[%d] base forward ally_report: mech handle unavailable (%s)",
+                       bidx, mech_ref);
                 continue;
             }
             if (cmp_ai_role[mech_idx].role != AI_ROLE_MECH) {
+                char mech_ref[128] = {0};
+                debug_handle_ref_format(cmp_ai_base[bidx].mech_handle, mech_ref, sizeof(mech_ref));
                 AI_LOG(AI_LOG_TASK,
-                       "[%d] base forward ally_report: target '%s' is not a mech",
-                       bidx, cmp_ai_base[bidx].mech_name);
+                       "[%d] base forward ally_report: target handle is not a mech (%s)",
+                       bidx, mech_ref);
                 continue;
             }
 
             if (cmp_perception_inbox_push(mech_idx, &ev)) {
-                AI_LOG(AI_LOG_TASK, "[%d] base forwarded ally_report -> mech[%d:%u]",
-                       bidx, handle_from_index(mech_idx).idx, handle_from_index(mech_idx).gen);
+                char mech_ref[128] = {0};
+                debug_handle_ref_format(cmp_ai_base[bidx].mech_handle, mech_ref, sizeof(mech_ref));
+                AI_LOG(AI_LOG_TASK, "[%d] base forwarded ally_report -> %s",
+                       bidx, mech_ref);
             } else {
-                AI_LOG(AI_LOG_TASK, "[%d] base failed to forward ally_report -> mech[%d:%u]",
-                       bidx, handle_from_index(mech_idx).idx, handle_from_index(mech_idx).gen);
+                char mech_ref[128] = {0};
+                debug_handle_ref_format(cmp_ai_base[bidx].mech_handle, mech_ref, sizeof(mech_ref));
+                AI_LOG(AI_LOG_TASK, "[%d] base failed to forward ally_report -> %s",
+                       bidx, mech_ref);
             }
         }
     }

@@ -1,6 +1,7 @@
 #pragma once
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 // Use names that won't collide with raylib.h
 typedef enum {
@@ -21,8 +22,21 @@ typedef void (*log_sink_fn)(log_level_t lvl, const log_cat_t* cat, const char* f
 // Core API
 void log_set_sink(log_sink_fn sink);
 void log_set_min_level(log_level_t lvl);
+log_level_t log_get_min_level(void);
 bool log_would_log(log_level_t lvl);
 void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...);
+
+/* Category filters (case-insensitive exact match).
+   - deny list always blocks matching categories.
+   - if allow list is non-empty, only allowed categories pass (subject to deny).
+   - uncategorized logs (no cat name) are blocked when allow list is non-empty. */
+bool log_set_category_allow_csv(const char* csv);
+bool log_set_category_deny_csv(const char* csv);
+void log_clear_category_allow(void);
+void log_clear_category_deny(void);
+void log_clear_category_filters(void);
+void log_get_category_allow_csv(char* out, size_t out_cap);
+void log_get_category_deny_csv(char* out, size_t out_cap);
 
 // Convenience
 #define LOGC(cat, lvl, fmt, ...) do { if (log_would_log(lvl)) { log_cat_t _cat_tmp_ = (cat); log_msg((lvl), &_cat_tmp_, fmt, ##__VA_ARGS__); } } while (0)

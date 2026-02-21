@@ -6,6 +6,7 @@
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/app/engine_phases/engine_phase.h"
 #include "engine/prefab/loading/pf_loading.h"
+#include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/world/world_map.h"
 
@@ -256,15 +257,19 @@ static scene_load_err_t scene_stage_spawn(const char* tmx_path,
                                           scene_transition_scratch_t* scratch,
                                           pf_spawn_from_map_result_t* spawn_result)
 {
+    pf_post_spawn_jobs_report_t post_report = {0};
     const world_map_t* map = world_get_map();
     if (!map) {
         return SCENE_LOAD_ERR_WORLD_LOAD_FAILED;
     }
 
+    pf_post_spawn_jobs_reset();
+
     if (!pf_spawn_from_map_tracked(map, tmx_path, scene_on_spawned_entity, scratch, spawn_result)) {
         LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
              "scene: spawn failed for '%s' (%zu failures)", tmx_path, spawn_result->failed_count);
         scene_destroy_spawned_entities(scratch);
+        pf_post_spawn_jobs_reset();
         if (previous_path && previous_path[0] != '\0') {
             if (!engine_load_world(previous_path)) {
                 (void)scene_restore_preserved_names(scratch);
@@ -275,6 +280,29 @@ static scene_load_err_t scene_stage_spawn(const char* tmx_path,
         return SCENE_LOAD_ERR_SPAWN_FAILED;
     }
 
+    pf_post_spawn_jobs_run(8, &post_report);
+    if (post_report.failed > 0 || post_report.pending > 0) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
+             "scene: post-spawn jobs failed for '%s' (queued=%zu done=%zu failed=%zu pending=%zu passes=%d)",
+             tmx_path,
+             post_report.queued,
+             post_report.done,
+             post_report.failed,
+             post_report.pending,
+             post_report.passes);
+        scene_destroy_spawned_entities(scratch);
+        pf_post_spawn_jobs_reset();
+        if (previous_path && previous_path[0] != '\0') {
+            if (!engine_load_world(previous_path)) {
+                (void)scene_restore_preserved_names(scratch);
+                return SCENE_LOAD_ERR_REVERT_FAILED;
+            }
+        }
+        (void)scene_restore_preserved_names(scratch);
+        return SCENE_LOAD_ERR_SPAWN_FAILED;
+    }
+
+    pf_post_spawn_jobs_reset();
     return SCENE_LOAD_ERR_NONE;
 }
 

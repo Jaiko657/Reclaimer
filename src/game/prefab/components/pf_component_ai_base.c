@@ -1,7 +1,41 @@
 #include "game/prefab/pf_components_game.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/core/logger/logger.h"
+#include "engine/services/name_entity_map/name_entity_map.h"
+#include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    ecs_entity_t base;
+    char mech_name[64];
+} ai_base_link_job_ctx_t;
+
+static pf_post_spawn_job_result_t ai_base_link_mech_job(void* raw_ctx)
+{
+    ai_base_link_job_ctx_t* ctx = (ai_base_link_job_ctx_t*)raw_ctx;
+    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ecs_alive_handle(ctx->base)) return PF_POST_SPAWN_JOB_DONE;
+
+    ecs_entity_t mech = ecs_null();
+    if (!name_entity_map_get(ctx->mech_name, &mech)) {
+        return PF_POST_SPAWN_JOB_NOT_READY;
+    }
+
+    int bidx = ent_index_checked(ctx->base);
+    int midx = ent_index_checked(mech);
+    if (bidx < 0 || midx < 0 || !ecs_alive_idx(bidx) || !ecs_alive_idx(midx)) {
+        return PF_POST_SPAWN_JOB_NOT_READY;
+    }
+
+    const ComponentMask req = CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_ROLE)
+                            | CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
+    if ((ecs_mask[midx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
+    if (cmp_ai_role[midx].role != AI_ROLE_MECH) return PF_POST_SPAWN_JOB_FAILED;
+
+    cmp_ai_base[bidx].mech_handle = mech;
+    return PF_POST_SPAWN_JOB_DONE;
+}
 
 bool pf_component_ai_base_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_base_t* out_cfg)
 {
@@ -32,7 +66,21 @@ static void pf_component_ai_base_apply(ecs_entity_t e, const void* component)
         ecs_destroy(e);
         return;
     }
-    snprintf(cmp_ai_base[idx].mech_name, sizeof(cmp_ai_base[idx].mech_name), "%s", mech_name);
+    ai_base_link_job_ctx_t ctx = {
+        .base = e,
+        .mech_name = {0}
+    };
+    strncpy(ctx.mech_name, mech_name, sizeof(ctx.mech_name) - 1);
+    if (!pf_post_spawn_jobs_enqueue_ex("ai_base_link_mech",
+                                       ai_base_link_mech_job,
+                                       &ctx,
+                                       sizeof(ctx),
+                                       PF_POST_SPAWN_JOB_OPTS_EAGER_EXEC)) {
+        LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
+             "AI_BASE: failed to queue base link job for mech '%s'",
+             mech_name);
+        ecs_destroy(e);
+    }
 }
 
 const pf_component_ops_t* pf_component_ai_base_ops(void)

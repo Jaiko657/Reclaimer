@@ -25,6 +25,7 @@
 #include "engine/app/engine_phases/engine_phase_engine_hooks.h"
 #include "engine/prefab/registry/pf_registry.h"
 #include "engine/prefab/loading/pf_loading.h"
+#include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
@@ -63,11 +64,37 @@ bool engine_load_world(const char* tmx_path)
 static bool engine_init_entities(const char* tmx_path)
 {
     const world_map_t* map = world_get_map();
+    pf_spawn_from_map_result_t spawn_result = {0};
+    pf_post_spawn_jobs_report_t post_report = {0};
     if (!map) {
         LOGC(LOGCAT_ECS, LOG_LVL_ERROR, "init_entities: no tiled map loaded");
         return false;
     }
-    pf_spawn_from_map(map, tmx_path);
+
+    pf_post_spawn_jobs_reset();
+    if (!pf_spawn_from_map_tracked(map, tmx_path, NULL, NULL, &spawn_result)) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
+             "init_entities: spawn failed for '%s' (%zu failures)",
+             tmx_path, spawn_result.failed_count);
+        pf_post_spawn_jobs_reset();
+        return false;
+    }
+
+    pf_post_spawn_jobs_run(8, &post_report);
+    if (post_report.failed > 0 || post_report.pending > 0) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
+             "init_entities: post-spawn jobs failed for '%s' (queued=%zu done=%zu failed=%zu pending=%zu passes=%d)",
+             tmx_path,
+             post_report.queued,
+             post_report.done,
+             post_report.failed,
+             post_report.pending,
+             post_report.passes);
+        pf_post_spawn_jobs_reset();
+        return false;
+    }
+
+    pf_post_spawn_jobs_reset();
     return true;
 }
 
@@ -120,6 +147,7 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
 
     // Prefab + renderer registries
     pf_register_engine_components();
+    pf_post_spawn_jobs_init();
     renderer_ui_registry_init();
 #if DEBUG_BUILD
     renderer_overlay_registry_init();
@@ -209,6 +237,7 @@ void engine_shutdown(void)
     ecs_engine_shutdown();
     ecs_shutdown();
     asset_shutdown();
+    pf_post_spawn_jobs_shutdown();
     renderer_shutdown();
     camera_shutdown();
     room_graph_shutdown();

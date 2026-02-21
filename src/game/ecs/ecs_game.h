@@ -242,7 +242,6 @@ typedef struct {
 } cmp_ai_role_t;
 
 typedef struct {
-    char mech_name[64];
     ecs_entity_t mech_handle;
 } cmp_ai_base_t;
 
@@ -258,7 +257,6 @@ typedef struct {
     ecs_entity_t sighted;
     location_point_t sighted_loc;
     ecs_entity_t base;
-    char base_name[64];
     bool report_latched; /* true after reporting current continuous sighting */
     float report_cooldown_sec; /* minimum delay before another report cycle */
 } ai_task_drone_t;

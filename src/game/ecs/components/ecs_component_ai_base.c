@@ -21,7 +21,6 @@ void cmp_add_ai_base(ecs_entity_t e)
     if (idx < 0) return;
 
     cmp_ai_base[idx] = (cmp_ai_base_t){
-        .mech_name = {0},
         .mech_handle = {0},
     };
 
