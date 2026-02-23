@@ -212,10 +212,12 @@ void sys_nav_plan_strategic(float dt)
                         rbuf, cmp_pos[idx].x, cmp_pos[idx].y, sgx, sgy, plan);
             }
 #endif
-            double t0 = time_now();
-            nav_plan_do_strategic_replan(plan, current_room);
-            double t1 = time_now();
 #if DEBUG_BUILD
+            double t0 = time_now();
+#endif
+            nav_plan_do_strategic_replan(plan, current_room);
+#if DEBUG_BUILD
+            double t1 = time_now();
             if (ai_debug_get_logging() || g_nav_plan_log) {
                 LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
                      "route %s (%u:%u) room=%d goal_room=%d valid=%d reachable=%d steps=%d step_idx=%d t=%.2fms",
@@ -395,8 +397,7 @@ static bool nav_plan_should_advance_segment(const cmp_nav_plan_t* plan,
     int next_step = plan->strategic_step_index + 1;
     if (next_step >= plan->strategic_route.count) return false;
 
-    float reach = plan->arrival_radius;
-    if (reach <= 0.0f) reach = 6.0f;
+    float reach = 0.0f;
 
     /* 1. Entity entered the next room in the route. */
     int next_room = plan->strategic_route.steps[next_step].room_id;
@@ -512,8 +513,6 @@ static void nav_plan_assign_segment_goal(int idx, cmp_nav_plan_t* plan,
     nav->nav_room_id         = nav_room_id;
     nav->nav_exit_room_id    = nav_exit_room_id;
     nav->move_speed       = plan->move_speed;
-    if (plan->arrival_radius > 0.0f)
-        nav->arrival_radius = plan->arrival_radius;
     nav->waypoint_index   = 0;
     nav->fail_count       = prev_fails;
     nav->repath_timer_sec = 0.0f;

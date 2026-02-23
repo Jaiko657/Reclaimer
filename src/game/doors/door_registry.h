@@ -52,3 +52,8 @@ bool door_registry_connector_room_point(int connector_id, room_id_t room_id, flo
 /* Debug: e.g. "3 door_entity_15_18-a" or "3 rooms=15-18" if no bound entity name. */
 void door_registry_format_connector(int connector_id, char* buf, size_t buf_sz);
 const char* door_registry_plan_state_str(door_plan_state_t s);
+
+#if DEBUG_BUILD
+void door_registry_debug_set_logging(bool v);
+bool door_registry_debug_get_logging(void);
+#endif

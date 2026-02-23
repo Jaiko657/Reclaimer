@@ -29,7 +29,6 @@ void test_engine_init_success_calls_subsystems(void)
     TEST_ASSERT_TRUE(engine_init("UnitTest"));
 
     TEST_ASSERT_EQUAL_INT(1, g_platform_init_calls);
-    TEST_ASSERT_EQUAL_INT(1, g_logger_backend_init_calls);
     TEST_ASSERT_EQUAL_INT(1, g_log_set_min_level_calls);
     TEST_ASSERT_EQUAL_INT(1, g_ui_toast_init_calls);
     TEST_ASSERT_EQUAL_INT(1, g_input_init_calls);

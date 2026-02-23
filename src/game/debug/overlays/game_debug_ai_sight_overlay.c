@@ -90,4 +90,10 @@ void draw_game_debug_ai_sight_overlay(const render_view_t* view)
     }
 }
 
+void game_overlay_ai_sight_overlay(const render_view_t* view, void* data)
+{
+    (void)data;
+    draw_game_debug_ai_sight_overlay(view);
+}
+
 #endif // DEBUG_BUILD

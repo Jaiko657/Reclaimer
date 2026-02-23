@@ -183,3 +183,8 @@ int platform_get_target_fps(void)
 {
     return g_target_fps;
 }
+
+void platform_headless_set_max_ticks(int ticks)
+{
+    (void)ticks;
+}

@@ -139,6 +139,12 @@ void draw_game_debug_nav_plan_overlay(const render_view_t* view)
     }
 }
 
+void game_overlay_nav_plan_overlay(const render_view_t* view, void* data)
+{
+    (void)data;
+    draw_game_debug_nav_plan_overlay(view);
+}
+
 #else
 
 void game_debug_nav_plan_overlay_set(bool v) { (void)v; }

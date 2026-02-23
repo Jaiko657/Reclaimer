@@ -6,7 +6,6 @@
 #include "engine/services/camera/camera.h"
 
 extern int g_platform_init_calls;
-extern int g_logger_backend_init_calls;
 extern int g_log_set_min_level_calls;
 extern int g_ui_toast_init_calls;
 extern int g_ui_toast_update_calls;

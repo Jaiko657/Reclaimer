@@ -12,6 +12,7 @@ void ecs_component_ai_patrol_register(void); // from ecs_component_ai_patrol.c
 void ecs_component_ai_role_register(void); // from ecs_component_ai_role.c
 void ecs_component_ai_task_register(void); // from ecs_component_ai_task.c
 void ecs_component_ai_base_register(void); // from ecs_component_ai_base.c
+void ecs_component_mech_action_register(void); // from ecs_component_mech_action.c
 void ecs_component_tardas_register(void); // from ecs_component_tardas.c
 void ecs_component_opens_door_register(void); // from ecs_component_opens_door.c
 void ecs_component_resource_register(void); // from ecs_component_resource.c
@@ -41,6 +42,7 @@ void ecs_components_game_register_all(void)
     ecs_component_ai_role_register();
     ecs_component_ai_task_register();
     ecs_component_ai_base_register();
+    ecs_component_mech_action_register();
     ecs_component_tardas_register();
     ecs_component_opens_door_register();
     ecs_component_resource_register();

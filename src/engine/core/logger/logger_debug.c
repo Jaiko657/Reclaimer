@@ -1,7 +1,9 @@
 #if DEBUG_BUILD
 
 #include "engine/core/logger/logger.h"
+#include "engine/core/logger/logger_debug_api.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <strings.h>
@@ -37,35 +39,78 @@ static bool try_parse_level(const char* s, log_level_t* out)
     return true;
 }
 
-static void handle_set_log_level(const char* args)
-{
-    char buf[16] = {0};
-    if (sscanf(args, "%15s", buf) != 1) {
-        dbgcmd_replyf("usage: set log_level <trace|debug|info|warn|error|fatal|0-5>\n");
-        return;
-    }
-    log_level_t lvl = LOG_LVL_INFO;
-    if (!try_parse_level(buf, &lvl)) {
-        dbgcmd_replyf("invalid log level '%s' (expected trace/debug/info/warn/error/fatal or 0-5)\n", buf);
-        return;
-    }
-    log_set_min_level(lvl);
-    dbgcmd_replyf("log_level set to %s (%d)\n", level_to_string(lvl), (int)lvl);
-}
-
-static void handle_get_log_level(const char* args)
-{
-    (void)args;
-    const log_level_t lvl = log_get_min_level();
-    dbgcmd_replyf("log_level=%s (%d)\n", level_to_string(lvl), (int)lvl);
-}
-
 static bool is_clear_word(const char* s)
 {
     if (!s) return false;
     return strcasecmp(s, "clear") == 0
         || strcasecmp(s, "none") == 0
         || strcasecmp(s, "off") == 0;
+}
+
+static void set_err(char* err, size_t err_cap, const char* msg)
+{
+    if (!err || err_cap == 0 || !msg) return;
+    snprintf(err, err_cap, "%s", msg);
+}
+
+bool logger_debug_apply_log_level_arg(const char* value, char* err, size_t err_cap)
+{
+    char buf[16] = {0};
+    if (!value || sscanf(value, "%15s", buf) != 1) {
+        set_err(err, err_cap, "usage: <trace|debug|info|warn|error|fatal|0-5>");
+        return false;
+    }
+
+    log_level_t lvl = LOG_LVL_INFO;
+    if (!try_parse_level(buf, &lvl)) {
+        if (err && err_cap > 0) {
+            snprintf(err, err_cap,
+                     "invalid log level '%s' (expected trace/debug/info/warn/error/fatal or 0-5)", buf);
+        }
+        return false;
+    }
+
+    log_set_min_level(lvl);
+    return true;
+}
+
+bool logger_debug_apply_log_cat_allow_arg(const char* value, char* err, size_t err_cap)
+{
+    if (!value) {
+        set_err(err, err_cap, "usage: <CAT1,CAT2,...|clear>");
+        return false;
+    }
+    if (is_clear_word(value)) {
+        log_clear_category_allow();
+        return true;
+    }
+    if (!log_set_category_allow_csv(value)) {
+        set_err(err, err_cap, "invalid allow list (max 64 categories, each < 32 chars)");
+        return false;
+    }
+    return true;
+}
+
+bool logger_debug_apply_log_cat_deny_arg(const char* value, char* err, size_t err_cap)
+{
+    if (!value) {
+        set_err(err, err_cap, "usage: <CAT1,CAT2,...|clear>");
+        return false;
+    }
+    if (is_clear_word(value)) {
+        log_clear_category_deny();
+        return true;
+    }
+    if (!log_set_category_deny_csv(value)) {
+        set_err(err, err_cap, "invalid deny list (max 64 categories, each < 32 chars)");
+        return false;
+    }
+    return true;
+}
+
+void logger_debug_clear_log_cat_filters_arg(void)
+{
+    log_clear_category_filters();
 }
 
 static void print_log_cat_filters(void)
@@ -78,6 +123,26 @@ static void print_log_cat_filters(void)
     dbgcmd_replyf("log_cat_deny=%s\n", deny[0] ? deny : "(none)");
 }
 
+static void handle_set_log_level(const char* args)
+{
+    char err[256] = {0};
+    if (!logger_debug_apply_log_level_arg(args, err, sizeof(err))) {
+        if (err[0]) dbgcmd_replyf("%s\n", err);
+        dbgcmd_replyf("usage: set log_level <trace|debug|info|warn|error|fatal|0-5>\n");
+        return;
+    }
+
+    const log_level_t lvl = log_get_min_level();
+    dbgcmd_replyf("log_level set to %s (%d)\n", level_to_string(lvl), (int)lvl);
+}
+
+static void handle_get_log_level(const char* args)
+{
+    (void)args;
+    const log_level_t lvl = log_get_min_level();
+    dbgcmd_replyf("log_level=%s (%d)\n", level_to_string(lvl), (int)lvl);
+}
+
 static void handle_set_log_cat_allow(const char* args)
 {
     char buf[512] = {0};
@@ -85,13 +150,10 @@ static void handle_set_log_cat_allow(const char* args)
         dbgcmd_replyf("usage: set log_cat_allow <CAT1,CAT2,...|clear>\n");
         return;
     }
-    if (is_clear_word(buf)) {
-        log_clear_category_allow();
-        print_log_cat_filters();
-        return;
-    }
-    if (!log_set_category_allow_csv(buf)) {
-        dbgcmd_replyf("invalid allow list (max 64 categories, each < 32 chars)\n");
+
+    char err[256] = {0};
+    if (!logger_debug_apply_log_cat_allow_arg(buf, err, sizeof(err))) {
+        dbgcmd_replyf("%s\n", err[0] ? err : "invalid allow list");
         return;
     }
     print_log_cat_filters();
@@ -104,13 +166,10 @@ static void handle_set_log_cat_deny(const char* args)
         dbgcmd_replyf("usage: set log_cat_deny <CAT1,CAT2,...|clear>\n");
         return;
     }
-    if (is_clear_word(buf)) {
-        log_clear_category_deny();
-        print_log_cat_filters();
-        return;
-    }
-    if (!log_set_category_deny_csv(buf)) {
-        dbgcmd_replyf("invalid deny list (max 64 categories, each < 32 chars)\n");
+
+    char err[256] = {0};
+    if (!logger_debug_apply_log_cat_deny_arg(buf, err, sizeof(err))) {
+        dbgcmd_replyf("%s\n", err[0] ? err : "invalid deny list");
         return;
     }
     print_log_cat_filters();
@@ -123,7 +182,7 @@ static void handle_set_log_cat_filter(const char* args)
         dbgcmd_replyf("usage: set log_cat_filter clear\n");
         return;
     }
-    log_clear_category_filters();
+    logger_debug_clear_log_cat_filters_arg();
     print_log_cat_filters();
 }
 
@@ -162,4 +221,5 @@ void debug_command_register_logger(void)
     dbgcmd_register_set("log_cat_filter", handle_set_log_cat_filter);
     dbgcmd_register_get("log_cat_filter", handle_get_log_cat_filter);
 }
+
 #endif

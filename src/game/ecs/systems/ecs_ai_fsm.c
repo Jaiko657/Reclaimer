@@ -200,16 +200,10 @@ static int ai_entity_room_for_plan(float px, float py, const cmp_nav_plan_t* pla
     return -1;
 }
 
-static float ai_effective_arrival_radius(const cmp_nav_plan_t* plan, const cmp_nav_intent_t* nav)
-{
-    float r = plan && plan->arrival_radius > 0.0f ? plan->arrival_radius : nav->arrival_radius;
-    if (r <= 0.0f) r = 6.0f;
-    return r;
-}
-
 static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float goal_y,
                                     const cmp_nav_plan_t* plan, const cmp_nav_intent_t* nav)
 {
+    (void)nav;
     if (!plan || !plan->route_valid || plan->strategic_route.count <= 0)
         return false;
     if (plan->strategic_step_index < plan->strategic_route.count - 1)
@@ -224,7 +218,7 @@ static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float 
     if (firm_room >= 0 && firm_room != goal_room)
         return false;
 
-    float r = ai_effective_arrival_radius(plan, nav);
+    float r = 1.0f;
     float dx = px - goal_x;
     float dy = py - goal_y;
     return dx * dx + dy * dy <= r * r;
@@ -234,6 +228,7 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
                                            const cmp_nav_plan_t* plan,
                                            const cmp_nav_intent_t* nav)
 {
+    (void)nav;
     if (!facts->target_valid || !plan || !plan->route_valid || plan->strategic_route.count <= 0)
         return false;
     if (plan->strategic_step_index < plan->strategic_route.count - 1)
@@ -253,7 +248,7 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
     if (!location_point_resolve_for_nav(&facts->target, &gx, &gy))
         return false;
 
-    float r = ai_effective_arrival_radius(plan, nav);
+    float r = 1.0f;
     float dx = px - gx;
     float dy = py - gy;
     return dx * dx + dy * dy <= r * r;
@@ -262,6 +257,7 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
 static bool ai_home_point_reached(int idx, const cmp_ai_state_t* ai,
                                   const cmp_nav_plan_t* plan, const cmp_nav_intent_t* nav)
 {
+    (void)nav;
     if (!plan || !plan->route_valid || plan->strategic_route.count <= 0)
         return false;
     if (plan->strategic_step_index < plan->strategic_route.count - 1)
@@ -276,7 +272,7 @@ static bool ai_home_point_reached(int idx, const cmp_ai_state_t* ai,
     if (firm_room >= 0 && ai->home_room >= 0 && firm_room != ai->home_room)
         return false;
 
-    float r = ai_effective_arrival_radius(plan, nav);
+    float r = 1.0f;
     float dx = px - ai->home_x;
     float dy = py - ai->home_y;
     return dx * dx + dy * dy <= r * r;
@@ -285,6 +281,8 @@ static bool ai_home_point_reached(int idx, const cmp_ai_state_t* ai,
 static void ai_plan_nav_location(ecs_entity_t e, int current_room, const location_point_t* loc)
 {
     (void)current_room;
+    int idx = ent_index_checked(e);
+    if (idx < 0) return;
 
     if (!loc || !location_point_strategic_valid(loc)) {
         cmp_nav_plan_clear(e);

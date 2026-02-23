@@ -103,7 +103,7 @@ static bool nav_reached_goal(int idx, const cmp_nav_intent_t* nav)
 {
     const float dx = nav->goal_x - cmp_pos[idx].x;
     const float dy = nav->goal_y - cmp_pos[idx].y;
-    return dx * dx + dy * dy <= nav->arrival_radius * nav->arrival_radius;
+    return dx * dx + dy * dy < 1.0f;
 }
 
 /* Global walkability: full map, no room restriction. */
@@ -160,9 +160,13 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         .walkable_user = use_room_scope ? &room_ctx : NULL,
     };
 
+#if DEBUG_BUILD
     double t0 = time_now();
+#endif
     nav_result_t result = nav_find_path(&query, &nav->path);
+#if DEBUG_BUILD
     double t1 = time_now();
+#endif
 
     nav->world_gen = world_map_generation();
     nav->collision_gen = world_collision_generation();
@@ -386,36 +390,38 @@ void sys_nav_follow_path(float dt)
         bool is_logging = ai_debug_get_logging();
         if (is_logging && nav->waypoint_index == 0) {
             LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
-                 "follow %s starting: waypoint_idx=0 point_count=%d pos=(%.1f,%.1f) arrival_radius=%.1f move_speed=%.1f",
+                 "follow %s starting: waypoint_idx=0 point_count=%d pos=(%.1f,%.1f) move_speed=%.1f",
                  ent_name,
                  nav->path.point_count,
                  cmp_pos[idx].x, cmp_pos[idx].y,
-                 nav->arrival_radius, nav->move_speed);
+                 nav->move_speed);
         }
 #endif
 
+#if DEBUG_BUILD
         int start_waypoint_idx = nav->waypoint_index;
+#endif
         while (nav->waypoint_index < nav->path.point_count) {
             nav_point_t waypoint = nav->path.points[nav->waypoint_index];
             const float dx = waypoint.x - cmp_pos[idx].x;
             const float dy = waypoint.y - cmp_pos[idx].y;
             const float dist2 = dx * dx + dy * dy;
-            const float arrival_dist2 = nav->arrival_radius * nav->arrival_radius;
+            const float arrival_dist2 = 1.0f;
 
 #if DEBUG_BUILD
             if (is_logging) {
                 LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
-                     "follow %s waypoint[%d]: pos=(%.1f,%.1f) entity_pos=(%.1f,%.1f) dist=%.1f arrival_radius=%.1f %s",
+                     "follow %s waypoint[%d]: pos=(%.1f,%.1f) entity_pos=(%.1f,%.1f) dist=%.1f %s",
                      ent_name,
                      nav->waypoint_index,
                      waypoint.x, waypoint.y,
                      cmp_pos[idx].x, cmp_pos[idx].y,
-                     sqrtf(dist2), nav->arrival_radius,
-                     (dist2 <= arrival_dist2) ? "SKIP" : "TARGET");
+                     sqrtf(dist2),
+                     (dist2 < arrival_dist2) ? "SKIP" : "TARGET");
             }
 #endif
 
-            if (dist2 > arrival_dist2) break;
+            if (dist2 >= arrival_dist2) break;
             nav->waypoint_index++;
         }
 

@@ -27,8 +27,8 @@ bool pf_component_nav_plan_build(const prefab_component_t* comp, const pf_overri
 static void pf_component_nav_plan_apply(ecs_entity_t e, const void* component)
 {
     const pf_nav_plan_data_t* data = (const pf_nav_plan_data_t*)component;
-    /* Default: move_speed=90, arrival_radius=6 */
-    cmp_add_nav_plan(e, 90.0f, 6.0f);
+    /* Default: move_speed=90 */
+    cmp_add_nav_plan(e, 90.0f);
 
     // Apply per-entity two_phase_door setting
     int idx = ent_index_checked(e);

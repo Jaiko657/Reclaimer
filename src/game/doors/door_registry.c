@@ -13,6 +13,9 @@ static int g_record_count = 0;
 static uint32_t g_semantic_gen = 0;
 static int g_entity_to_connector[ECS_MAX_ENTITIES];
 static bool g_ready = false;
+#if DEBUG_BUILD
+static bool g_door_registry_log = false;
+#endif
 
 /* Door connector offset from the door boundary into each room.
    Smaller inset keeps near/far goals closer to the threshold. */
@@ -144,11 +147,17 @@ static void bump_generation(void)
 void door_registry_init(void)
 {
     door_records_reset();
+#if DEBUG_BUILD
+    g_door_registry_log = false;
+#endif
 }
 
 void door_registry_shutdown(void)
 {
     door_records_reset();
+#if DEBUG_BUILD
+    g_door_registry_log = false;
+#endif
 }
 
 void door_registry_rebuild_connectors(void)
@@ -371,3 +380,15 @@ uint32_t door_registry_semantic_generation(void)
 {
     return g_semantic_gen;
 }
+
+#if DEBUG_BUILD
+void door_registry_debug_set_logging(bool v)
+{
+    g_door_registry_log = v;
+}
+
+bool door_registry_debug_get_logging(void)
+{
+    return g_door_registry_log;
+}
+#endif

@@ -21,26 +21,6 @@
 #include "game/doors/door_registry.h"
 #include "game/doors/door_registry_phase_hooks.h"
 
-#include <stddef.h>
-
-static void game_overlay_nav_plan(const render_view_t* view, void* data)
-{
-    (void)data;
-    draw_game_debug_nav_plan_overlay(view);
-}
-
-static void game_overlay_ai_hearing(const render_view_t* view, void* data)
-{
-    (void)data;
-    draw_game_debug_ai_hearing_overlay(view);
-}
-
-static void game_overlay_ai_sight(const render_view_t* view, void* data)
-{
-    (void)data;
-    draw_game_debug_ai_sight_overlay(view);
-}
-
 // Runs after scene entities are loaded (startup and scene transitions).
 static void game_scene_did_load(engine_phase_t phase, void* data)
 {
@@ -74,7 +54,9 @@ void game_init(void)
     door_registry_init();
     door_registry_phase_hooks_register();
     input_actions_game_register();
-    engine_set_world_tmx_path("assets/maps/matthew_50x40.tmx");
+    if (!engine_has_startup_world_tmx_path()) {
+        engine_set_world_tmx_path("assets/maps/matthew_50x40.tmx");
+    }
     ecs_components_game_register_all();
     pf_components_game_register_all();
     ui_layers_game_register_all();
@@ -82,9 +64,9 @@ void game_init(void)
     engine_phase_register(ENGINE_PHASE_SCENE_DID_LOAD, 0, game_scene_did_load, NULL, "game_scene_did_load");
 
 #if DEBUG_BUILD
-    renderer_overlay_register_layer(game_overlay_nav_plan, NULL, 0);
-    renderer_overlay_register_layer(game_overlay_ai_hearing, NULL, 1);
-    renderer_overlay_register_layer(game_overlay_ai_sight, NULL, 2);
+    renderer_overlay_register_layer(game_overlay_nav_plan_overlay, NULL, 0);
+    renderer_overlay_register_layer(game_overlay_ai_hearing_overlay, NULL, 1);
+    renderer_overlay_register_layer(game_overlay_ai_sight_overlay, NULL, 2);
     debug_str_game_register_all();
     debug_command_game_register_all();
 #endif

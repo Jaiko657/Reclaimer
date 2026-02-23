@@ -14,6 +14,10 @@ static int      g_cost_grid_w   = 0;
 static int      g_cost_grid_h   = 0;
 static uint32_t g_cost_gen      = UINT32_MAX;
 
+/* Scratch for union-of-rects room footprint (per-room reuse in nav_cost_grid_build). */
+static uint8_t* g_union_scratch = NULL;
+static size_t   g_union_scratch_cap = 0;
+
 typedef struct {
     float g;
     float f;
@@ -66,6 +70,92 @@ static float nav_heuristic(int sx, int sy, int gx, int gy, bool allow_diag)
     return 1.41421356237f * mn + (mx - mn);
 }
 
+static bool nav_union_scratch_ensure(int grid_w, int grid_h)
+{
+    size_t n = (size_t)grid_w * (size_t)grid_h;
+    if (n == 0) return false;
+    if (g_union_scratch_cap >= n) return true;
+    uint8_t* p = (uint8_t*)realloc(g_union_scratch, n);
+    if (!p) return false;
+    g_union_scratch = p;
+    g_union_scratch_cap = n;
+    return true;
+}
+
+/* Pixel rect → inclusive subtile bounds, clamped to the grid. */
+static void nav_rect_subtiles_clamped(const area_rect_t* rect, int ss, int grid_w, int grid_h,
+                                      int* out_l, int* out_t, int* out_r, int* out_b)
+{
+    int left   = (int)floorf(rect->x / (float)ss);
+    int top    = (int)floorf(rect->y / (float)ss);
+    int right  = (int)floorf((rect->x + rect->w) / (float)ss) - 1;
+    int bottom = (int)floorf((rect->y + rect->h) / (float)ss) - 1;
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right >= grid_w) right = grid_w - 1;
+    if (bottom >= grid_h) bottom = grid_h - 1;
+    *out_l = left;
+    *out_t = top;
+    *out_r = right;
+    *out_b = bottom;
+}
+
+/* Bounding box of all rects in a room (subtiles, clamped). Returns false if no valid rects. */
+static bool nav_room_subtile_bbox(const area_room_t* room, int ss, int grid_w, int grid_h,
+                                  int* out_min_l, int* out_min_t, int* out_max_r, int* out_max_b)
+{
+    int min_l = grid_w;
+    int min_t = grid_h;
+    int max_r = -1;
+    int max_b = -1;
+
+    for (int ri = 0; ri < room->rect_count; ++ri) {
+        int l, t, r, b;
+        nav_rect_subtiles_clamped(&room->rects[ri], ss, grid_w, grid_h, &l, &t, &r, &b);
+        if (l > r || t > b) continue;
+        if (l < min_l) min_l = l;
+        if (t < min_t) min_t = t;
+        if (r > max_r) max_r = r;
+        if (b > max_b) max_b = b;
+    }
+
+    if (max_r < 0) return false;
+    *out_min_l = min_l;
+    *out_min_t = min_t;
+    *out_max_r = max_r;
+    *out_max_b = max_b;
+    return true;
+}
+
+/* Fill scratch with 1 for every subtile inside any rect of the room. */
+static void nav_room_union_fill(const area_room_t* room, int ss, int grid_w, int grid_h,
+                                uint8_t* scratch)
+{
+    for (int ri = 0; ri < room->rect_count; ++ri) {
+        int l, t, r, b;
+        nav_rect_subtiles_clamped(&room->rects[ri], ss, grid_w, grid_h, &l, &t, &r, &b);
+        if (l > r || t > b) continue;
+        for (int sy = t; sy <= b; ++sy) {
+            uint8_t* row = scratch + (size_t)sy * (size_t)grid_w;
+            for (int sx = l; sx <= r; ++sx) {
+                row[sx] = 1;
+            }
+        }
+    }
+}
+
+/* True if orthogonal neighbor is inside the same room union (scratch==1 in bbox). */
+static bool nav_room_union_neighbor_inside(const uint8_t* scratch, int grid_w, int grid_h,
+                                          int min_l, int min_t, int max_r, int max_b,
+                                          int sx, int sy, int dx, int dy)
+{
+    int nx = sx + dx;
+    int ny = sy + dy;
+    if (nx < 0 || ny < 0 || nx >= grid_w || ny >= grid_h) return false;
+    if (nx < min_l || nx > max_r || ny < min_t || ny > max_b) return false;
+    return scratch[(size_t)ny * (size_t)grid_w + (size_t)nx] != 0;
+}
+
 static void nav_cost_grid_build(int grid_w, int grid_h, int ss)
 {
     // Reallocate if dimensions changed
@@ -81,36 +171,37 @@ static void nav_cost_grid_build(int grid_w, int grid_h, int ss)
     const world_areas_t* areas = world_areas_get();
     if (!areas) return;
 
-    // For each room, mark the border of each rectangle as high cost
-    for (int r = 0; r < areas->room_count; ++r) {
-        const area_room_t* room = &areas->rooms[r];
-        for (int ri = 0; ri < room->rect_count; ++ri) {
-            const area_rect_t* rect = &room->rects[ri];
+    if (nav_union_scratch_ensure(grid_w, grid_h)) {
+        /* Per room: union of rects → cost 2 only on the perimeter of that union (not internal seams). */
+        for (int r = 0; r < areas->room_count; ++r) {
+            const area_room_t* room = &areas->rooms[r];
+            if (room->rect_count <= 0) continue;
 
-            // Convert pixel bounds to subcell coordinates
-            int left   = (int)floorf(rect->x / (float)ss);
-            int top    = (int)floorf(rect->y / (float)ss);
-            int right  = (int)floorf((rect->x + rect->w) / (float)ss) - 1;
-            int bottom = (int)floorf((rect->y + rect->h) / (float)ss) - 1;
+            int min_l, min_t, max_r, max_b;
+            if (!nav_room_subtile_bbox(room, ss, grid_w, grid_h, &min_l, &min_t, &max_r, &max_b)) continue;
 
-            // Mark 1-subcell border inside this rect as cost=2
-            // Top and bottom rows
-            for (int sx = left; sx <= right; ++sx) {
-                if (top >= 0 && top < grid_h && sx >= 0 && sx < grid_w) {
-                    g_cost_grid[top * grid_w + sx] = 2;
-                }
-                if (bottom >= 0 && bottom < grid_h && sx >= 0 && sx < grid_w) {
-                    g_cost_grid[bottom * grid_w + sx] = 2;
-                }
+            for (int sy = min_t; sy <= max_b; ++sy) {
+                memset(g_union_scratch + (size_t)sy * (size_t)grid_w + (size_t)min_l, 0,
+                       (size_t)(max_r - min_l + 1));
             }
-            // Left and right columns (excluding corners already marked)
-            for (int sy = top + 1; sy < bottom; ++sy) {
-                if (sy >= 0 && sy < grid_h) {
-                    if (left >= 0 && left < grid_w) {
-                        g_cost_grid[sy * grid_w + left] = 2;
-                    }
-                    if (right >= 0 && right < grid_w) {
-                        g_cost_grid[sy * grid_w + right] = 2;
+
+            nav_room_union_fill(room, ss, grid_w, grid_h, g_union_scratch);
+
+            for (int sy = min_t; sy <= max_b; ++sy) {
+                for (int sx = min_l; sx <= max_r; ++sx) {
+                    size_t idx = (size_t)sy * (size_t)grid_w + (size_t)sx;
+                    if (!g_union_scratch[idx]) continue;
+
+                    bool n_l = nav_room_union_neighbor_inside(g_union_scratch, grid_w, grid_h,
+                                                              min_l, min_t, max_r, max_b, sx, sy, -1, 0);
+                    bool n_r = nav_room_union_neighbor_inside(g_union_scratch, grid_w, grid_h,
+                                                              min_l, min_t, max_r, max_b, sx, sy, 1, 0);
+                    bool n_u = nav_room_union_neighbor_inside(g_union_scratch, grid_w, grid_h,
+                                                              min_l, min_t, max_r, max_b, sx, sy, 0, -1);
+                    bool n_d = nav_room_union_neighbor_inside(g_union_scratch, grid_w, grid_h,
+                                                              min_l, min_t, max_r, max_b, sx, sy, 0, 1);
+                    if (!n_l || !n_r || !n_u || !n_d) {
+                        g_cost_grid[idx] = 2;
                     }
                 }
             }
@@ -360,6 +451,10 @@ void nav_cost_grid_shutdown(void)
     g_cost_grid_w = 0;
     g_cost_grid_h = 0;
     g_cost_gen    = UINT32_MAX;
+
+    free(g_union_scratch);
+    g_union_scratch     = NULL;
+    g_union_scratch_cap = 0;
 }
 
 uint8_t nav_get_cost_at_world_point(float wx, float wy)

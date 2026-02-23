@@ -100,10 +100,12 @@ static void sys_doors_tick(float dt)
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
+#if DEBUG_BUILD
         bool prev_intent = d->intent_open;
+#endif
         d->intent_open = d->locked ? false : door_should_open[i];
 #if DEBUG_BUILD
-        if (ai_debug_get_logging() && prev_intent != d->intent_open) {
+        if (door_registry_debug_get_logging() && prev_intent != d->intent_open) {
             LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG,
                  "%s intent=%d prox=%d locked=%d state=%s",
                  door_entity_label(i),
@@ -196,7 +198,7 @@ static void sys_doors_tick(float dt)
                 d->state = DOOR_OPEN;
                 d->anim_time_ms = (float)primary_total;
 #if DEBUG_BUILD
-                if (ai_debug_get_logging()) {
+                if (door_registry_debug_get_logging()) {
                     LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG, "%s OPEN (anim_done)", door_entity_label(i));
                 }
 #endif
@@ -206,14 +208,14 @@ static void sys_doors_tick(float dt)
                 d->state = DOOR_CLOSED;
                 d->anim_time_ms = 0.0f;
 #if DEBUG_BUILD
-                if (ai_debug_get_logging()) {
+                if (door_registry_debug_get_logging()) {
                     LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG, "%s CLOSED (anim_done)", door_entity_label(i));
                 }
 #endif
             }
         }
 #if DEBUG_BUILD
-        if (ai_debug_get_logging() && prev_state != d->state
+        if (door_registry_debug_get_logging() && prev_state != d->state
             && !(prev_state == DOOR_OPENING && d->state == DOOR_OPEN)
             && !(prev_state == DOOR_CLOSING && d->state == DOOR_CLOSED)) {
             LOGC(LOGCAT_DOOR, LOG_LVL_DEBUG,

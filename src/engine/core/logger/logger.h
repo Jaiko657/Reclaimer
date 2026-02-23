@@ -57,6 +57,7 @@ void log_get_category_deny_csv(char* out, size_t out_cap);
 #define LOGCAT_NAV ((log_cat_t){ "NAV" })
 #define LOGCAT_DOOR ((log_cat_t){ "DOOR" })
 #define LOGCAT_PERCEPTION ((log_cat_t){ "PERCEPTION" })
+#define LOGCAT_BACKEND ((log_cat_t){ "BACKEND" })
 
 
 #if DEBUG_BUILD

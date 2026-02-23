@@ -905,7 +905,7 @@
     <property name="entityprefab" value="../prefabs/metal.ent"/>
    </properties>
   </object>
-  <object id="92" name="drone" x="621.333" y="613.333" width="16" height="16">
+  <object id="92" name="drone" x="625.333" y="569.333" width="16" height="16">
    <properties>
     <property name="base_name" value="base"/>
     <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>

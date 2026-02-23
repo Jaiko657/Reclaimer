@@ -18,7 +18,7 @@ void ecs_component_nav_plan_register(void)
     ecs_register_component_destroy_hook(CMP_NAV_PLAN, ecs_nav_plan_on_destroy);
 }
 
-void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius)
+void cmp_add_nav_plan(ecs_entity_t e, float move_speed)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return;
@@ -29,7 +29,6 @@ void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius)
         .route_valid = false,
         .segment_goal_active = false,
         .move_speed = move_speed,
-        .arrival_radius = arrival_radius,
         .two_phase_door = true,
     };
     ecs_mask[idx] |= CMP_MASK(CMP_NAV_PLAN);

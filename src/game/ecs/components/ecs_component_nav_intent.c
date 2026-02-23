@@ -24,7 +24,6 @@ void cmp_add_nav_intent(ecs_entity_t e)
     int idx = ent_index_checked(e);
     if (idx < 0) return;
     cmp_nav_intent[idx] = (cmp_nav_intent_t){
-        .arrival_radius = 6.0f,
         .repath_cooldown_sec = 0.2f,
         .stuck_timeout_sec = 1.75f,
         .progress_epsilon = 3.0f,
@@ -59,7 +58,7 @@ void cmp_nav_intent_clear(ecs_entity_t e)
     nav_path_reset(&nav->path);
 }
 
-bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed, float arrival_radius)
+bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed)
 {
     int idx = ent_index_checked(e);
     if (idx < 0) return false;
@@ -70,7 +69,6 @@ bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, f
     cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
     float threshold = (float)world_subtile_size();
     if (threshold <= 0.0f) threshold = 8.0f;
-    if (arrival_radius > threshold) threshold = arrival_radius;
 
     const float dx = goal_x - nav->goal_x;
     const float dy = goal_y - nav->goal_y;
@@ -78,11 +76,9 @@ bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, f
         || (nav->status == NAV_INTENT_FAILED)
         || (nav->status == NAV_INTENT_REACHED)
         || (dx * dx + dy * dy > threshold * threshold)
-        || fabsf(nav->move_speed - move_speed) > 0.01f
-        || fabsf(nav->arrival_radius - arrival_radius) > 0.01f;
+        || fabsf(nav->move_speed - move_speed) > 0.01f;
 
     nav->move_speed = move_speed;
-    nav->arrival_radius = arrival_radius > 0.0f ? arrival_radius : nav->arrival_radius;
     if (!changed) return false;
 
     nav->goal_x = goal_x;

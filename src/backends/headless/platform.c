@@ -6,7 +6,6 @@
 #endif
 
 #include <limits.h>
-#include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -23,6 +22,14 @@ struct platform_window {
 
 static platform_window g_window = {0};
 static int g_target_fps = 60;
+static int g_headless_max_ticks = 600;
+
+void platform_headless_set_max_ticks(int ticks)
+{
+    if (ticks > 0) {
+        g_headless_max_ticks = ticks;
+    }
+}
 static void log_working_dir(void)
 {
     char buf[PATH_MAX];
@@ -74,8 +81,7 @@ bool platform_window_should_close(const platform_window* window)
     (void)window;
 
     if (max_frames < 0) {
-        const char* env = getenv("HEADLESS_MAX_TICKS");
-        max_frames = env ? atoi(env) : 600;
+        max_frames = g_headless_max_ticks;
         if (max_frames <= 0) max_frames = 1;
     }
 

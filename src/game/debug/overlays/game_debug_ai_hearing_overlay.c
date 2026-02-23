@@ -110,4 +110,10 @@ void draw_game_debug_ai_hearing_overlay(const render_view_t* view)
     draw_door_highlights(view);
 }
 
+void game_overlay_ai_hearing_overlay(const render_view_t* view, void* data)
+{
+    (void)data;
+    draw_game_debug_ai_hearing_overlay(view);
+}
+
 #endif // DEBUG_BUILD

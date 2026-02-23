@@ -46,7 +46,7 @@ static const char *REQUIRED_BACKEND_FILES[] = {
     "input_tables.c",
     "platform.c",
     "time.c",
-    "logger_backend.c",
+    "backend_init.c",
 };
 
 static const char *RAYLIB_INCLUDE_DIRS[] = {

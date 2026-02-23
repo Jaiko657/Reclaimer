@@ -16,7 +16,6 @@
 #include "engine/world/world_query.h"
 
 int g_platform_init_calls = 0;
-int g_logger_backend_init_calls = 0;
 int g_log_set_min_level_calls = 0;
 int g_ui_toast_init_calls = 0;
 int g_ui_toast_update_calls = 0;
@@ -72,7 +71,6 @@ camera_view_t g_camera_view = {0};
 void engine_stub_reset(void)
 {
     g_platform_init_calls = 0;
-    g_logger_backend_init_calls = 0;
     g_log_set_min_level_calls = 0;
     g_ui_toast_init_calls = 0;
     g_ui_toast_update_calls = 0;
@@ -139,11 +137,6 @@ bool platform_should_close(void)
 
 void platform_poll_events(void)
 {
-}
-
-void logger_backend_init(void)
-{
-    g_logger_backend_init_calls++;
 }
 
 void log_set_min_level(log_level_t lvl)

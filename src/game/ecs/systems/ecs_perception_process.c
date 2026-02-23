@@ -31,6 +31,9 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
                                  float ai_x, float ai_y,
                                  float last_seen_x, float last_seen_y)
 {
+#if !DEBUG_BUILD
+    (void)idx;
+#endif
     const world_areas_t* areas = world_areas_get();
     if (!areas) return;
 
@@ -92,6 +95,9 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
 static void apply_sight_seen(int idx, cmp_ai_facts_t* facts,
                              const perception_sight_seen_event_t* ev)
 {
+#if !DEBUG_BUILD
+    (void)idx;
+#endif
     bool changed = !facts->can_see_target;
     facts->can_see_target = true;
     facts->seen_target    = ev->subject;
@@ -134,6 +140,9 @@ static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
 static void apply_sound(int idx, cmp_ai_facts_t* facts,
                         const location_point_t* location)
 {
+#if !DEBUG_BUILD
+    (void)idx;
+#endif
     if (!location_point_strategic_valid(location)) return;
 
     bool changed_target = !facts->target_valid;
@@ -153,6 +162,9 @@ static void apply_sound(int idx, cmp_ai_facts_t* facts,
 static void apply_ally_report(int idx, cmp_ai_facts_t* facts,
                               const perception_ally_report_event_t* ev)
 {
+#if !DEBUG_BUILD
+    (void)idx;
+#endif
     if (!location_point_strategic_valid(&ev->location)) return;
 
     bool changed_target = !facts->target_valid;
@@ -176,6 +188,24 @@ static void apply_ally_report(int idx, cmp_ai_facts_t* facts,
     facts->ally_report_loc       = ev->location;
 }
 
+/* Mech already committed to combat / pursuit — ignore redundant drone→base ally pings. */
+static bool mech_discard_ally_report_while_engaged(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0)
+        return false;
+    if (cmp_ai_role[idx].role != AI_ROLE_MECH)
+        return false;
+
+    if (cmp_ai_state[idx].state == AI_STATE_ENGAGED)
+        return true;
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
+        && cmp_ai_task[idx].type == AI_TASK_MECH_HUNT) {
+        return true;
+    }
+    return false;
+}
+
 /* ── System main loop ─────────────────────────────────────────────────── */
 
 static void sys_perception_process_impl(float dt)
@@ -195,6 +225,9 @@ static void sys_perception_process_impl(float dt)
         perception_event_t ev;
 
         while (cmp_perception_inbox_pop(idx, &ev)) {
+            if (ev.type == PERCEPT_EVENT_ALLY_REPORT && mech_discard_ally_report_while_engaged(idx))
+                continue;
+
             if (ev.type == PERCEPT_EVENT_ALLY_REPORT) {
                 char reporter_ref[128] = {0};
                 char subject_ref[128] = {0};
@@ -236,11 +269,13 @@ static void sys_perception_process_impl(float dt)
                 default:
                     break;
             }
+#if DEBUG_BUILD
             int target_room = (int)location_area_room_for_graph(&facts->target.area);
             PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
                            "perception/processor: listener=%s post_state=%d target_valid=%d target_room=%d\n",
                            listener_ref, (int)cmp_ai_state[idx].state,
                            facts->target_valid ? 1 : 0, target_room);
+#endif
         }
     }
 }

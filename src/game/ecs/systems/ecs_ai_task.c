@@ -8,12 +8,16 @@
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 
+#include <math.h>
+
 /* ── Policy helpers ────────────────────────────────────────────────────── */
 
+#if DEBUG_BUILD
 static const char* policy_action_str(task_policy_action_t action)
 {
     return action == TASK_POLICY_DROP ? "DROP" : "DEFER";
 }
+#endif
 
 static void task_set_policy(int idx, perception_event_mask_t blocked,
                              task_policy_action_t action)
@@ -256,24 +260,34 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
 
                     /* Must physically arrive near base; same-room is not enough. */
                     if (d2 < 20.0f * 20.0f) {
+#if DEBUG_BUILD
                         int reports_sent = 0;
+#endif
                         if ((ecs_mask[base_idx] & CMP_MASK(CMP_PERCEPTION_INBOX)) != 0) {
                             perception_event_t ev = {0};
                             ev.ally_report.type     = PERCEPT_EVENT_ALLY_REPORT;
                             ev.ally_report.reporter = handle_from_index(idx);
                             ev.ally_report.subject  = drone->sighted;
                             ev.ally_report.location = drone->sighted_loc;
+#if DEBUG_BUILD
                             if (cmp_perception_inbox_push(base_idx, &ev)) {
                                 reports_sent = 1;
                             }
+#else
+                            cmp_perception_inbox_push(base_idx, &ev);
+#endif
                         }
 
                         /* Resume patrol — signal COMPLETED so arbitrator flushes deferred. */
-                        char base_ref[128] = {0};
-                        debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
-                        AI_LOG(AI_LOG_TASK,
-                               "[%d] task DRONE_RADIO reached base, queued ally_report to %s count=%d",
-                               idx, base_ref, reports_sent);
+#if DEBUG_BUILD
+                        {
+                            char base_ref[128] = {0};
+                            debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
+                            AI_LOG(AI_LOG_TASK,
+                                   "[%d] task DRONE_RADIO reached base, queued ally_report to %s count=%d",
+                                   idx, base_ref, reports_sent);
+                        }
+#endif
                         drone->report_cooldown_sec = 5.0f;
                         drone->type     = AI_TASK_DRONE_PATROL;
                         meta->status = AI_TASK_STATUS_COMPLETED;
@@ -297,8 +311,12 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
 
 /* ── Mech task logic ───────────────────────────────────────────────────── */
 static void ai_task_mech_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
-                              cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+                              cmp_ai_task_t* task, cmp_ai_task_meta_t* meta, float dt)
 {
+    (void)dt;
+#if !DEBUG_BUILD
+    (void)idx;
+#endif
     if (!task) return;
     ai_task_mech_t* mt = &task->mech;
 
@@ -325,9 +343,7 @@ static void ai_task_mech_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts
             break;
 
         case AI_TASK_MECH_HUNT:
-            /* FSM signals COMPLETED into meta (via ai_fsm_transition) when the
-               hunt ends and the FSM returns to RETURNING or PATROL.
-               We just wait for that signal here. */
+            /* FSM signals COMPLETED when hunt ends. We just wait for that signal here. */
             if (meta->status == AI_TASK_STATUS_COMPLETED) {
                 mt->type     = AI_TASK_MECH_WAIT;
                 meta->status = AI_TASK_STATUS_IDLE;
@@ -426,7 +442,7 @@ static void sys_ai_task_tick_impl(float dt)
             case AI_ROLE_MECH:
                 if (task->type == AI_TASK_NONE) task->type = AI_TASK_MECH_WAIT;
                 if (task->type >= AI_TASK_MECH_WAIT && task->type <= AI_TASK_MECH_HUNT)
-                    ai_task_mech_tick(idx, ai, facts, task, meta);
+                    ai_task_mech_tick(idx, ai, facts, task, meta, dt);
                 break;
 
             case AI_ROLE_GUARD:

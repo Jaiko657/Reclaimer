@@ -1,6 +1,5 @@
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/core/logger/logger.h"
-#include "engine/core/logger/logger_backend.h"
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
 #include "engine/core/asset/asset.h"
@@ -29,7 +28,9 @@
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
-#include "engine/debug/engine_args/engine_args.h"
+#if DEBUG_BUILD
+#include "engine/debug/engine_debug_args/engine_debug_args.h"
+#endif
 
 #include <string.h>
 
@@ -121,9 +122,12 @@ static bool engine_scene_bootstrap_load(const char* tmx_path)
 
 static bool engine_init_subsystems(const char *title, int argc, char** argv)
 {
+#if !DEBUG_BUILD
+    (void)argc;
+    (void)argv;
+#endif
     // Core infrastructure
     platform_init();
-    logger_backend_init();
     log_set_min_level(LOG_LVL_DEBUG);
 
     // Engine framework
@@ -156,13 +160,16 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
     // Debug
     debug_hotkeys_init();
     debug_stdin_init();
-    engine_args_init(argc, argv);
+#if DEBUG_BUILD
+    engine_debug_args_init(argc, argv);
+#endif
 
     // System scheduling + lifecycle hooks
     engine_register_systems();
     engine_phase_register_engine_hooks();
 
-    // Run game init (registers game components, systems, prefabs, UI, phases)
+    // Run game init (registers game components, systems, prefabs, UI, phases).
+    // DEBUG builds: startup CLI (e.g. --custom_tmx) is parsed in engine_debug_args_init (before this).
     engine_phase_run(ENGINE_PHASE_GAME_INIT);
 
     // Finalize input (after game has registered its actions/bindings)
@@ -260,6 +267,11 @@ bool engine_set_world_tmx_path(const char* tmx_path)
     strncpy(g_startup_tmx_path, tmx_path, sizeof(g_startup_tmx_path));
     g_startup_tmx_path[sizeof(g_startup_tmx_path) - 1] = '\0';
     return true;
+}
+
+bool engine_has_startup_world_tmx_path(void)
+{
+    return g_startup_tmx_path[0] != '\0';
 }
 
 const char* engine_get_world_tmx_path(void)

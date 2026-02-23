@@ -98,11 +98,31 @@ static void handle_get_door_lock(const char* args)
     print_door_lock_status(idx);
 }
 
+static void handle_set_door_registry_log(const char* args)
+{
+    bool value = false;
+    const char* p = skip_ws(args);
+    if (!p || !*p || !parse_bool_loose(p, &value)) {
+        dbgcmd_replyf("usage: set door_registry_log <0|1>\n");
+        return;
+    }
+    door_registry_debug_set_logging(value);
+    dbgcmd_replyf("door_registry_log: %s\n", value ? "on" : "off");
+}
+
+static void handle_get_door_registry_log(const char* args)
+{
+    (void)args;
+    dbgcmd_replyf("door_registry_log: %s\n", door_registry_debug_get_logging() ? "true" : "false");
+}
+
 void debug_command_register_door_lock(void)
 {
     dbgcmd_register_set("door_lock", handle_run_door_lock);
     dbgcmd_register_run("door_lock_toggle", handle_run_door_lock_toggle);
     dbgcmd_register_get("door_lock", handle_get_door_lock);
+    dbgcmd_register_set("door_registry_log", handle_set_door_registry_log);
+    dbgcmd_register_get("door_registry_log", handle_get_door_registry_log);
 }
 
 #endif

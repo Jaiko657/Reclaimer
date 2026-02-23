@@ -27,3 +27,6 @@ bool platform_take_screenshot(const char* path);
 // FPS control.
 void platform_set_target_fps(int fps);
 int platform_get_target_fps(void);
+
+/* Headless: max simulation ticks before exit (default 600). No-op on windowed backends. */
+void platform_headless_set_max_ticks(int ticks);

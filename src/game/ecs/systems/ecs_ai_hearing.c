@@ -107,10 +107,12 @@ void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
             .room_hops = noise_room_hops,
         }
     };
+#if DEBUG_BUILD
     int source_room = (int)location_area_room_for_graph(&source_area);
     PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
                    "perception/global_queue/hearing: enqueue noise at (%.0f,%.0f) source_room=%d hops=%d global_count=%d\n",
                    x, y, source_room, noise_room_hops, g_hearing_event_count);
+#endif
 }
 
 void ai_hearing_emit_door_event(int connector_id)
@@ -215,10 +217,14 @@ static void process_door_event(const hearing_door_event_t* door_ev)
                 .x = door_x,
                 .y = door_y,
             };
+#if DEBUG_BUILD
             bool pushed = cmp_perception_inbox_push(idx, &ev);
             PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
                            "perception/global_queue/hearing: dispatch door connector=%d -> entity_inbox listener=%d pushed=%d\n",
                            door_ev->connector_id, idx, pushed ? 1 : 0);
+#else
+            cmp_perception_inbox_push(idx, &ev);
+#endif
         }
     }
 }
@@ -254,10 +260,14 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                 ev.sound_noise.type          = PERCEPT_EVENT_SOUND_NOISE;
                 ev.sound_noise.location      = location_point_room_only(source_room);
                 ev.sound_noise.source_entity = ecs_null();
+#if DEBUG_BUILD
                 bool pushed = cmp_perception_inbox_push(idx, &ev);
                 PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
                                "perception/global_queue/hearing: dispatch noise room=%d -> entity_inbox listener=%d pushed=%d\n",
                                (int)source_room, idx, pushed ? 1 : 0);
+#else
+                cmp_perception_inbox_push(idx, &ev);
+#endif
             }
             return;
         }
@@ -318,10 +328,14 @@ static void process_noise_event(const hearing_noise_event_t* noise)
             ev.sound_noise.type          = PERCEPT_EVENT_SOUND_NOISE;
             ev.sound_noise.location      = location_point_room_only(target_room);
             ev.sound_noise.source_entity = ecs_null();
+#if DEBUG_BUILD
             bool pushed = cmp_perception_inbox_push(idx, &ev);
             PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
                            "perception/global_queue/hearing: dispatch noise target_room=%d -> entity_inbox listener=%d pushed=%d\n",
                            (int)target_room, idx, pushed ? 1 : 0);
+#else
+            cmp_perception_inbox_push(idx, &ev);
+#endif
         }
     }
 }

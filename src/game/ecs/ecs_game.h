@@ -62,6 +62,19 @@ typedef enum {
     AI_TASK_MECH_HUNT,
 } ai_task_type_t;
 
+typedef enum {
+    MECH_ACTION_NONE = 0,
+    MECH_ACTION_STOMP,
+    MECH_ACTION_KNOCKBACK,
+} mech_action_type_t;
+
+typedef enum {
+    MECH_ATTACK_PHASE_NOTHING = 0,
+    MECH_ATTACK_PHASE_BUILDUP = 1,
+    MECH_ATTACK_PHASE_ATTACK = 2,
+    MECH_ATTACK_PHASE_COOLDOWN = 3,
+} mech_attack_phase_t;
+
 // ===== Game component storage types =====
 typedef struct {
     ecs_entity_t held_gun;
@@ -72,7 +85,6 @@ typedef struct {
     float goal_x;
     float goal_y;
     float move_speed;
-    float arrival_radius;
     float repath_cooldown_sec;
     float repath_timer_sec;
     float stuck_timeout_sec;
@@ -109,7 +121,6 @@ typedef struct {
     bool  segment_goal_active;
 
     float move_speed;
-    float arrival_radius;
 
     bool two_phase_door;  // Use two-phase door crossing (handoff + entry), or direct crossing
 } cmp_nav_plan_t;
@@ -245,6 +256,14 @@ typedef struct {
     ecs_entity_t mech_handle;
 } cmp_ai_base_t;
 
+/* ── Mech action system — runs after FSM to override nav ── */
+typedef struct {
+    mech_action_type_t action_type;
+    mech_attack_phase_t attack_phase;  /* current phase of knockback attack */
+    float phase_timer;                 /* countdown for current phase */
+    bool is_acting;                    /* true if phase != NOTHING */
+} cmp_mech_action_t;
+
 /* Task variants — tagged union for multi-step objectives */
 typedef struct {
     ai_task_type_t type; /* must be first */
@@ -286,6 +305,8 @@ typedef struct {
     /* Events deferred by task policy; replayed when the policy clears. */
     perception_event_t deferred[PERCEPTION_DEFER_CAP];
     uint16_t           deferred_count;
+    perception_event_t last_pushed_event;
+    bool               has_last_pushed_event;
 } cmp_perception_inbox_t;
 
 typedef struct {
@@ -389,7 +410,8 @@ typedef enum {
     AI_LOG_INTERRUPT      = 1u << 2, /* arbitration decisions */
     AI_LOG_TASK           = 1u << 3, /* task lifecycle (RUNNING/SUSPENDED/COMPLETED) */
     AI_LOG_POLICY         = 1u << 4, /* policy changes */
-    AI_LOG_ALL            = (1u << 5) - 1u,
+    AI_LOG_ACTION         = 1u << 5, /* action triggering/completion */
+    AI_LOG_ALL            = (1u << 6) - 1u,
 } ai_log_flags_t;
 
 // ===== Game component ids =====
@@ -405,6 +427,7 @@ extern ecs_component_t CMP_AI_PATROL;
 extern ecs_component_t CMP_AI_ROLE;
 extern ecs_component_t CMP_AI_TASK;
 extern ecs_component_t CMP_AI_BASE;
+extern ecs_component_t CMP_MECH_ACTION;
 extern ecs_component_t CMP_TARDAS;
 extern ecs_component_t CMP_RESOURCE;
 extern ecs_component_t CMP_STORAGE;
@@ -432,6 +455,7 @@ extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
 extern cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
 extern cmp_ai_base_t cmp_ai_base[ECS_MAX_ENTITIES];
+extern cmp_mech_action_t cmp_mech_action[ECS_MAX_ENTITIES];
 extern cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
 extern cmp_conveyor_rider_t cmp_conveyor_rider[ECS_MAX_ENTITIES];
@@ -451,8 +475,8 @@ void ecs_game_shutdown(void);
 void cmp_add_player(ecs_entity_t e);
 void cmp_add_nav_intent(ecs_entity_t e);
 void cmp_nav_intent_clear(ecs_entity_t e);
-bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed, float arrival_radius);
-void cmp_add_nav_plan(ecs_entity_t e, float move_speed, float arrival_radius);
+bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed);
+void cmp_add_nav_plan(ecs_entity_t e, float move_speed);
 void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal);
 void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
@@ -466,6 +490,7 @@ void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_s
 void cmp_add_ai_role(ecs_entity_t e, ai_role_t role);
 void cmp_add_ai_task(ecs_entity_t e);
 void cmp_add_ai_base(ecs_entity_t e);
+void cmp_add_mech_action(ecs_entity_t e);
 void cmp_add_tardas(ecs_entity_t e);
 void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool block_player_input);
 void cmp_add_liftable(ecs_entity_t e);

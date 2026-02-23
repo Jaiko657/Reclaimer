@@ -108,4 +108,8 @@ const pf_component_ops_t* pf_component_unloader_ops(void);
 const pf_component_ops_t* pf_component_ai_role_ops(void);
 const pf_component_ops_t* pf_component_ai_task_ops(void);
 const pf_component_ops_t* pf_component_ai_base_ops(void);
+const pf_component_ops_t* pf_component_mech_action_ops(void);
 const pf_component_ops_t* pf_component_tardas_ops(void);
+const pf_component_ops_t* pf_component_ai_facts_ops(void);
+const pf_component_ops_t* pf_component_ai_task_meta_ops(void);
+const pf_component_ops_t* pf_component_perception_inbox_ops(void);

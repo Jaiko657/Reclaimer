@@ -234,6 +234,7 @@ void sys_ai_sight_impl(float dt)
             ev.sight_seen.type     = PERCEPT_EVENT_SIGHT_TARGET_SEEN;
             ev.sight_seen.subject  = target_ent;
             ev.sight_seen.location = target_loc_pt;
+#if DEBUG_BUILD
             bool pushed = cmp_perception_inbox_push(idx, &ev);
             int target_room_for_log = (int)location_area_room_for_graph(&target_loc_pt.area);
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
@@ -248,12 +249,16 @@ void sys_ai_sight_impl(float dt)
                                ai_sight_label(idx), target_room,
                                target_x, target_y);
             }
+#else
+            cmp_perception_inbox_push(idx, &ev);
+#endif
         } else if (was_visible) {
             /* Target just disappeared — push a LOST event so process can infer door traversal */
             perception_event_t ev = {0};
             ev.sight_lost.type          = PERCEPT_EVENT_SIGHT_TARGET_LOST;
             ev.sight_lost.subject       = facts->seen_target;
             ev.sight_lost.last_location = facts->last_seen_loc;
+#if DEBUG_BUILD
             bool pushed = cmp_perception_inbox_push(idx, &ev);
             int last_room = (int)location_area_room_for_graph(&facts->last_seen_loc.area);
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
@@ -266,6 +271,9 @@ void sys_ai_sight_impl(float dt)
                            ai_sight_label(idx),
                            facts->last_seen_loc.x, facts->last_seen_loc.y,
                            last_room);
+#else
+            cmp_perception_inbox_push(idx, &ev);
+#endif
         }
     }
 }

@@ -275,6 +275,7 @@ typedef enum {
     AI_LOG_KEY_INTERRUPT,
     AI_LOG_KEY_TASK,
     AI_LOG_KEY_POLICY,
+    AI_LOG_KEY_ACTION,
 } ai_log_key_t;
 
 static ai_log_key_t ai_log_key_from_token(const char* token)
@@ -287,6 +288,7 @@ static ai_log_key_t ai_log_key_from_token(const char* token)
     if (strcasecmp(token, "interrupt") == 0 || strcasecmp(token, "arb") == 0) return AI_LOG_KEY_INTERRUPT;
     if (strcasecmp(token, "task") == 0) return AI_LOG_KEY_TASK;
     if (strcasecmp(token, "policy") == 0) return AI_LOG_KEY_POLICY;
+    if (strcasecmp(token, "action") == 0) return AI_LOG_KEY_ACTION;
     return AI_LOG_KEY_INVALID;
 }
 
@@ -308,6 +310,9 @@ static bool ai_log_category_from_key(ai_log_key_t key, ai_log_flags_t* out_categ
             return true;
         case AI_LOG_KEY_POLICY:
             *out_category = AI_LOG_POLICY;
+            return true;
+        case AI_LOG_KEY_ACTION:
+            *out_category = AI_LOG_ACTION;
             return true;
         default:
             return false;
@@ -331,7 +336,7 @@ static void handle_set_ai_log_v2(const char* args)
     int value = -1;
     int parsed = sscanf(args, "%31s %d", key_buf, &value);
     if (parsed < 1) {
-        dbgcmd_replyf("usage: set ai_log <all|none|facts|transition|interrupt|task|policy> [0|1]\n");
+        dbgcmd_replyf("usage: set ai_log <all|none|facts|transition|interrupt|task|policy|action> [0|1]\n");
         return;
     }
 
@@ -347,7 +352,8 @@ static void handle_set_ai_log_v2(const char* args)
         case AI_LOG_KEY_TRANSITION:
         case AI_LOG_KEY_INTERRUPT:
         case AI_LOG_KEY_TASK:
-        case AI_LOG_KEY_POLICY: {
+        case AI_LOG_KEY_POLICY:
+        case AI_LOG_KEY_ACTION: {
             if (parsed < 2 || (value != 0 && value != 1)) {
                 dbgcmd_replyf("usage: set ai_log %s <0|1>\n", key_buf);
                 return;
@@ -361,7 +367,7 @@ static void handle_set_ai_log_v2(const char* args)
             break;
         }
         default:
-            dbgcmd_replyf("usage: set ai_log <all|none|facts|transition|interrupt|task|policy> [0|1]\n");
+            dbgcmd_replyf("usage: set ai_log <all|none|facts|transition|interrupt|task|policy|action> [0|1]\n");
             return;
     }
 

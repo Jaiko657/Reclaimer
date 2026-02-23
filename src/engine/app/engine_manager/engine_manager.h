@@ -12,6 +12,7 @@ bool engine_load_world(const char* tmx_path);
 
 // Configure which TMX to load at startup (call during GAME_INIT).
 bool engine_set_world_tmx_path(const char* tmx_path);
+bool engine_has_startup_world_tmx_path(void);
 
 // Returns the current scene TMX path (delegates to engine_scenes).
 const char* engine_get_world_tmx_path(void);

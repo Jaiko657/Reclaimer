@@ -26,6 +26,16 @@ static bool cat_name_equals_ci(const char* a, const char* b)
     return *a == '\0' && *b == '\0';
 }
 
+static bool cat_name_equals_ci_span(const char* a, const char* b, size_t b_len)
+{
+    if (!a || !b) return false;
+    for (size_t i = 0; i < b_len; ++i) {
+        if (a[i] == '\0') return false;
+        if (tolower((unsigned char)a[i]) != tolower((unsigned char)b[i])) return false;
+    }
+    return a[b_len] == '\0';
+}
+
 static void trim_span(const char** p_start, const char** p_end)
 {
     const char* s = *p_start;
@@ -54,7 +64,7 @@ static bool parse_csv_into(char dst[LOG_CAT_FILTER_MAX][LOG_CAT_NAME_MAX], int* 
 
             bool dup = false;
             for (int i = 0; i < count; ++i) {
-                if (cat_name_equals_ci(dst[i], start)) {
+                if (cat_name_equals_ci_span(dst[i], start, len)) {
                     dup = true;
                     break;
                 }
@@ -180,6 +190,7 @@ void log_get_category_deny_csv(char* out, size_t out_cap)
 }
 
 void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...){
+    if (!log_would_log(lvl)) return;
     if (!category_is_allowed(cat)) return;
     va_list ap; va_start(ap, fmt);
     (g_sink ? g_sink : default_sink)(lvl, cat, fmt, ap);
