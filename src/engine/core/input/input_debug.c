@@ -1,6 +1,7 @@
 #if DEBUG_BUILD
 
 #include "engine/core/input/input.h"
+#include "engine/core/input/input_trace.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
 
 #include <stdio.h>
@@ -250,6 +251,52 @@ static void handle_run_input_save(const char* args)
     dbgcmd_replyf("saved input bindings\n");
 }
 
+#if !defined(BACKEND_HEADLESS)
+static void handle_run_input_record_start(const char* args)
+{
+    const char* path = skip_ws(args);
+    if (!path || !*path) {
+        dbgcmd_replyf("usage: run input_record_start <path>\n");
+        return;
+    }
+
+    input_trace_close_replay();
+    if (!input_trace_open_record(path)) {
+        dbgcmd_replyf("failed to start input recording: %s\n", path);
+        return;
+    }
+}
+#endif
+
+static void handle_run_input_record_stop(const char* args)
+{
+    (void)args;
+    input_trace_close_record();
+    dbgcmd_replyf("input recording stopped\n");
+}
+
+static void handle_run_input_replay_start(const char* args)
+{
+    const char* path = skip_ws(args);
+    if (!path || !*path) {
+        dbgcmd_replyf("usage: run input_replay_start <path>\n");
+        return;
+    }
+
+    input_trace_close_record();
+    if (!input_trace_open_replay(path)) {
+        dbgcmd_replyf("failed to start input replay: %s\n", path);
+        return;
+    }
+}
+
+static void handle_run_input_replay_stop(const char* args)
+{
+    (void)args;
+    input_trace_close_replay();
+    dbgcmd_replyf("input replay stopped\n");
+}
+
 void debug_command_register_input(void)
 {
     dbgcmd_register_run("input_bindings", handle_run_input_bindings);
@@ -259,6 +306,12 @@ void debug_command_register_input(void)
     dbgcmd_register_run("input_clear", handle_run_input_clear);
     dbgcmd_register_run("input_rebind", handle_run_input_rebind);
     dbgcmd_register_run("input_save", handle_run_input_save);
+#if !defined(BACKEND_HEADLESS)
+    dbgcmd_register_run("input_record_start", handle_run_input_record_start);
+#endif
+    dbgcmd_register_run("input_record_stop", handle_run_input_record_stop);
+    dbgcmd_register_run("input_replay_start", handle_run_input_replay_start);
+    dbgcmd_register_run("input_replay_stop", handle_run_input_replay_stop);
 }
 
 #endif

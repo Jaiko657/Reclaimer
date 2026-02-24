@@ -363,6 +363,30 @@ static void apply_pending_logger_args(void)
     }
 }
 
+#if !defined(BACKEND_HEADLESS)
+static bool handle_input_record_arg(const char* value)
+{
+    if (!value || !*value) {
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --input-record requires file path");
+        return false;
+    }
+    char cmd[ENGINE_ARG_MAX_VALUE] = {0};
+    snprintf(cmd, sizeof(cmd), "run input_record_start %s", value);
+    return handle_cmd_arg(cmd);
+}
+#endif
+
+static bool handle_input_replay_arg(const char* value)
+{
+    if (!value || !*value) {
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --input-replay requires file path");
+        return false;
+    }
+    char cmd[ENGINE_ARG_MAX_VALUE] = {0};
+    snprintf(cmd, sizeof(cmd), "run input_replay_start %s", value);
+    return handle_cmd_arg(cmd);
+}
+
 #if defined(BACKEND_HEADLESS)
 static bool handle_ticks_arg(const char* value)
 {
@@ -423,6 +447,10 @@ static void register_all_args(void)
     engine_arg_register("debug-level", handle_debug_level_arg);
     engine_arg_register("debug-categories-off", handle_debug_categories_off_arg);
     engine_arg_register("debug-categories-on", handle_debug_categories_on_arg);
+#if !defined(BACKEND_HEADLESS)
+    engine_arg_register("input-record", handle_input_record_arg);
+#endif
+    engine_arg_register("input-replay", handle_input_replay_arg);
 #if defined(BACKEND_HEADLESS)
     engine_arg_register("ticks", handle_ticks_arg);
     engine_arg_register("seconds", handle_seconds_arg);

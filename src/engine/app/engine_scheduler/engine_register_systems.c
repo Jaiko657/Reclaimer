@@ -9,6 +9,9 @@ void sys_anim_sprite_adapt(float dt, const input_t* in);
 void sys_prox_build_adapt(float dt, const input_t* in);
 void sys_billboards_adapt(float dt, const input_t* in);
 void sys_effects_tick_begin_adapt(float dt, const input_t* in);
+#if DEBUG_BUILD
+void sys_input_trace_tick_adapt(float dt, const input_t* in);
+#endif
 
 void sys_render_begin_adapt(float dt, const input_t* in);
 void sys_render_world_prepare_adapt(float dt, const input_t* in);
@@ -33,6 +36,9 @@ void sys_debug_binds_adapt(float dt, const input_t* in);
 
 void engine_register_systems(void)
 {
+#if DEBUG_BUILD
+    engine_scheduler_register(PHASE_INPUT, -1000, sys_input_trace_tick_adapt, "input_trace_tick");
+#endif
     engine_scheduler_register(PHASE_INPUT, -100, sys_effects_tick_begin_adapt, "effects_tick_begin");
 
     engine_scheduler_register(PHASE_PHYSICS, 100, sys_physics_adapt, "physics");

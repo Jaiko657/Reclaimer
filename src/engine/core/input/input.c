@@ -1,5 +1,6 @@
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_backend.h"
+#include "engine/core/input/input_trace.h"
 #include "engine/core/logger/logger.h"
 
 #include <ctype.h>
@@ -249,7 +250,7 @@ static void reset_frame_state(void)
     s_edges_available = false;
     s_latched_pressed = 0;
     s_latched_wheel = 0.0f;
-    memset(&s_frame_input, 0, sizeof(s_frame_input));
+    s_frame_input = (input_t){0};
 }
 
 static bool binding_add(action_binding_t bindings[INPUT_MAX_ACTIONS], input_action act, input_key key)
@@ -553,8 +554,11 @@ input_key input_binding_code(input_action act, int index)
 
 void input_begin_frame(void)
 {
-    input_t in;
-    memset(&in, 0, sizeof(in));
+    if (input_trace_is_replay_active()) {
+        return;
+    }
+
+    input_t in = {0};
 
     uint64_t down_bits = 0;
     for (int a = 0; a < g_action_count; ++a) {
@@ -594,6 +598,11 @@ void input_begin_frame(void)
 
 input_t input_for_tick(void)
 {
+    input_t replay_in = {0};
+    if (input_trace_fill_input_for_tick(&replay_in)) {
+        return replay_in;
+    }
+
     input_t out = s_frame_input;
     if (!s_edges_available) {
         out.pressed = 0;
