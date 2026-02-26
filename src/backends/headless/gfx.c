@@ -1,6 +1,7 @@
 #include "engine/core/gfx/gfx.h"
 #include "engine/core/platform/platform.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 struct gfx_texture {
@@ -11,6 +12,7 @@ struct gfx_texture {
 
 static int g_screen_w = 0;
 static int g_screen_h = 0;
+static const float k_pi = 3.14159265359f;
 
 bool gfx_init_renderer(platform_window* window)
 {
@@ -62,14 +64,42 @@ void gfx_end_world(void)
 
 gfx_vec2 gfx_screen_to_world(gfx_vec2 screen, const gfx_camera2d* cam)
 {
-    (void)cam;
-    return screen;
+    if (!cam) return screen;
+
+    float zoom = (cam->zoom != 0.0f) ? cam->zoom : 1.0f;
+    float x = (screen.x - cam->offset.x) / zoom;
+    float y = (screen.y - cam->offset.y) / zoom;
+
+    const float rot = cam->rotation * k_pi / 180.0f;
+    const float c = cosf(rot);
+    const float s = sinf(rot);
+
+    // Inverse-rotate screen-relative coordinates, then apply camera target.
+    gfx_vec2 world = {
+        .x = (x * c) + (y * s) + cam->target.x,
+        .y = (-x * s) + (y * c) + cam->target.y,
+    };
+    return world;
 }
 
 gfx_vec2 gfx_world_to_screen(gfx_vec2 world, const gfx_camera2d* cam)
 {
-    (void)cam;
-    return world;
+    if (!cam) return world;
+
+    float zoom = (cam->zoom != 0.0f) ? cam->zoom : 1.0f;
+    float x = world.x - cam->target.x;
+    float y = world.y - cam->target.y;
+
+    const float rot = cam->rotation * k_pi / 180.0f;
+    const float c = cosf(rot);
+    const float s = sinf(rot);
+
+    // Rotate world-relative coordinates, then scale and offset to screen space.
+    gfx_vec2 screen = {
+        .x = ((x * c) - (y * s)) * zoom + cam->offset.x,
+        .y = ((x * s) + (y * c)) * zoom + cam->offset.y,
+    };
+    return screen;
 }
 
 void gfx_draw_texture_pro(const gfx_texture* tex, gfx_rect src, gfx_rect dst, gfx_vec2 origin, float rotation, gfx_color tint)

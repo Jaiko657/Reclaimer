@@ -13,6 +13,7 @@
 #include "game/debug/overlays/game_debug_ai_hearing_overlay.h"
 #include "game/debug/overlays/game_debug_ai_sight_overlay.h"
 #include "game/debug/door_lock_tool/door_lock_tool.h"
+#include "game/debug/drop_effect_tool/drop_effect_tool.h"
 
 #include <stdio.h>
 
@@ -30,9 +31,11 @@ static void sys_game_debug_hotkeys(const input_t* in)
         bool next = !door_lock_toggle_tool_get_enabled();
         if (next) {
             inspect_tool_set_enabled(false);
-            nav_probe_tool_set_enabled(false);
+            location_point_tool_set_enabled(false);
             nav_cost_probe_set_enabled(false);
-            debug_command("set nav_probe_mode 0");
+            drop_effect_tool_set_enabled(false);
+            debug_command("set location_point_tool 0");
+            debug_command("set effect_spawn_tool 0");
         }
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "set door_lock_toggle_tool %d", next ? 1 : 0);
@@ -60,6 +63,10 @@ static void sys_game_debug_hotkeys(const input_t* in)
         float world_x = 0.0f, world_y = 0.0f;
         renderer_screen_to_world(in->mouse.x, in->mouse.y, &world_x, &world_y);
         door_lock_toggle_tool_on_click(world_x, world_y);
+    } else if (drop_effect_tool_get_enabled() && input_pressed(in, ACT_MOUSE_L)) {
+        float world_x = 0.0f, world_y = 0.0f;
+        renderer_screen_to_world(in->mouse.x, in->mouse.y, &world_x, &world_y);
+        drop_effect_tool_on_click(world_x, world_y);
     }
 }
 

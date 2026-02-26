@@ -37,6 +37,30 @@ bool ecs_get_position(ecs_entity_t e, gfx_vec2* out_pos){
     return true;
 }
 
+bool ecs_get_feet_position(ecs_entity_t e, gfx_vec2* out_pos)
+{
+    int idx = ent_index_checked(e);
+    if (idx < 0 || !(ecs_mask[idx] & CMP_MASK(CMP_POS))) return false;
+
+    float x = cmp_pos[idx].x;
+    float y = cmp_pos[idx].y;
+    ComponentMask mask = ecs_mask[idx];
+
+    if ((mask & CMP_MASK(CMP_COL)) != 0 && cmp_col[idx].hy > 0.0f) {
+        y += cmp_col[idx].hy;
+    } else if ((mask & CMP_MASK(CMP_SPR)) != 0) {
+        float w = fabsf(cmp_spr[idx].src.w);
+        float h = fabsf(cmp_spr[idx].src.h);
+        if (w > 0.0f) x += (w * 0.5f) - cmp_spr[idx].ox;
+        if (h > 0.0f) y += h - cmp_spr[idx].oy;
+    }
+
+    if (out_pos) {
+        *out_pos = gfx_vec2_make(x, y);
+    }
+    return true;
+}
+
 void cmp_add_position(ecs_entity_t e, float x, float y)
 {
     int i = ent_index_checked(e);

@@ -1,10 +1,14 @@
 #include "game/ecs/ecs_game.h"
+#include "game/ecs/helpers/ecs_resource_helpers.h"
+#include "game/ecs/helpers/ecs_storage_helpers.h"
 #include "game/navigation/location_point.h"
 #include "game/ai/ai_debug.h"
 #include "game/debug/debug_handle_ref.h"
 
 #include "engine/ecs/ecs_core.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "engine/prefab/loading/pf_loading.h"
+#include "engine/services/effects/effects.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 
@@ -59,6 +63,65 @@ static void task_clear_policy(int idx)
            idx, (unsigned)prev.blocked_mask, policy_action_str(prev.blocked_action));
 }
 
+static ecs_entity_t spawn_resource_prefab(resource_type_t type, float x, float y)
+{
+    const char* path =
+        (type == RESOURCE_TYPE_METAL) ? "assets/prefabs/metal.ent" : "assets/prefabs/plastic.ent";
+    ecs_entity_t spawned = pf_spawn_entity_from_path(path, NULL);
+    int spawned_idx = ent_index_checked(spawned);
+    if (spawned_idx < 0) return ecs_null();
+    cmp_add_position(spawned, x, y);
+    return spawned;
+}
+
+static void emit_thief_drop_impact(ecs_entity_t dropped)
+{
+    int idx = ent_index_checked(dropped);
+    if (idx < 0) return;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_POS)) == 0) return;
+
+    float mass = 1.0f;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) != 0) {
+        mass = cmp_phys_body[idx].mass;
+        if (mass < 0.0f) mass = 0.0f;
+    }
+
+    const float hops_per_mass = 0.35f;
+    const int hops_max = 4;
+    int noise_hops = 1 + (int)(mass * hops_per_mass);
+    if (noise_hops < 0) noise_hops = 0;
+    if (noise_hops > hops_max) noise_hops = hops_max;
+
+    gfx_vec2 feet = { .x = cmp_pos[idx].x, .y = cmp_pos[idx].y };
+    (void)ecs_get_feet_position(dropped, &feet);
+    location_area_t area = world_areas_location_at_point(feet.x, feet.y);
+    ai_hearing_emit_noise(feet.x, feet.y, area, noise_hops);
+    (void)fx_spawn_preset(FX_PRESET_DROP_DUST, feet);
+}
+
+static void facing_to_vector(facing_t dir, float* out_x, float* out_y)
+{
+    static const float k = 0.70710678118f;
+    static const gfx_vec2 dirs[] = {
+        [DIR_NORTH]     = { 0.0f, -1.0f },
+        [DIR_NORTHEAST] = { k,    -k    },
+        [DIR_EAST]      = { 1.0f,  0.0f },
+        [DIR_SOUTHEAST] = { k,     k    },
+        [DIR_SOUTH]     = { 0.0f,  1.0f },
+        [DIR_SOUTHWEST] = { -k,    k    },
+        [DIR_WEST]      = { -1.0f, 0.0f },
+        [DIR_NORTHWEST] = { -k,   -k    },
+    };
+    int i = (int)dir;
+    if (i < 0 || i >= (int)(sizeof(dirs) / sizeof(dirs[0]))) {
+        *out_x = 0.0f;
+        *out_y = 1.0f;
+        return;
+    }
+    *out_x = dirs[i].x;
+    *out_y = dirs[i].y;
+}
+
 /* ── Thief task logic ──────────────────────────────────────────────────── */
 static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
                                cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
@@ -74,17 +137,28 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
     }
 
     switch (tt->type) {
-        case AI_TASK_THIEF_SEEK:
+        case AI_TASK_THIEF_PATROL:
             meta->status = AI_TASK_STATUS_RUNNING;
             task_clear_policy(idx);
-            /* Look for TARDAS in sight range using target_mask */
+            /* Thief defaults to patrolling whenever idle. */
+            if (ai->state == AI_STATE_IDLE) {
+                ai->arb.interrupt_pending = true;
+                ai->arb.interrupt_from_task = true;
+                ai->arb.interrupt_target = AI_STATE_PATROL;
+                ai->arb.interrupt_nav_valid = false;
+                ai->arb.interrupt_timeout = 0.0f;
+            }
+
+            /* If we can see a TARDAS target, switch to approach. */
             if (facts->can_see_target) {
                 int seen_idx = ent_index_checked(facts->seen_target);
-                if (seen_idx >= 0 && ecs_alive_idx(seen_idx)) {
+                if (seen_idx >= 0 && ecs_alive_idx(seen_idx) &&
+                    (ecs_mask[seen_idx] & CMP_MASK(CMP_TARDAS)) != 0) {
                     tt->target = facts->seen_target;
                     tt->type = AI_TASK_THIEF_APPROACH;
                     facts->target       = facts->last_seen_loc;
                     facts->target_valid = location_point_strategic_valid(&facts->target);
+                    AI_LOG(AI_LOG_TASK, "[%d] task THIEF_PATROL -> THIEF_APPROACH", idx);
                 }
             }
             break;
@@ -98,9 +172,23 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     float ty = cmp_pos[target_idx].y;
                     float dx = tx - cmp_pos[idx].x;
                     float dy = ty - cmp_pos[idx].y;
-                    float d2 = dx * dx + dy * dy;
+                    float self_hx = 0.0f, self_hy = 0.0f;
+                    float tgt_hx = 0.0f, tgt_hy = 0.0f;
+                    if ((ecs_mask[idx] & CMP_MASK(CMP_COL)) != 0) {
+                        self_hx = cmp_col[idx].hx;
+                        self_hy = cmp_col[idx].hy;
+                    }
+                    if ((ecs_mask[target_idx] & CMP_MASK(CMP_COL)) != 0) {
+                        tgt_hx = cmp_col[target_idx].hx;
+                        tgt_hy = cmp_col[target_idx].hy;
+                    }
+                    float gap_x = fabsf(dx) - (self_hx + tgt_hx);
+                    float gap_y = fabsf(dy) - (self_hy + tgt_hy);
+                    if (gap_x < 0.0f) gap_x = 0.0f;
+                    if (gap_y < 0.0f) gap_y = 0.0f;
+                    float edge_gap = sqrtf(gap_x * gap_x + gap_y * gap_y);
 
-                    if (d2 < 50.0f * 50.0f) {
+                    if (edge_gap <= 4.0f) {
                         /* Arrived — lock perception during steal */
                         tt->type = AI_TASK_THIEF_STEAL;
                         task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
@@ -110,15 +198,53 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                         facts->target_valid = location_point_strategic_valid(&facts->target);
                     }
                 } else {
-                    tt->type    = AI_TASK_THIEF_SEEK;
+                    tt->type    = AI_TASK_THIEF_PATROL;
                     tt->target  = ecs_null();
                     task_clear_policy(idx);
+                    AI_LOG(AI_LOG_TASK, "[%d] task THIEF_APPROACH lost target -> THIEF_PATROL", idx);
                 }
             }
             break;
 
         case AI_TASK_THIEF_STEAL:
-            /* Find nearest dead-end room to carry stolen goods to */
+            /* Steal one random resource from tardas storage into thief storage. */
+            {
+                ecs_entity_t tardas = tt->target;
+                int tardas_idx = ent_index_checked(tardas);
+                if (!(tardas_idx >= 0 && ecs_alive_idx(tardas_idx) &&
+                      (ecs_mask[tardas_idx] & CMP_MASK(CMP_STORAGE)))) {
+                    tardas = ecs_storage_find_tardas();
+                    tardas_idx = ent_index_checked(tardas);
+                }
+
+                bool stole = false;
+                if (tardas_idx >= 0 && ecs_alive_idx(tardas_idx) &&
+                    (ecs_mask[tardas_idx] & CMP_MASK(CMP_STORAGE))) {
+                    resource_type_t stolen_type = RESOURCE_TYPE_PLASTIC;
+                    if (ecs_storage_take_random(tardas, &stolen_type)) {
+                        ecs_entity_t thief_e = handle_from_index(idx);
+                        if (ecs_storage_add_resource(thief_e, stolen_type, 1)) {
+                            stole = true;
+                            AI_LOG(AI_LOG_TASK,
+                                   "[%d] task THIEF_STEAL stole %s from tardas",
+                                   idx, resource_type_to_string(stolen_type));
+                        }
+                    }
+                }
+
+                /* Stealing is loud; broadcast a noise event. */
+                location_area_t source_area =
+                    world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
+                ai_hearing_emit_noise(cmp_pos[idx].x, cmp_pos[idx].y, source_area, 4);
+
+                if (!stole) {
+                    AI_LOG(AI_LOG_TASK,
+                           "[%d] task THIEF_STEAL found no stealable tardas resource",
+                           idx);
+                }
+            }
+
+            /* After steal attempt, hide in nearest dead-end room. */
             if (room_graph_ready()) {
                 location_area_t ai_loc = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
                 int ai_room = -1;
@@ -136,41 +262,85 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                 if (dead_end_room >= 0) {
                     facts->target       = location_point_room(dead_end_room, 0.0f, 0.0f);
                     facts->target_valid = location_point_strategic_valid(&facts->target);
-                    tt->type = AI_TASK_THIEF_RELOCATE;
-                    /* DEFER sight events during relocation — replay them when done. */
+                    tt->type = AI_TASK_THIEF_HIDE;
+                    tt->hide_drop_done = false;
+                    /* Defer sight events while hiding so we can complete relocation. */
                     task_set_policy(idx, PERCEPT_MASK_SIGHT, TASK_POLICY_DEFER);
                     facts->can_see_target = false;
+                    AI_LOG(AI_LOG_TASK, "[%d] task THIEF_STEAL -> THIEF_HIDE room=%d",
+                           idx, dead_end_room);
                 } else {
-                    tt->type = AI_TASK_THIEF_DROP;
+                    tt->type = AI_TASK_THIEF_PATROL;
                     task_clear_policy(idx);
+                    AI_LOG(AI_LOG_TASK,
+                           "[%d] task THIEF_STEAL no dead-end room -> THIEF_PATROL", idx);
                 }
             } else {
-                tt->type = AI_TASK_THIEF_DROP;
+                tt->type = AI_TASK_THIEF_PATROL;
                 task_clear_policy(idx);
+                AI_LOG(AI_LOG_TASK,
+                       "[%d] task THIEF_STEAL room_graph unavailable -> THIEF_PATROL", idx);
             }
             break;
 
-        case AI_TASK_THIEF_RELOCATE:
-            /* Navigate to dead-end room; on arrival, drop */
-            if (!facts->target_valid) {
-                tt->type = AI_TASK_THIEF_DROP;
-                /* Policy clears and deferred events flush via arbitrator on COMPLETED. */
+        case AI_TASK_THIEF_HIDE:
+            /* Drop stolen loot once we're far enough from tardas, behind thief. */
+            if (!tt->hide_drop_done) {
+                float min_drop_dist = 32.0f;
+                bool far_enough = true;
+                int tardas_idx = ent_index_checked(tt->target);
+                if (tardas_idx >= 0 && ecs_alive_idx(tardas_idx) &&
+                    (ecs_mask[tardas_idx] & CMP_MASK(CMP_POS)) != 0) {
+                    float dx = cmp_pos[idx].x - cmp_pos[tardas_idx].x;
+                    float dy = cmp_pos[idx].y - cmp_pos[tardas_idx].y;
+                    far_enough = (dx * dx + dy * dy) >= (min_drop_dist * min_drop_dist);
+                }
+
+                if (far_enough) {
+                    resource_type_t dropped_type = RESOURCE_TYPE_PLASTIC;
+                    ecs_entity_t thief_e = handle_from_index(idx);
+                    if (ecs_storage_take_random(thief_e, &dropped_type)) {
+                        float fx = 0.0f, fy = 1.0f;
+                        if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {
+                            facing_to_vector(cmp_vel[idx].facing.facingDir, &fx, &fy);
+                        }
+                        float drop_back = 10.0f;
+                        if ((ecs_mask[idx] & CMP_MASK(CMP_COL)) != 0) {
+                            float r = fmaxf(cmp_col[idx].hx, cmp_col[idx].hy);
+                            if (r > 0.0f) drop_back = r + 6.0f;
+                        }
+                        float drop_x = cmp_pos[idx].x - fx * drop_back;
+                        float drop_y = cmp_pos[idx].y - fy * drop_back;
+                        ecs_entity_t dropped = spawn_resource_prefab(dropped_type, drop_x, drop_y);
+                        if (ecs_alive_handle(dropped)) {
+                            emit_thief_drop_impact(dropped);
+                            AI_LOG(AI_LOG_TASK,
+                                   "[%d] task THIEF_HIDE dropped %s behind thief",
+                                   idx, resource_type_to_string(dropped_type));
+                        } else {
+                            AI_LOG(AI_LOG_TASK,
+                                   "[%d] task THIEF_HIDE failed to spawn dropped %s entity",
+                                   idx, resource_type_to_string(dropped_type));
+                        }
+                    }
+                    tt->hide_drop_done = true;
+                }
+            }
+
+            /* Navigate to dead-end room; on arrival, resume patrol. */
+            if (!facts->target_valid || cmp_nav_intent[idx].status == NAV_INTENT_REACHED ||
+                cmp_nav_intent[idx].status == NAV_INTENT_FAILED) {
+                tt->type = AI_TASK_THIEF_PATROL;
+                tt->target = ecs_null();
+                tt->hide_drop_done = false;
+                task_clear_policy(idx);
                 meta->status = AI_TASK_STATUS_COMPLETED;
-                AI_LOG(AI_LOG_TASK, "[%d] task THIEF_RELOCATE -> THIEF_DROP (completed)", idx);
+                AI_LOG(AI_LOG_TASK, "[%d] task THIEF_HIDE -> THIEF_PATROL (completed)", idx);
             }
-            break;
-
-        case AI_TASK_THIEF_DROP:
-            /* Drop stolen resource, back to SEEK */
-            tt->type   = AI_TASK_THIEF_SEEK;
-            tt->target = ecs_null();
-            task_clear_policy(idx);
-            meta->status = AI_TASK_STATUS_COMPLETED;
-            AI_LOG(AI_LOG_TASK, "[%d] task THIEF_DROP -> THIEF_SEEK (completed)", idx);
             break;
 
         default:
-            tt->type = AI_TASK_THIEF_SEEK;
+            tt->type = AI_TASK_THIEF_PATROL;
             break;
     }
 
@@ -181,6 +351,8 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
 static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
                                cmp_ai_task_t* task, cmp_ai_task_meta_t* meta, float dt_sec)
 {
+    const float k_drone_wait_after_report_sec = 20.0f;
+    const float k_drone_arrival_radius_px = 20.0f;
     if (!task) return;
     ai_task_drone_t* drone = &task->drone;
 
@@ -217,6 +389,9 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                         && (ecs_mask[base_idx] & base_req) == base_req) {
                         drone->type        = AI_TASK_DRONE_RADIO;
                         drone->report_latched = true;
+                        drone->wait_timer_sec = 0.0f;
+                        drone->return_loc = location_point_invalid();
+                        drone->return_loc_valid = false;
                         location_point_t base_loc =
                             location_point_from_world(cmp_pos[base_idx].x,
                                                       cmp_pos[base_idx].y);
@@ -249,6 +424,7 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
 
         case AI_TASK_DRONE_RADIO:
             /* Navigate to base; on arrival, push ALLY_REPORT to the base inbox. */
+            meta->status = AI_TASK_STATUS_RUNNING;
             {
                 int base_idx = ent_index_checked(drone->base);
                 if (base_idx >= 0 && ecs_alive_idx(base_idx) && (ecs_mask[base_idx] & CMP_MASK(CMP_POS))) {
@@ -259,7 +435,7 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     float d2 = dx * dx + dy * dy;
 
                     /* Must physically arrive near base; same-room is not enough. */
-                    if (d2 < 20.0f * 20.0f) {
+                    if (d2 < k_drone_arrival_radius_px * k_drone_arrival_radius_px) {
 #if DEBUG_BUILD
                         int reports_sent = 0;
 #endif
@@ -278,25 +454,114 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
 #endif
                         }
 
-                        /* Resume patrol — signal COMPLETED so arbitrator flushes deferred. */
+                        /* After reporting, enter blind WAIT phase before returning home. */
 #if DEBUG_BUILD
                         {
                             char base_ref[128] = {0};
                             debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
                             AI_LOG(AI_LOG_TASK,
-                                   "[%d] task DRONE_RADIO reached base, queued ally_report to %s count=%d",
+                                   "[%d] task DRONE_RADIO reached base, queued ally_report to %s count=%d -> DRONE_WAIT",
                                    idx, base_ref, reports_sent);
                         }
 #endif
-                        drone->report_cooldown_sec = 5.0f;
-                        drone->type     = AI_TASK_DRONE_PATROL;
-                        meta->status = AI_TASK_STATUS_COMPLETED;
+                        drone->type = AI_TASK_DRONE_WAIT;
+                        drone->wait_timer_sec = k_drone_wait_after_report_sec;
+                        drone->return_loc = location_point_from_world(bx, by);
+                        drone->return_loc_valid = location_point_strategic_valid(&drone->return_loc);
+
+                        /* Stay blind/committed after reporting. */
+                        task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
+                                        TASK_POLICY_DROP);
+                        facts->can_see_target = false;
+
+                        /* Keep FSM owned transitions: request INVESTIGATING with the base location. */
+                        ai->arb.interrupt_pending    = true;
+                        ai->arb.interrupt_from_task  = true;
+                        ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
+                        ai->arb.interrupt_nav_target = drone->return_loc;
+                        ai->arb.interrupt_nav_valid  = drone->return_loc_valid;
+                        ai->arb.interrupt_timeout    = 120.0f;
                     }
                 } else {
+                    /* Base disappeared: fail safe back to patrol. */
                     drone->report_cooldown_sec = 1.0f;
-                    drone->type     = AI_TASK_DRONE_PATROL;
-                    drone->base     = ecs_null();
-                    meta->status = AI_TASK_STATUS_COMPLETED;
+                    drone->type = AI_TASK_DRONE_PATROL;
+                    drone->base = ecs_null();
+                    task_clear_policy(idx);
+                }
+            }
+            break;
+
+        case AI_TASK_DRONE_WAIT:
+            meta->status = AI_TASK_STATUS_RUNNING;
+            task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
+                            TASK_POLICY_DROP);
+            facts->can_see_target = false;
+
+            if (drone->wait_timer_sec > 0.0f) {
+                drone->wait_timer_sec -= dt_sec;
+                if (drone->wait_timer_sec < 0.0f) drone->wait_timer_sec = 0.0f;
+            }
+
+            if (drone->wait_timer_sec <= 0.0f) {
+                int base_idx = ent_index_checked(drone->base);
+                if (base_idx >= 0 && ecs_alive_idx(base_idx) && (ecs_mask[base_idx] & CMP_MASK(CMP_POS))) {
+                    drone->return_loc = location_point_from_world(cmp_pos[base_idx].x, cmp_pos[base_idx].y);
+                    drone->return_loc_valid = location_point_strategic_valid(&drone->return_loc);
+                }
+
+                if (drone->return_loc_valid) {
+                    drone->type = AI_TASK_DRONE_RETURN;
+                    facts->target = drone->return_loc;
+                    facts->target_valid = true;
+                    ai->arb.interrupt_pending    = true;
+                    ai->arb.interrupt_from_task  = true;
+                    ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
+                    ai->arb.interrupt_nav_target = drone->return_loc;
+                    ai->arb.interrupt_nav_valid  = true;
+                    ai->arb.interrupt_timeout    = 120.0f;
+                    AI_LOG(AI_LOG_TASK, "[%d] task DRONE_WAIT -> DRONE_RETURN", idx);
+                } else {
+                    drone->type = AI_TASK_DRONE_PATROL;
+                    drone->report_cooldown_sec = 1.0f;
+                    task_clear_policy(idx);
+                    AI_LOG(AI_LOG_TASK, "[%d] task DRONE_WAIT -> DRONE_PATROL (no return_loc)", idx);
+                }
+            }
+            break;
+
+        case AI_TASK_DRONE_RETURN:
+            meta->status = AI_TASK_STATUS_RUNNING;
+            task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
+                            TASK_POLICY_DROP);
+            facts->can_see_target = false;
+
+            if (!drone->return_loc_valid) {
+                drone->type = AI_TASK_DRONE_PATROL;
+                drone->report_cooldown_sec = 1.0f;
+                task_clear_policy(idx);
+                AI_LOG(AI_LOG_TASK, "[%d] task DRONE_RETURN -> DRONE_PATROL (invalid return_loc)", idx);
+                break;
+            }
+
+            facts->target = drone->return_loc;
+            facts->target_valid = true;
+
+            {
+                float rx = 0.0f, ry = 0.0f;
+                if (location_point_resolve_for_nav(&drone->return_loc, &rx, &ry)) {
+                    float dx = rx - cmp_pos[idx].x;
+                    float dy = ry - cmp_pos[idx].y;
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 < k_drone_arrival_radius_px * k_drone_arrival_radius_px) {
+                        drone->type = AI_TASK_DRONE_PATROL;
+                        drone->report_cooldown_sec = 5.0f;
+                        drone->wait_timer_sec = 0.0f;
+                        drone->return_loc_valid = false;
+                        task_clear_policy(idx);
+                        meta->status = AI_TASK_STATUS_COMPLETED;
+                        AI_LOG(AI_LOG_TASK, "[%d] task DRONE_RETURN -> DRONE_PATROL (completed)", idx);
+                    }
                 }
             }
             break;
@@ -428,14 +693,14 @@ static void sys_ai_task_tick_impl(float dt)
 
         switch (role->role) {
             case AI_ROLE_THIEF:
-                if (task->type == AI_TASK_NONE) task->type = AI_TASK_THIEF_SEEK;
-                if (task->type >= AI_TASK_THIEF_SEEK && task->type <= AI_TASK_THIEF_DROP)
+                if (task->type == AI_TASK_NONE) task->type = AI_TASK_THIEF_PATROL;
+                if (task->type >= AI_TASK_THIEF_PATROL && task->type <= AI_TASK_THIEF_HIDE)
                     ai_task_thief_tick(idx, ai, facts, task, meta);
                 break;
 
             case AI_ROLE_DRONE:
                 if (task->type == AI_TASK_NONE) task->type = AI_TASK_DRONE_PATROL;
-                if (task->type >= AI_TASK_DRONE_PATROL && task->type <= AI_TASK_DRONE_RADIO)
+                if (task->type >= AI_TASK_DRONE_PATROL && task->type <= AI_TASK_DRONE_RETURN)
                     ai_task_drone_tick(idx, ai, facts, task, meta, dt);
                 break;
 

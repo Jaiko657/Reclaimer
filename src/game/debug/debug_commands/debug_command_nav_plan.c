@@ -123,6 +123,28 @@ typedef enum {
     NAV_TARGET_MODE_ROOM  = 1,
 } nav_target_mode_t;
 static nav_target_mode_t g_nav_target_mode = NAV_TARGET_MODE_POINT;
+static nav_goal_rule_t   g_nav_target_goal_rule = NAV_GOAL_EXACT_POINT;
+
+static const char* nav_goal_rule_str(nav_goal_rule_t rule)
+{
+    return (rule == NAV_GOAL_REACHABLE_NEAR_POINT) ? "REACHABLE_NEAR_POINT" : "EXACT_POINT";
+}
+
+static bool nav_goal_rule_parse_token(const char* token, nav_goal_rule_t* out_rule)
+{
+    if (!token || !out_rule) return false;
+    if (strcmp(token, "exact") == 0 || strcmp(token, "EXACT_POINT") == 0) {
+        *out_rule = NAV_GOAL_EXACT_POINT;
+        return true;
+    }
+    if (strcmp(token, "near") == 0
+        || strcmp(token, "reachable_near_point") == 0
+        || strcmp(token, "REACHABLE_NEAR_POINT") == 0) {
+        *out_rule = NAV_GOAL_REACHABLE_NEAR_POINT;
+        return true;
+    }
+    return false;
+}
 
 /* Print all alive entities that have NAV_PLAN (+ optionally AI_STATE). */
 static void nav_target_list_candidates(void)
@@ -151,6 +173,7 @@ static void handle_set_nav_target(const char* args)
         (p[0] == 'o' && p[1] == 'f' && p[2] == 'f')) {
         g_nav_target_active = false;
         g_nav_target_entity = (ecs_entity_t){ .idx = UINT32_MAX, .gen = 0 };
+        g_nav_target_goal_rule = NAV_GOAL_EXACT_POINT;
         dbgcmd_replyf("nav_target: off\n");
         ui_toast(2.0f, "nav_target: off");
         return;
@@ -158,9 +181,20 @@ static void handle_set_nav_target(const char* args)
 
     ecs_entity_t e = ecs_null();
     if (!get_handle(&p, &e)) {
-        dbgcmd_replyf("nav_target: name not found — usage: set nav_target <entity_name|idx gen|off>\n");
+        dbgcmd_replyf("nav_target: name not found — usage: set nav_target <entity_name|idx gen|off> [exact|near]\n");
         nav_target_list_candidates();
         return;
+    }
+
+    nav_goal_rule_t parsed_rule = NAV_GOAL_EXACT_POINT;
+    const char* opt = skip_ws(p);
+    if (opt && opt[0] != '\0') {
+        char rule_buf[48] = {0};
+        if (sscanf(opt, "%47s", rule_buf) != 1
+            || !nav_goal_rule_parse_token(rule_buf, &parsed_rule)) {
+            dbgcmd_replyf("nav_target: invalid rule '%s' (valid: exact, near)\n", rule_buf);
+            return;
+        }
     }
 
     int idx = ent_index_checked(e);
@@ -177,13 +211,15 @@ static void handle_set_nav_target(const char* args)
 
     g_nav_target_entity = e;
     g_nav_target_active = true;
+    g_nav_target_goal_rule = parsed_rule;
 
     const char* label = "(unnamed)";
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
         label = cmp_name[idx].name;
 
-    dbgcmd_replyf("nav_target: tracking '%s' — LMB to set goal\n", label);
-    ui_toast(3.0f, "nav_target: '%s' — LMB to set goal", label);
+    dbgcmd_replyf("nav_target: tracking '%s' — LMB to set goal (%s)\n",
+                  label, nav_goal_rule_str(g_nav_target_goal_rule));
+    ui_toast(3.0f, "nav_target: '%s' (%s)", label, nav_goal_rule_str(g_nav_target_goal_rule));
 }
 
 static void handle_get_nav_target(const char* args)
@@ -202,8 +238,9 @@ static void handle_get_nav_target(const char* args)
     const char* label = "(unnamed)";
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
         label = cmp_name[idx].name;
-    dbgcmd_replyf("nav_target: tracking '%s' (%u:%u)\n",
-           label, g_nav_target_entity.idx, g_nav_target_entity.gen);
+    dbgcmd_replyf("nav_target: tracking '%s' (%u:%u) rule=%s\n",
+           label, g_nav_target_entity.idx, g_nav_target_entity.gen,
+           nav_goal_rule_str(g_nav_target_goal_rule));
 }
 
 static void handle_set_nav_target_mode(const char* args)
@@ -311,6 +348,8 @@ static void sys_nav_target_input(const input_t* in)
         ai->arb.interrupt_nav_valid  = true;
         ai->arb.interrupt_timeout    = 120.0f;
 
+        cmp_nav_plan_set_goal_with_rule(g_nav_target_entity, loc, g_nav_target_goal_rule);
+
         dbgcmd_replyf("nav_target: drove FSM of '%s' to INVESTIGATING room %d (%s resolved %.0f,%.0f)\n",
                label, goal_room,
                g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
@@ -322,11 +361,11 @@ static void sys_nav_target_input(const input_t* in)
     }
 
     /* Fallback for entities with nav_plan but no AI state (pure nav test). */
-    cmp_nav_plan_set_goal(g_nav_target_entity, loc);
-    dbgcmd_replyf("nav_target: set goal for '%s' to room %d (%s resolved %.0f, %.0f)\n",
+    cmp_nav_plan_set_goal_with_rule(g_nav_target_entity, loc, g_nav_target_goal_rule);
+    dbgcmd_replyf("nav_target: set goal for '%s' to room %d (%s resolved %.0f, %.0f) rule=%s\n",
            label, goal_room,
            g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
-           rx, ry);
+           rx, ry, nav_goal_rule_str(g_nav_target_goal_rule));
     ui_toast(1.5f, "nav_target '%s' -> room %d (%s)",
              label, goal_room,
              g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point");

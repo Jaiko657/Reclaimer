@@ -278,6 +278,154 @@ static bool nav_plan_try_connector_room_or_center(int connector_id, int room_id,
     return door_registry_connector_center(connector_id, out_x, out_y);
 }
 
+static bool nav_plan_point_in_room(float x, float y, int room_id)
+{
+    room_id_t rid = ROOM_ID_INVALID;
+    world_areas_point_kind_t k = world_areas_room_at_point(x, y, &rid);
+    return (k == WORLD_AREAS_POINT_IN_ROOM && (int)rid == room_id);
+}
+
+static bool nav_plan_point_walkable_for_entity(int idx, float x, float y)
+{
+    float hx = 0.0f;
+    float hy = 0.0f;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_COL)) != 0) {
+        hx = cmp_col[idx].hx;
+        hy = cmp_col[idx].hy;
+    }
+    return world_is_walkable_rect_px(x, y, hx, hy);
+}
+
+static bool nav_plan_find_reachable_near_point(int idx, int room_id,
+                                                float target_x, float target_y,
+                                                float* out_x, float* out_y)
+{
+    if (room_id < 0 || !out_x || !out_y) return false;
+
+    float best_x = 0.0f;
+    float best_y = 0.0f;
+    float best_d2 = INFINITY;
+    bool found = false;
+
+    const int radii[] = { 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96 };
+    const int radii_count = (int)(sizeof(radii) / sizeof(radii[0]));
+
+    for (int ri = 0; ri < radii_count; ++ri) {
+        int r = radii[ri];
+        if (r == 0) {
+            if (nav_plan_point_in_room(target_x, target_y, room_id)
+                && nav_plan_point_walkable_for_entity(idx, target_x, target_y)) {
+                *out_x = target_x;
+                *out_y = target_y;
+                return true;
+            }
+            continue;
+        }
+
+        for (int ox = -r; ox <= r; ox += 8) {
+            float cx_top = target_x + (float)ox;
+            float cy_top = target_y - (float)r;
+            if (nav_plan_point_in_room(cx_top, cy_top, room_id)
+                && nav_plan_point_walkable_for_entity(idx, cx_top, cy_top)) {
+                float dx = cx_top - target_x;
+                float dy = cy_top - target_y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = cx_top;
+                    best_y = cy_top;
+                    found = true;
+                }
+            }
+
+            float cx_bot = target_x + (float)ox;
+            float cy_bot = target_y + (float)r;
+            if (nav_plan_point_in_room(cx_bot, cy_bot, room_id)
+                && nav_plan_point_walkable_for_entity(idx, cx_bot, cy_bot)) {
+                float dx = cx_bot - target_x;
+                float dy = cy_bot - target_y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = cx_bot;
+                    best_y = cy_bot;
+                    found = true;
+                }
+            }
+        }
+
+        for (int oy = -r + 8; oy <= r - 8; oy += 8) {
+            float cx_left = target_x - (float)r;
+            float cy_left = target_y + (float)oy;
+            if (nav_plan_point_in_room(cx_left, cy_left, room_id)
+                && nav_plan_point_walkable_for_entity(idx, cx_left, cy_left)) {
+                float dx = cx_left - target_x;
+                float dy = cy_left - target_y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = cx_left;
+                    best_y = cy_left;
+                    found = true;
+                }
+            }
+
+            float cx_right = target_x + (float)r;
+            float cy_right = target_y + (float)oy;
+            if (nav_plan_point_in_room(cx_right, cy_right, room_id)
+                && nav_plan_point_walkable_for_entity(idx, cx_right, cy_right)) {
+                float dx = cx_right - target_x;
+                float dy = cy_right - target_y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 < best_d2) {
+                    best_d2 = d2;
+                    best_x = cx_right;
+                    best_y = cy_right;
+                    found = true;
+                }
+            }
+        }
+
+        if (found) {
+            *out_x = best_x;
+            *out_y = best_y;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static void nav_plan_apply_goal_rule(int idx, const cmp_nav_plan_t* plan,
+                                     float* inout_x, float* inout_y)
+{
+    if (!plan || !inout_x || !inout_y) return;
+    if (plan->goal_rule != NAV_GOAL_REACHABLE_NEAR_POINT) return;
+
+    int count = plan->strategic_route.count;
+    int step = plan->strategic_step_index;
+    if (!plan->route_valid || step < 0 || step >= count) return;
+
+    /* Only adjust the final strategic goal. Door/segment waypoints stay exact. */
+    if (step < count - 1) return;
+
+    int goal_room = (int)location_area_room_for_graph(&plan->strategic_goal.area);
+    if (goal_room < 0) return;
+
+    float gx = *inout_x;
+    float gy = *inout_y;
+    if (nav_plan_find_reachable_near_point(idx, goal_room, gx, gy, inout_x, inout_y)) {
+#if DEBUG_BUILD
+        if ((ai_debug_get_logging() || g_nav_plan_log)
+            && (fabsf(*inout_x - gx) > 0.01f || fabsf(*inout_y - gy) > 0.01f)) {
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "goal_rule %s exact=(%.0f,%.0f) -> reachable_near=(%.0f,%.0f) room=%d",
+                 nav_plan_entity_label(idx), gx, gy, *inout_x, *inout_y, goal_room);
+        }
+#endif
+    }
+}
+
 static int nav_plan_step_entry_connector(const cmp_nav_plan_t* plan, int step)
 {
     if (!plan || !plan->route_valid) return -1;
@@ -698,6 +846,7 @@ void sys_nav_plan_segment(float dt)
             int exit_room = -1;
             if (!nav_plan_resolve_segment_goal(plan, current_room, &gx, &gy, &exit_room))
                 continue;
+            nav_plan_apply_goal_rule(idx, plan, &gx, &gy);
             nav_plan_assign_segment_goal(idx, plan, nav, gx, gy, current_room, exit_room);
         }
     }

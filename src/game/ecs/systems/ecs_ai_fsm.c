@@ -278,7 +278,8 @@ static bool ai_home_point_reached(int idx, const cmp_ai_state_t* ai,
     return dx * dx + dy * dy <= r * r;
 }
 
-static void ai_plan_nav_location(ecs_entity_t e, int current_room, const location_point_t* loc)
+static void ai_plan_nav_location(ecs_entity_t e, int current_room,
+                                 const location_point_t* loc, nav_goal_rule_t rule)
 {
     (void)current_room;
     int idx = ent_index_checked(e);
@@ -290,7 +291,7 @@ static void ai_plan_nav_location(ecs_entity_t e, int current_room, const locatio
         return;
     }
 
-    cmp_nav_plan_set_goal(e, *loc);
+    cmp_nav_plan_set_goal_with_rule(e, *loc, rule);
 }
 
 static float ai_patrol_pause_duration(const cmp_ai_patrol_t* patrol, cmp_ai_state_t* ai)
@@ -462,7 +463,9 @@ static void ai_fsm_update_transitions(int idx, cmp_ai_state_t* ai, cmp_ai_facts_
         case AI_STATE_INVESTIGATING: {
             bool task_locks_investigating = false;
             if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 &&
-                cmp_ai_task[idx].type == AI_TASK_DRONE_RADIO) {
+                (cmp_ai_task[idx].type == AI_TASK_DRONE_RADIO
+                 || cmp_ai_task[idx].type == AI_TASK_DRONE_WAIT
+                 || cmp_ai_task[idx].type == AI_TASK_DRONE_RETURN)) {
                 task_locks_investigating = true;
             }
 
@@ -506,6 +509,14 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
 {
     cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
     ecs_entity_t e = handle_from_index(idx);
+
+    nav_goal_rule_t chase_rule = NAV_GOAL_EXACT_POINT;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
+        && cmp_ai_task[idx].type == AI_TASK_MECH_HUNT) {
+        /* Mech hunt target can be a stale point near a doorway edge.
+           Keep nav strict, but permit "reachable near" for this task only. */
+        chase_rule = NAV_GOAL_REACHABLE_NEAR_POINT;
+    }
 
     switch (ai->state) {
         case AI_STATE_IDLE:
@@ -591,7 +602,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 cmp_nav_intent_clear(e);
                 break;
             }
-            ai_plan_nav_location(e, current_room, &facts->target);
+            ai_plan_nav_location(e, current_room, &facts->target, chase_rule);
             break;
 
         case AI_STATE_SEARCHING:
@@ -602,7 +613,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
             }
 
             if (!location_area_contains_graph_room(&facts->target.area, current_room)) {
-                ai_plan_nav_location(e, current_room, &facts->target);
+                ai_plan_nav_location(e, current_room, &facts->target, chase_rule);
                 break;
             }
 
@@ -632,13 +643,13 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
                 cmp_nav_intent_clear(e);
                 break;
             }
-            ai_plan_nav_location(e, current_room, &facts->target);
+            ai_plan_nav_location(e, current_room, &facts->target, chase_rule);
             break;
 
         case AI_STATE_RETURNING: {
             cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
             location_point_t home_goal = location_point_room(ai->home_room, ai->home_x, ai->home_y);
-            ai_plan_nav_location(e, current_room, &home_goal);
+            ai_plan_nav_location(e, current_room, &home_goal, NAV_GOAL_EXACT_POINT);
             if (ai_home_point_reached(idx, ai, plan, nav)) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);

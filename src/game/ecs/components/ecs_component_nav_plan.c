@@ -10,6 +10,7 @@ static void ecs_nav_plan_on_destroy(int idx)
     cmp_nav_plan[idx] = (cmp_nav_plan_t){0};
     cmp_nav_plan[idx].strategic_goal = location_point_invalid();
     cmp_nav_plan[idx].two_phase_door = true;
+    cmp_nav_plan[idx].goal_rule = NAV_GOAL_EXACT_POINT;
 }
 
 void ecs_component_nav_plan_register(void)
@@ -30,21 +31,29 @@ void cmp_add_nav_plan(ecs_entity_t e, float move_speed)
         .segment_goal_active = false,
         .move_speed = move_speed,
         .two_phase_door = true,
+        .goal_rule = NAV_GOAL_EXACT_POINT,
     };
     ecs_mask[idx] |= CMP_MASK(CMP_NAV_PLAN);
 }
 
 void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal)
 {
+    cmp_nav_plan_set_goal_with_rule(e, goal, NAV_GOAL_EXACT_POINT);
+}
+
+void cmp_nav_plan_set_goal_with_rule(ecs_entity_t e, location_point_t goal, nav_goal_rule_t rule)
+{
     int idx = ent_index_checked(e);
     if (idx < 0) return;
     if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) return;
 
     cmp_nav_plan_t* plan = &cmp_nav_plan[idx];
-    if (location_point_equals(&plan->strategic_goal, &goal))
+    if (location_point_equals(&plan->strategic_goal, &goal)
+        && plan->goal_rule == rule)
         return;
 
     plan->strategic_goal = goal;
+    plan->goal_rule = rule;
     plan->route_valid = false;
 }
 
@@ -57,4 +66,5 @@ void cmp_nav_plan_clear(ecs_entity_t e)
     cmp_nav_plan[idx].strategic_goal = location_point_invalid();
     cmp_nav_plan[idx].route_valid = false;
     cmp_nav_plan[idx].segment_goal_active = false;
+    cmp_nav_plan[idx].goal_rule = NAV_GOAL_EXACT_POINT;
 }

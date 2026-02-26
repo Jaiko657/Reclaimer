@@ -44,7 +44,7 @@ static void sys_ai_arbitrate_impl(float dt)
                 cmp_perception_inbox_flush_deferred(idx);
             }
             /* Leave status as COMPLETED for one frame so tasks can see it;
-               each role's tick resets it (THIEF_DROP → SEEK, DRONE → PATROL,
+               each role's tick resets it (THIEF_HIDE → PATROL, DRONE → PATROL,
                MECH sets IDLE). */
         }
 

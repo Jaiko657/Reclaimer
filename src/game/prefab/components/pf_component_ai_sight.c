@@ -14,6 +14,11 @@ bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_overri
 
     pf_parse_float(pf_combined_value(comp, ovr, "sight_range"), &sight_range);
     pf_parse_float(pf_combined_value(comp, ovr, "sight_fov_deg"), &sight_fov_deg);
+    {
+        bool ok = false;
+        ComponentMask parsed = pf_parse_mask(pf_combined_value(comp, ovr, "target_mask"), &ok);
+        if (ok && parsed != 0) target_mask = parsed;
+    }
     /* Parse room_chase as "true"/"false" or 0/1 */
     {
         const char* rc_str = pf_combined_value(comp, ovr, "room_chase");

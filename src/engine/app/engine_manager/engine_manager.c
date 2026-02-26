@@ -36,6 +36,12 @@
 
 static char g_startup_tmx_path[256] = {0};
 
+#if DEBUG_BUILD
+#define ENGINE_DEFAULT_LOG_LEVEL LOG_LVL_DEBUG
+#else
+#define ENGINE_DEFAULT_LOG_LEVEL LOG_LVL_INFO
+#endif
+
 // ---- world loading ----------------------------------------------------------
 // Loads TMX collision data and binds the renderer.
 // Does NOT spawn entities, run phases, or attempt revert on failure.
@@ -128,7 +134,7 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
 #endif
     // Core infrastructure
     platform_init();
-    log_set_min_level(LOG_LVL_DEBUG);
+    log_set_min_level(ENGINE_DEFAULT_LOG_LEVEL);
 
     // Engine framework
     engine_scheduler_init();

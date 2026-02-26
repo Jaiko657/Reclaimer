@@ -13,6 +13,8 @@
 #include "engine/ecs/ecs_physics.h"
 #include "engine/world/world_areas.h"
 #include "game/game_actions.h"
+#include "game/ecs/systems/ecs_gravity_gun_debug.h"
+#include "engine/core/logger/logger.h"
 #include <float.h>
 #include <math.h>
 
@@ -22,6 +24,18 @@ static const float GUN_CHARGER_EJECT_DURATION = 0.30f;
 static const float GUN_CHARGER_EJECT_SPEED = 60.0f;
 static const float DROP_NOISE_HOPS_PER_MASS = 0.35f;
 static const int   DROP_NOISE_HOPS_MAX = 4;
+static const float DROP_IMPACT_MIN_SPEED = 55.0f;
+static bool g_grav_gun_drop_log_enabled = false;
+
+void grav_gun_drop_log_set_enabled(bool enabled)
+{
+    g_grav_gun_drop_log_enabled = enabled;
+}
+
+bool grav_gun_drop_log_get_enabled(void)
+{
+    return g_grav_gun_drop_log_enabled;
+}
 
 static void sprite_clear_component(int idx);
 
@@ -387,9 +401,59 @@ static void begin_hold(int idx, ecs_entity_t holder, gfx_vec2 mouse_world)
     grav_gun_set_player_filter(idx, true);
 }
 
-static void release_hold(int idx)
+static void sample_drop_velocity(int idx, const cmp_liftable_t* g, float* out_vx, float* out_vy)
+{
+    float vx = 0.0f;
+    float vy = 0.0f;
+
+    /* For held objects, hold_vel is the authoritative commanded motion. */
+    if (g && g->state == GRAV_GUN_STATE_HELD) {
+        vx = g->hold_vel_x;
+        vy = g->hold_vel_y;
+    } else if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {
+        vx = cmp_vel[idx].x;
+        vy = cmp_vel[idx].y;
+    }
+
+    if (out_vx) *out_vx = vx;
+    if (out_vy) *out_vy = vy;
+}
+
+static bool should_emit_drop_impact(float vx, float vy, bool force_impact)
+{
+    if (force_impact) return true;
+    const float speed2 = vx * vx + vy * vy;
+    return speed2 >= (DROP_IMPACT_MIN_SPEED * DROP_IMPACT_MIN_SPEED);
+}
+
+static void emit_drop_impact(int idx)
+{
+    float mass = 1.0f;
+    if (ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) {
+        mass = cmp_phys_body[idx].mass;
+        if (mass < 0.0f) mass = 0.0f;
+    }
+
+    int noise_hops = 1 + (int)(mass * DROP_NOISE_HOPS_PER_MASS);
+    if (noise_hops < 0) noise_hops = 0;
+    if (noise_hops > DROP_NOISE_HOPS_MAX) noise_hops = DROP_NOISE_HOPS_MAX;
+
+    gfx_vec2 feet = { .x = cmp_pos[idx].x, .y = cmp_pos[idx].y };
+    (void)ecs_get_feet_position(handle_from_index(idx), &feet);
+    location_area_t area = world_areas_location_at_point(feet.x, feet.y);
+    ai_hearing_emit_noise(feet.x, feet.y, area, noise_hops);
+    (void)fx_spawn_preset(FX_PRESET_DROP_DUST, feet);
+}
+
+static void release_hold(int idx, bool force_impact)
 {
     cmp_liftable_t* g = &cmp_liftable[idx];
+    float vx = 0.0f;
+    float vy = 0.0f;
+    sample_drop_velocity(idx, g, &vx, &vy);
+    bool emit_impact = should_emit_drop_impact(vx, vy, force_impact);
+    float speed = sqrtf(vx * vx + vy * vy);
+
     ecs_entity_t holder = g->holder;
     int holder_idx = ent_index_checked(holder);
     if (holder_idx >= 0 && (ecs_mask[holder_idx] & CMP_MASK(CMP_PLAYER))) {
@@ -402,19 +466,19 @@ static void release_hold(int idx)
     g->hold_vel_y = 0.0f;
     grav_gun_set_player_filter(idx, false);
 
-    float mass = 1.0f;
-    if (ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) {
-        mass = cmp_phys_body[idx].mass;
-        if (mass < 0.0f) mass = 0.0f;
+    if (emit_impact) {
+        emit_drop_impact(idx);
     }
 
-    int noise_hops = 1 + (int)(mass * DROP_NOISE_HOPS_PER_MASS);
-    if (noise_hops < 0) noise_hops = 0;
-    if (noise_hops > DROP_NOISE_HOPS_MAX) noise_hops = DROP_NOISE_HOPS_MAX;
-
-    location_area_t area = world_areas_location_at_point(cmp_pos[idx].x, cmp_pos[idx].y);
-    ai_hearing_emit_noise(cmp_pos[idx].x, cmp_pos[idx].y,
-                          area, noise_hops);
+    if (g_grav_gun_drop_log_enabled) {
+        LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
+             "grav_gun_drop: entity=%u:%u speed=%.2f vx=%.2f vy=%.2f reason=%s impact=%d threshold=%.2f",
+             handle_from_index(idx).idx, handle_from_index(idx).gen,
+             speed, vx, vy,
+             force_impact ? "charge_empty" : "manual_or_breakoff",
+             emit_impact ? 1 : 0,
+             DROP_IMPACT_MIN_SPEED);
+    }
 }
 
 static void sys_grav_gun_input_impl(const input_t* in)
@@ -434,7 +498,7 @@ static void sys_grav_gun_input_impl(const input_t* in)
     int held_idx = player_held_liftable_index(player);
     if (held_idx >= 0) {
         if (!input_down(in, ACT_MOUSE_L)) {
-            release_hold(held_idx);
+            release_hold(held_idx, false);
         }
         return;
     }
@@ -462,7 +526,7 @@ static void sys_grav_gun_tool_impl(const input_t* in)
     if (held_tool_idx >= 0) {
         int held_resource_idx = player_held_liftable_index(player);
         if (held_resource_idx >= 0) {
-            release_hold(held_resource_idx);
+            release_hold(held_resource_idx, false);
         }
         int charger_idx = find_gun_charger_near_player(player);
         if (charger_idx >= 0 && charger_can_accept(charger_idx)) {
@@ -483,18 +547,22 @@ static void update_held(int idx, cmp_liftable_t* g, float dt, const input_t* in)
 {
     int holder_idx = ent_index_checked(g->holder);
     if (holder_idx < 0 || (ecs_mask[holder_idx] & CMP_MASK(CMP_POS)) == 0) {
-        release_hold(idx);
+        release_hold(idx, false);
         return;
     }
 
     int tool_idx = player_held_gun_index(g->holder);
-    if (tool_idx < 0 || cmp_grav_gun[tool_idx].charge <= 0.0f) {
-        release_hold(idx);
+    if (tool_idx < 0) {
+        release_hold(idx, false);
+        return;
+    }
+    if (cmp_grav_gun[tool_idx].charge <= 0.0f) {
+        release_hold(idx, true);
         return;
     }
 
     if (!in || !input_down(in, ACT_MOUSE_L)) {
-        release_hold(idx);
+        release_hold(idx, false);
         return;
     }
 
@@ -504,7 +572,7 @@ static void update_held(int idx, cmp_liftable_t* g, float dt, const input_t* in)
         const float dy = cmp_pos[idx].y - cmp_pos[holder_idx].y;
         const float dist2 = dx * dx + dy * dy;
         if (dist2 > breakoff * breakoff) {
-            release_hold(idx);
+            release_hold(idx, false);
             return;
         }
     }

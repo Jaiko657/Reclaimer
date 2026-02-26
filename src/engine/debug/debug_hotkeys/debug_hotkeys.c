@@ -78,8 +78,8 @@ void sys_debug_binds(const input_t* in)
     if (input_pressed(in, ACT_DEBUG_INSPECT)) {
         bool next = !inspect_tool_get_enabled();
         if (next) {
-            nav_probe_tool_set_enabled(false);
-            debug_command("set nav_probe_mode 0");
+            location_point_tool_set_enabled(false);
+            debug_command("set location_point_tool 0");
         }
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "set inspect_mode %d", next);
@@ -91,10 +91,10 @@ void sys_debug_binds(const input_t* in)
         float world_x = 0.0f, world_y = 0.0f;
         renderer_screen_to_world(in->mouse.x, in->mouse.y, &world_x, &world_y);
         inspect_tool_on_click(world_x, world_y);
-    } else if (nav_probe_tool_get_enabled() && input_pressed(in, ACT_MOUSE_L)) {
+    } else if (location_point_tool_get_enabled() && input_pressed(in, ACT_MOUSE_L)) {
         float world_x = 0.0f, world_y = 0.0f;
         renderer_screen_to_world(in->mouse.x, in->mouse.y, &world_x, &world_y);
-        nav_probe_tool_on_click(world_x, world_y);
+        location_point_tool_on_click(world_x, world_y);
     } else if (nav_cost_probe_get_enabled() && input_pressed(in, ACT_MOUSE_L)) {
         float world_x = 0.0f, world_y = 0.0f;
         renderer_screen_to_world(in->mouse.x, in->mouse.y, &world_x, &world_y);

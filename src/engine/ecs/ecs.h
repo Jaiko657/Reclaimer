@@ -53,6 +53,7 @@ typedef enum {
 void ecs_init(void);
 void ecs_shutdown(void);
 bool ecs_get_position(ecs_entity_t e, gfx_vec2* out_pos);
+bool ecs_get_feet_position(ecs_entity_t e, gfx_vec2* out_pos);
 
 // ====== Entity / components ======
 ecs_entity_t ecs_create(void);

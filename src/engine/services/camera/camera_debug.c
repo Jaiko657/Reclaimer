@@ -22,10 +22,25 @@ static void handle_get_camera_zoom(const char* args)
 
 static void handle_set_camera_target(const char* args)
 {
-    unsigned idx = 0, gen = 0;
-    if (sscanf(args, "%u %u", &idx, &gen) != 2) return;
-    ecs_entity_t e = { .idx = idx, .gen = gen };
+    if (!args) {
+        dbgcmd_replyf("usage: set camera_target <entity_name|idx gen>\n");
+        return;
+    }
+
+    const char* p = skip_ws(args);
+    if (!p || *p == '\0') {
+        dbgcmd_replyf("usage: set camera_target <entity_name|idx gen>\n");
+        return;
+    }
+
+    ecs_entity_t e = ecs_null();
+    if (!get_handle(&p, &e)) {
+        dbgcmd_replyf("camera_target: entity not found (use <entity_name|idx gen>)\n");
+        return;
+    }
+
     camera_set_target(e);
+    dbgcmd_replyf("camera_target: set to idx=%u gen=%u\n", e.idx, e.gen);
 }
 
 static void handle_get_camera_target(const char* args)
@@ -44,4 +59,3 @@ void debug_command_register_camera(void)
 }
 
 #endif
-

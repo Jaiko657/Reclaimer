@@ -51,13 +51,14 @@ typedef enum {
 
 typedef enum {
     AI_TASK_NONE = 0,
-    AI_TASK_THIEF_SEEK,
+    AI_TASK_THIEF_PATROL,
     AI_TASK_THIEF_APPROACH,
     AI_TASK_THIEF_STEAL,
-    AI_TASK_THIEF_RELOCATE,
-    AI_TASK_THIEF_DROP,
+    AI_TASK_THIEF_HIDE,
     AI_TASK_DRONE_PATROL,
     AI_TASK_DRONE_RADIO,
+    AI_TASK_DRONE_WAIT,
+    AI_TASK_DRONE_RETURN,
     AI_TASK_MECH_WAIT,
     AI_TASK_MECH_HUNT,
 } ai_task_type_t;
@@ -109,6 +110,11 @@ typedef struct {
     int nav_exit_room_id;
 } cmp_nav_intent_t;
 
+typedef enum {
+    NAV_GOAL_EXACT_POINT = 0,
+    NAV_GOAL_REACHABLE_NEAR_POINT = 1,
+} nav_goal_rule_t;
+
 typedef struct {
     location_point_t strategic_goal;
     room_graph_route_t strategic_route;
@@ -123,6 +129,7 @@ typedef struct {
     float move_speed;
 
     bool two_phase_door;  // Use two-phase door crossing (handoff + entry), or direct crossing
+    nav_goal_rule_t goal_rule;
 } cmp_nav_plan_t;
 
 /* ── Perception facts — written only by perception systems, read by FSM ── */
@@ -269,6 +276,7 @@ typedef struct {
     ai_task_type_t type; /* must be first */
     ecs_entity_t target;
     float seek_timer;
+    bool hide_drop_done;
 } ai_task_thief_t;
 
 typedef struct {
@@ -278,6 +286,9 @@ typedef struct {
     ecs_entity_t base;
     bool report_latched; /* true after reporting current continuous sighting */
     float report_cooldown_sec; /* minimum delay before another report cycle */
+    float wait_timer_sec;
+    location_point_t return_loc;
+    bool return_loc_valid;
 } ai_task_drone_t;
 
 typedef struct {
@@ -478,6 +489,7 @@ void cmp_nav_intent_clear(ecs_entity_t e);
 bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed);
 void cmp_add_nav_plan(ecs_entity_t e, float move_speed);
 void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal);
+void cmp_nav_plan_set_goal_with_rule(ecs_entity_t e, location_point_t goal, nav_goal_rule_t rule);
 void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
                       float suspicious_timeout, float investigate_timeout, float search_timeout);
