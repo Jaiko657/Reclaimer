@@ -33,7 +33,8 @@ bool input_trace_is_record_active(void);
 /* Closes active replay/record sessions if open. */
 void input_trace_stop_active(void);
 
-/* If replay is active, fill out with replay input for current trace tick. */
+/* If replay is active, fill out with replay input for current trace tick.
+ * On replay file EOF: closes replay, repolls hardware, returns false so input_for_tick uses live input. */
 bool input_trace_fill_input_for_tick(input_t* out);
 
 /* Returns false on EOF or unrecoverable parse error; out is cleared on false. */

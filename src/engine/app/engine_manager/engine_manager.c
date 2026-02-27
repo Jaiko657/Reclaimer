@@ -24,6 +24,7 @@
 #include "engine/app/engine_phases/engine_phase_engine_hooks.h"
 #include "engine/prefab/registry/pf_registry.h"
 #include "engine/prefab/loading/pf_loading.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
@@ -148,6 +149,7 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
     ecs_init();
     ecs_engine_init();
     asset_init();
+    fx_anim_library_init();
 
     // Services
     name_entity_map_init();
@@ -249,6 +251,7 @@ void engine_shutdown(void)
     // Tear down in roughly reverse init order
     ecs_engine_shutdown();
     ecs_shutdown();
+    fx_anim_library_shutdown();
     asset_shutdown();
     pf_post_spawn_jobs_shutdown();
     renderer_shutdown();

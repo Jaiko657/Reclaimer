@@ -194,6 +194,12 @@ bool input_save_bindings_now(void);
 void input_begin_frame(void);
 
 /*
+  Repoll hardware immediately into the same snapshot used by input_for_tick().
+  Used when input trace replay ends at EOF mid-frame so the first live tick is not stale.
+*/
+void input_sync_frame_from_hardware(void);
+
+/*
   Get the per-tick view of input for your fixed update.
   The first tick after input_begin_frame() sees 'pressed' edges and wheel delta;
   subsequent ticks for the same frame see pressed=0 and mouse_wheel=0.

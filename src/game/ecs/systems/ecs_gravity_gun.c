@@ -8,6 +8,8 @@
 #include "engine/services/toast/toast.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/effects/effects.h"
+#include "engine/services/effects/fx_anim_library.h"
+#include "game/game_fx_ids.h"
 #include "engine/core/asset/asset.h"
 #include "engine/renderer/renderer.h"
 #include "engine/ecs/ecs_physics.h"
@@ -442,7 +444,7 @@ static void emit_drop_impact(int idx)
     (void)ecs_get_feet_position(handle_from_index(idx), &feet);
     location_area_t area = world_areas_location_at_point(feet.x, feet.y);
     ai_hearing_emit_noise(feet.x, feet.y, area, noise_hops);
-    (void)fx_spawn_preset(FX_PRESET_DROP_DUST, feet);
+    (void)fx_anim_library_spawn(GAME_FX_DROP_DUST, feet);
 }
 
 static void release_hold(int idx, bool force_impact)

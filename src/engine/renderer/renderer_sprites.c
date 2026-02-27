@@ -2,6 +2,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/services/visibility/visibility.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
+#include "engine/services/effects/effects_internal.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/ecs/ecs_core.h"
 
@@ -41,6 +42,14 @@ void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter
                 .front               = cmp_spr[e].fx.front,
                 .highlight_thickness = cmp_spr[e].fx.highlight_thickness,
             };
+            {
+                float sx = 0.0f;
+                float sy = 0.0f;
+                if (fx_entity_shake_offset(handle_from_index(e), &sx, &sy)) {
+                    v.x += sx;
+                    v.y += sy;
+                }
+            }
 
             gfx_rect bounds = sprite_bounds(&v);
             if (!rects_intersect(bounds, view->padded_view)) continue;

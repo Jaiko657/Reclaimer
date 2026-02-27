@@ -4,6 +4,9 @@
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
 #include "game/game_actions.h"
+#include "game/game_fx_ids.h"
+#include "engine/services/effects/fx_anim_library.h"
+#include "engine/services/effects/effects.h"
 #include "ecs_liftable_stubs.h"
 
 #include <string.h>
@@ -15,6 +18,24 @@ void setUp(void)
 {
     input_engine_register_actions();
     input_actions_game_register();
+    fx_anim_library_init();
+    {
+        static const fx_sprite_anim_desc_t drop_dust = {
+            .texture_path = "assets/images/dust.png",
+            .frame_w = 32,
+            .frame_h = 32,
+            .start_col = 0,
+            .start_row = 0,
+            .frame_count = 5,
+            .fps = 12.f,
+            .pos = { 0.0f, 0.0f },
+            .origin = { .x = 16.0f, .y = 32.0f },
+            .rotation_deg = 0.0f,
+            .tint = { .r = 1.0f, .g = 1.0f, .b = 1.0f, .a = 1.0f },
+            .use_existing_texture = false,
+        };
+        TEST_ASSERT_TRUE(fx_anim_library_register(GAME_FX_DROP_DUST, &drop_dust));
+    }
     memset(ecs_mask, 0, sizeof(ecs_mask));
     memset(ecs_gen, 0, sizeof(ecs_gen));
     memset(cmp_pos, 0, sizeof(cmp_pos));
@@ -28,6 +49,7 @@ void setUp(void)
 
 void tearDown(void)
 {
+    fx_anim_library_shutdown();
 }
 
 void test_grav_gun_grab_and_release(void)

@@ -139,7 +139,11 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/systems/ecs_conveyor.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_anim_controller.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_input_system.c");
-    nob_da_append(&sources, "src/engine/services/effects/effects.c");
+    nob_da_append(&sources, "src/engine/services/effects/effects_vector.c");
+    nob_da_append(&sources, "src/engine/services/effects/effects_sprite_anim.c");
+    nob_da_append(&sources, "src/engine/services/effects/effects_entity_shake.c");
+    nob_da_append(&sources, "src/engine/services/effects/fx_anim_library.c");
+    nob_da_append(&sources, "src/engine/core/logger/logger.c");
     nob_da_append(&sources, "tests/unit/ecs/liftable/ecs_liftable_stubs.c");
     nob_da_append(&sources, "tests/unit/ecs/liftable/test_ecs_liftable.c");
     nob_da_append(&sources, runner_path);

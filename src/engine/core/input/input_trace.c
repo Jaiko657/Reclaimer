@@ -5,6 +5,7 @@
 #if DEBUG_BUILD
 
 #include "engine/core/input/input_trace.h"
+#include "engine/core/input/input.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/logger/logger.h"
 
@@ -137,7 +138,10 @@ bool input_trace_fill_input_for_tick(input_t* out)
 {
     if (!out || !input_trace_is_replay_active()) return false;
     if (!input_trace_read_next_input(out, s_tick)) {
-        memset(out, 0, sizeof(*out));
+        LOGC(LOGCAT(INPUT), LOG_LVL_INFO, "input_trace: replay EOF — resuming live input");
+        input_trace_close_replay();
+        input_sync_frame_from_hardware();
+        return false;
     }
     return true;
 }

@@ -5,15 +5,28 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
-#include "engine/services/effects/effects.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "engine/services/toast/toast.h"
 #include "game/debug/debug_handle_ref.h"
+#include "game/game_fx_ids.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
+#include <strings.h>
 
 static bool s_enabled = false;
-static fx_preset_t s_preset = FX_PRESET_DROP_DUST;
+static char s_preset_id[64] = GAME_FX_DROP_DUST;
+
+static void normalize_preset_cli_name(const char* in, char* out, size_t out_sz)
+{
+    if (!in || !out || out_sz == 0) return;
+    if (strcasecmp(in, "dust") == 0 || strcasecmp(in, "DROP_DUST") == 0) {
+        snprintf(out, out_sz, "%s", GAME_FX_DROP_DUST);
+        return;
+    }
+    snprintf(out, out_sz, "%s", in);
+}
 
 void drop_effect_tool_set_enabled(bool v)
 {
@@ -77,7 +90,7 @@ void drop_effect_tool_on_click(float world_x, float world_y)
 
     gfx_vec2 pos = { .x = cmp_pos[idx].x, .y = cmp_pos[idx].y };
     (void)ecs_get_feet_position(handle_from_index(idx), &pos);
-    if (!fx_spawn_preset(s_preset, pos)) {
+    if (!fx_anim_library_spawn(s_preset_id, pos)) {
         ui_toast(1.0f, "Effect spawn tool: spawn failed");
         return;
     }
@@ -85,7 +98,7 @@ void drop_effect_tool_on_click(float world_x, float world_y)
     char ref[96];
     debug_handle_ref_format(handle_from_index(idx), ref, sizeof(ref));
     dbgcmd_replyf("effect_spawn_tool: spawned %s at %.1f,%.1f on %s\n",
-                  fx_preset_name(s_preset), pos.x, pos.y, ref);
+                  s_preset_id, pos.x, pos.y, ref);
 }
 
 static void handle_set_drop_effect_tool(const char* args)
@@ -127,19 +140,20 @@ static void handle_set_effect_spawn_preset(const char* args)
         dbgcmd_replyf("usage: set effect_spawn_preset <name>\n");
         return;
     }
-    fx_preset_t preset = FX_PRESET_DROP_DUST;
-    if (!fx_preset_from_name(name, &preset)) {
-        dbgcmd_replyf("effect_spawn_preset: unknown '%s' (try DROP_DUST)\n", name);
+    char resolved[64];
+    normalize_preset_cli_name(name, resolved, sizeof(resolved));
+    if (!fx_anim_library_has(resolved)) {
+        dbgcmd_replyf("effect_spawn_preset: unknown '%s' (try %s)\n", name, GAME_FX_DROP_DUST);
         return;
     }
-    s_preset = preset;
-    dbgcmd_replyf("effect_spawn_preset: %s\n", fx_preset_name(s_preset));
+    snprintf(s_preset_id, sizeof(s_preset_id), "%s", resolved);
+    dbgcmd_replyf("effect_spawn_preset: %s\n", s_preset_id);
 }
 
 static void handle_get_effect_spawn_preset(const char* args)
 {
     (void)args;
-    dbgcmd_replyf("effect_spawn_preset: %s\n", fx_preset_name(s_preset));
+    dbgcmd_replyf("effect_spawn_preset: %s\n", s_preset_id);
 }
 
 static void handle_run_effect_spawn(const char* args)
@@ -151,14 +165,15 @@ static void handle_run_effect_spawn(const char* args)
         dbgcmd_replyf("usage: run effect_spawn <preset> <x> <y>\n");
         return;
     }
-    fx_preset_t preset = FX_PRESET_DROP_DUST;
-    if (!fx_preset_from_name(name, &preset)) {
+    char resolved[64];
+    normalize_preset_cli_name(name, resolved, sizeof(resolved));
+    if (!fx_anim_library_has(resolved)) {
         dbgcmd_replyf("effect_spawn: unknown preset '%s'\n", name);
         return;
     }
-    bool ok = fx_spawn_preset(preset, (gfx_vec2){ .x = x, .y = y });
+    bool ok = fx_anim_library_spawn(resolved, (gfx_vec2){ .x = x, .y = y });
     dbgcmd_replyf("effect_spawn: %s %s at %.1f,%.1f\n",
-                  ok ? "spawned" : "failed", fx_preset_name(preset), x, y);
+                  ok ? "spawned" : "failed", resolved, x, y);
 }
 
 void debug_command_register_drop_effect_tool(void)

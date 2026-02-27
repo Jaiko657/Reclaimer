@@ -552,12 +552,8 @@ input_key input_binding_code(input_action act, int index)
     return g_bindings[act].keys[index];
 }
 
-void input_begin_frame(void)
+static void input_capture_hardware_snapshot(void)
 {
-    if (input_trace_is_replay_active()) {
-        return;
-    }
-
     input_t in = {0};
 
     uint64_t down_bits = 0;
@@ -594,6 +590,20 @@ void input_begin_frame(void)
 
     s_frame_input = in;
     s_edges_available = true;
+}
+
+void input_sync_frame_from_hardware(void)
+{
+    input_capture_hardware_snapshot();
+}
+
+void input_begin_frame(void)
+{
+    if (input_trace_is_replay_active()) {
+        return;
+    }
+
+    input_capture_hardware_snapshot();
 }
 
 input_t input_for_tick(void)

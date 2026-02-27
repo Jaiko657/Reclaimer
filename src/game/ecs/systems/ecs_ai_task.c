@@ -9,6 +9,8 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/prefab/loading/pf_loading.h"
 #include "engine/services/effects/effects.h"
+#include "engine/services/effects/fx_anim_library.h"
+#include "game/game_fx_ids.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 
@@ -96,7 +98,7 @@ static void emit_thief_drop_impact(ecs_entity_t dropped)
     (void)ecs_get_feet_position(dropped, &feet);
     location_area_t area = world_areas_location_at_point(feet.x, feet.y);
     ai_hearing_emit_noise(feet.x, feet.y, area, noise_hops);
-    (void)fx_spawn_preset(FX_PRESET_DROP_DUST, feet);
+    (void)fx_anim_library_spawn(GAME_FX_DROP_DUST, feet);
 }
 
 static void facing_to_vector(facing_t dir, float* out_x, float* out_y)
@@ -124,10 +126,14 @@ static void facing_to_vector(facing_t dir, float* out_x, float* out_y)
 
 /* ── Thief task logic ──────────────────────────────────────────────────── */
 static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
-                               cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+                               cmp_ai_task_t* task, cmp_ai_task_meta_t* meta, float dt_sec)
 {
     if (!task) return;
     ai_task_thief_t* tt = &task->thief;
+    const float k_thief_steal_windup_sec = 0.45f;
+    const float k_thief_steal_shake_duration_sec = 0.50f;
+    const float k_thief_steal_shake_amplitude_px = 3.0f;
+    const float k_thief_steal_shake_frequency_hz = 22.0f;
 
     /* Handle suspension — skip execution until resumed. */
     if (meta->status == AI_TASK_STATUS_SUSPENDED) {
@@ -191,6 +197,8 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     if (edge_gap <= 4.0f) {
                         /* Arrived — lock perception during steal */
                         tt->type = AI_TASK_THIEF_STEAL;
+                        tt->steal_timer_sec = 0.0f;
+                        tt->steal_shake_started = false;
                         task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
                         facts->can_see_target = false;
                     } else {
@@ -207,6 +215,24 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
             break;
 
         case AI_TASK_THIEF_STEAL:
+            meta->status = AI_TASK_STATUS_RUNNING;
+            if (!tt->steal_shake_started) {
+                int target_idx = ent_index_checked(tt->target);
+                if (target_idx >= 0 && ecs_alive_idx(target_idx) &&
+                    (ecs_mask[target_idx] & CMP_MASK(CMP_SPR)) != 0) {
+                    (void)fx_entity_shake_start(tt->target,
+                                                k_thief_steal_shake_duration_sec,
+                                                k_thief_steal_shake_amplitude_px,
+                                                k_thief_steal_shake_frequency_hz);
+                }
+                tt->steal_shake_started = true;
+            }
+
+            tt->steal_timer_sec += dt_sec;
+            if (tt->steal_timer_sec < k_thief_steal_windup_sec) {
+                break;
+            }
+
             /* Steal one random resource from tardas storage into thief storage. */
             {
                 ecs_entity_t tardas = tt->target;
@@ -263,6 +289,8 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     facts->target       = location_point_room(dead_end_room, 0.0f, 0.0f);
                     facts->target_valid = location_point_strategic_valid(&facts->target);
                     tt->type = AI_TASK_THIEF_HIDE;
+                    tt->steal_timer_sec = 0.0f;
+                    tt->steal_shake_started = false;
                     tt->hide_drop_done = false;
                     /* Defer sight events while hiding so we can complete relocation. */
                     task_set_policy(idx, PERCEPT_MASK_SIGHT, TASK_POLICY_DEFER);
@@ -271,12 +299,16 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                            idx, dead_end_room);
                 } else {
                     tt->type = AI_TASK_THIEF_PATROL;
+                    tt->steal_timer_sec = 0.0f;
+                    tt->steal_shake_started = false;
                     task_clear_policy(idx);
                     AI_LOG(AI_LOG_TASK,
                            "[%d] task THIEF_STEAL no dead-end room -> THIEF_PATROL", idx);
                 }
             } else {
                 tt->type = AI_TASK_THIEF_PATROL;
+                tt->steal_timer_sec = 0.0f;
+                tt->steal_shake_started = false;
                 task_clear_policy(idx);
                 AI_LOG(AI_LOG_TASK,
                        "[%d] task THIEF_STEAL room_graph unavailable -> THIEF_PATROL", idx);
@@ -695,7 +727,7 @@ static void sys_ai_task_tick_impl(float dt)
             case AI_ROLE_THIEF:
                 if (task->type == AI_TASK_NONE) task->type = AI_TASK_THIEF_PATROL;
                 if (task->type >= AI_TASK_THIEF_PATROL && task->type <= AI_TASK_THIEF_HIDE)
-                    ai_task_thief_tick(idx, ai, facts, task, meta);
+                    ai_task_thief_tick(idx, ai, facts, task, meta, dt);
                 break;
 
             case AI_ROLE_DRONE:

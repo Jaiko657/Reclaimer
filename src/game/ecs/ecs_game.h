@@ -276,6 +276,8 @@ typedef struct {
     ai_task_type_t type; /* must be first */
     ecs_entity_t target;
     float seek_timer;
+    float steal_timer_sec;
+    bool steal_shake_started;
     bool hide_drop_done;
 } ai_task_thief_t;
 
