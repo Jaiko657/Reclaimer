@@ -27,6 +27,7 @@ static const float GUN_CHARGER_EJECT_SPEED = 60.0f;
 static const float DROP_NOISE_HOPS_PER_MASS = 0.35f;
 static const int   DROP_NOISE_HOPS_MAX = 4;
 static const float DROP_IMPACT_MIN_SPEED = 55.0f;
+#if DEBUG_BUILD
 static bool g_grav_gun_drop_log_enabled = false;
 
 void grav_gun_drop_log_set_enabled(bool enabled)
@@ -38,6 +39,7 @@ bool grav_gun_drop_log_get_enabled(void)
 {
     return g_grav_gun_drop_log_enabled;
 }
+#endif
 
 static void sprite_clear_component(int idx);
 
@@ -158,7 +160,7 @@ static void sprite_clear_component(int idx)
     if (asset_texture_valid(cmp_spr[idx].tex)) {
         asset_release_texture(cmp_spr[idx].tex);
     }
-    cmp_spr[idx] = (cmp_sprite_t){ .tex = (tex_handle_t){ .idx = 0, .gen = 0 } };
+    cmp_spr[idx] = (cmp_sprite_t){ .tex = TEX_HANDLE_INVALID };
     ecs_mask[idx] &= ~CMP_MASK(CMP_SPR);
 }
 
@@ -454,7 +456,6 @@ static void release_hold(int idx, bool force_impact)
     float vy = 0.0f;
     sample_drop_velocity(idx, g, &vx, &vy);
     bool emit_impact = should_emit_drop_impact(vx, vy, force_impact);
-    float speed = sqrtf(vx * vx + vy * vy);
 
     ecs_entity_t holder = g->holder;
     int holder_idx = ent_index_checked(holder);
@@ -472,7 +473,9 @@ static void release_hold(int idx, bool force_impact)
         emit_drop_impact(idx);
     }
 
+#if DEBUG_BUILD
     if (g_grav_gun_drop_log_enabled) {
+        float speed = sqrtf(vx * vx + vy * vy);
         LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
              "grav_gun_drop: entity=%u:%u speed=%.2f vx=%.2f vy=%.2f reason=%s impact=%d threshold=%.2f",
              handle_from_index(idx).idx, handle_from_index(idx).gen,
@@ -481,6 +484,7 @@ static void release_hold(int idx, bool force_impact)
              emit_impact ? 1 : 0,
              DROP_IMPACT_MIN_SPEED);
     }
+#endif
 }
 
 static void sys_grav_gun_input_impl(const input_t* in)

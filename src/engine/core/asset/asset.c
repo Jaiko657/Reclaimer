@@ -78,7 +78,7 @@ static int find_by_path(const char* path) {
 }
 
 tex_handle_t asset_acquire_texture(const char* path) {
-    if (!path) return (tex_handle_t){ .idx = 0, .gen = 0 };
+    if (!path) return TEX_HANDLE_INVALID;
 
     int idx = find_by_path(path);
     if (idx >= 0) {
@@ -93,7 +93,7 @@ tex_handle_t asset_acquire_texture(const char* path) {
             gfx_texture* backend = asset_backend_load_texture(path);
             if (!backend) {
                 LOGC(LOGCAT_ASSET, LOG_LVL_ERROR, "asset: backend failed to load '%s'", path);
-                return (tex_handle_t){ .idx = 0, .gen = 0 };
+                return TEX_HANDLE_INVALID;
             }
             s->tex = backend;
             s->used = true;
@@ -105,7 +105,7 @@ tex_handle_t asset_acquire_texture(const char* path) {
     }
 
     LOGC(LOGCAT_ASSET, LOG_LVL_ERROR, "asset: out of texture slots (MAX_TEX=%i)", MAX_TEX);
-    return (tex_handle_t){ .idx = 0, .gen = 0 };
+    return TEX_HANDLE_INVALID;
 }
 
 void asset_addref_texture(tex_handle_t h) {

@@ -3,6 +3,7 @@
 #include "game/ecs/helpers/ecs_storage_helpers.h"
 #include "game/navigation/location_point.h"
 #include "game/ai/ai_debug.h"
+#include "game/awareness_indicator/awareness_indicator.h"
 #include "game/debug/debug_handle_ref.h"
 
 #include "engine/ecs/ecs_core.h"
@@ -124,15 +125,58 @@ static void facing_to_vector(facing_t dir, float* out_x, float* out_y)
     *out_y = dirs[i].y;
 }
 
+/* True once the thief has a defined "away from TARDAS" direction and either
+ * smoothed facing or velocity points that way (8-way facing is coarse, so dot threshold is lenient). */
+static bool thief_turned_away_from_tardas(int idx, int tardas_idx)
+{
+    if (tardas_idx < 0 || !ecs_alive_idx(tardas_idx) ||
+        (ecs_mask[tardas_idx] & CMP_MASK(CMP_POS)) == 0) {
+        return true;
+    }
+
+    float dx = cmp_pos[idx].x - cmp_pos[tardas_idx].x;
+    float dy = cmp_pos[idx].y - cmp_pos[tardas_idx].y;
+    float len2 = dx * dx + dy * dy;
+    const float min_sep2 = 3.0f * 3.0f;
+    if (len2 < min_sep2) return false;
+
+    float invl = 1.0f / sqrtf(len2);
+    float ax = dx * invl;
+    float ay = dy * invl;
+
+    const float k_face_dot = 0.38f;
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) == 0) return false;
+
+    float fx = 0.0f, fy = 1.0f;
+    facing_to_vector(cmp_vel[idx].facing.facingDir, &fx, &fy);
+    if (fx * ax + fy * ay > k_face_dot) return true;
+
+    float vx = cmp_vel[idx].x;
+    float vy = cmp_vel[idx].y;
+    float v2 = vx * vx + vy * vy;
+    if (v2 > 4.0f) {
+        float invv = 1.0f / sqrtf(v2);
+        float vxu = vx * invv;
+        float vyu = vy * invv;
+        if (vxu * ax + vyu * ay > 0.32f) return true;
+    }
+
+    return false;
+}
+
 /* ── Thief task logic ──────────────────────────────────────────────────── */
 static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts,
                                cmp_ai_task_t* task, cmp_ai_task_meta_t* meta, float dt_sec)
 {
     if (!task) return;
     ai_task_thief_t* tt = &task->thief;
-    const float k_thief_steal_windup_sec = 0.45f;
+    /* TARDAS beat: shake, brief settle (still at machine), then steal + flee. */
     const float k_thief_steal_shake_duration_sec = 0.50f;
-    const float k_thief_steal_shake_amplitude_px = 3.0f;
+    const float k_thief_steal_post_shake_pause_sec = 0.50f;
+    const float k_thief_steal_grab_flee_sec =
+        k_thief_steal_shake_duration_sec + k_thief_steal_post_shake_pause_sec;
+    const float k_thief_steal_shake_amplitude_px = 1.35f;
     const float k_thief_steal_shake_frequency_hz = 22.0f;
 
     /* Handle suspension — skip execution until resumed. */
@@ -195,12 +239,15 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     float edge_gap = sqrtf(gap_x * gap_x + gap_y * gap_y);
 
                     if (edge_gap <= 4.0f) {
-                        /* Arrived — lock perception during steal */
+                        /* Arrived: enter steal beat. Task owns phase + perception policy;
+                         * clear chase goal so facts match "at machine, not navigating".
+                         * FSM ENGAGED + AI_TASK_THIEF_STEAL holds nav/vel (ecs_ai_fsm). */
                         tt->type = AI_TASK_THIEF_STEAL;
                         tt->steal_timer_sec = 0.0f;
                         tt->steal_shake_started = false;
                         task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
                         facts->can_see_target = false;
+                        facts->target_valid = false;
                     } else {
                         facts->target       = location_point_from_world(tx, ty);
                         facts->target_valid = location_point_strategic_valid(&facts->target);
@@ -229,7 +276,7 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
             }
 
             tt->steal_timer_sec += dt_sec;
-            if (tt->steal_timer_sec < k_thief_steal_windup_sec) {
+            if (tt->steal_timer_sec < k_thief_steal_grab_flee_sec) {
                 break;
             }
 
@@ -316,19 +363,12 @@ static void ai_task_thief_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
             break;
 
         case AI_TASK_THIEF_HIDE:
-            /* Drop stolen loot once we're far enough from tardas, behind thief. */
+            /* Drop behind thief as soon as they face (or move) away from TARDAS — not after a fixed run. */
             if (!tt->hide_drop_done) {
-                float min_drop_dist = 32.0f;
-                bool far_enough = true;
                 int tardas_idx = ent_index_checked(tt->target);
-                if (tardas_idx >= 0 && ecs_alive_idx(tardas_idx) &&
-                    (ecs_mask[tardas_idx] & CMP_MASK(CMP_POS)) != 0) {
-                    float dx = cmp_pos[idx].x - cmp_pos[tardas_idx].x;
-                    float dy = cmp_pos[idx].y - cmp_pos[tardas_idx].y;
-                    far_enough = (dx * dx + dy * dy) >= (min_drop_dist * min_drop_dist);
-                }
+                bool ready_drop = thief_turned_away_from_tardas(idx, tardas_idx);
 
-                if (far_enough) {
+                if (ready_drop) {
                     resource_type_t dropped_type = RESOURCE_TYPE_PLASTIC;
                     ecs_entity_t thief_e = handle_from_index(idx);
                     if (ecs_storage_take_random(thief_e, &dropped_type)) {
@@ -626,6 +666,7 @@ static void ai_task_mech_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* facts
                 mt->hunt_loc = facts->ally_report_loc;
                 mt->reporter = facts->ally_report_reporter;
                 facts->ally_report_pending = false;
+                awareness_indicator_push_mech_report(handle_from_index(idx));
 
                 meta->status = AI_TASK_STATUS_RUNNING;
                 ai->arb.interrupt_pending    = true;

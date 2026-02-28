@@ -5,6 +5,7 @@
 #include "game/game_actions.h"
 #include "game/prefab/pf_register_game.h"
 #include "game/ui/ui.h"
+#include "game/awareness_indicator/awareness_indicator.h"
 #include "engine/renderer/renderer.h"
 #include "game/debug/debug_str/debug_str_game_register_all.h"
 #include "game/debug/debug_commands/debug_command_game_register_all.h"
@@ -20,33 +21,6 @@
 #include "game/ecs/schedule_systems_game_register_all.h"
 #include "game/doors/door_registry.h"
 #include "game/doors/door_registry_phase_hooks.h"
-#include "game/game_fx_ids.h"
-#include "engine/services/effects/fx_anim_library.h"
-#include "engine/core/logger/logger.h"
-
-#include <stdlib.h>
-
-static void game_register_fx_anim_presets(void)
-{
-    static const fx_sprite_anim_desc_t drop_dust = {
-        .texture_path = "assets/images/dust.png",
-        .frame_w = 32,
-        .frame_h = 32,
-        .start_col = 0,
-        .start_row = 0,
-        .frame_count = 5,
-        .fps = 12.f,
-        .pos = { 0.0f, 0.0f },
-        .origin = { .x = 16.0f, .y = 32.0f },
-        .rotation_deg = 0.0f,
-        .tint = GFX_WHITE,
-        .use_existing_texture = false,
-    };
-    if (!fx_anim_library_register(GAME_FX_DROP_DUST, &drop_dust)) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "game: failed to register fx anim preset '%s'", GAME_FX_DROP_DUST);
-        abort();
-    }
-}
 
 // Runs after scene entities are loaded (startup and scene transitions).
 static void game_scene_did_load(engine_phase_t phase, void* data)
@@ -73,12 +47,14 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
     cfg.deadzone_x = 128.0f;
     cfg.deadzone_y = 48.0f;
     camera_set_config(&cfg);
+
+    /* Awareness indicator needs renderer/GL ready before atlas load. */
+    awareness_indicator_init();
 }
 
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.
 void game_init(void)
 {
-    game_register_fx_anim_presets();
     door_registry_init();
     door_registry_phase_hooks_register();
     input_actions_game_register();
@@ -104,6 +80,7 @@ void game_init(void)
 
 void game_shutdown(void)
 {
+    awareness_indicator_shutdown();
     door_registry_shutdown();
     ecs_game_shutdown(); //unused for now
 }

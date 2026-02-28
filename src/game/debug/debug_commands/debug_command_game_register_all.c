@@ -12,6 +12,7 @@ void debug_command_register_ai_hearing(void);
 void debug_command_register_ai_sight(void);
 void debug_command_register_grav_gun(void);
 void debug_command_register_run_test(void);
+void debug_command_register_awareness_indicator(void);
 
 void debug_command_game_register_all(void)
 {
@@ -25,6 +26,7 @@ void debug_command_game_register_all(void)
     debug_command_register_ai_sight();
     debug_command_register_grav_gun();
     debug_command_register_run_test();
+    debug_command_register_awareness_indicator();
 }
 
 #endif

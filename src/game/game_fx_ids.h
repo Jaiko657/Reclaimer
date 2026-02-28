@@ -1,5 +1,7 @@
 #pragma once
 
-/* String ids for fx_anim_library_register / fx_anim_library_spawn. */
+/* String ids for fx_anim_library_spawn. Must match:
+ *   - Legacy: root <fx_sprite_anim id="...">
+ *   - Group:  root <fx_sprite_anim_group name="..."> or id="..." */
 
 #define GAME_FX_DROP_DUST "drop_dust"

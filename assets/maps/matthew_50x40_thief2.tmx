@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="94">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="95">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -143,7 +143,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
- <objectgroup id="4" name="Areas">
+ <objectgroup id="4" name="Areas" visible="0">
   <object id="1" x="1088" y="1120" width="320" height="160">
    <properties>
     <property name="AreaType" value="room"/>
@@ -865,17 +865,17 @@
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
-  <object id="81" name="player" x="636.33" y="866.003" width="16" height="16">
+  <object id="81" name="player" x="1335.33" y="759.67" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/player.ent"/>
    </properties>
   </object>
-  <object id="82" name="tardas" x="1276.33" y="1175.33" width="30" height="14">
+  <object id="82" name="tardas" x="1409.33" y="776.33" width="30" height="14">
    <properties>
     <property name="entityprefab" value="../prefabs/tardas.ent"/>
    </properties>
   </object>
-  <object id="83" name="gravity_gun" x="1177" y="1172.67" width="14" height="7">
+  <object id="83" name="gravity_gun" x="1310" y="773.67" width="14" height="7">
    <properties>
     <property name="entityprefab" value="../prefabs/gravity_gun.ent"/>
    </properties>
@@ -885,7 +885,7 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="87" name="metal" x="980.167" y="1057.17" width="16" height="16">
+  <object id="87" name="metal" x="1325.17" y="802.17" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/metal.ent"/>
    </properties>
@@ -905,21 +905,9 @@
     <property name="entityprefab" value="../prefabs/metal.ent"/>
    </properties>
   </object>
-  <object id="92" name="drone" x="656.222" y="770.114" width="16" height="16">
+  <object id="94" name="thief" x="1367.62" y="1134.31" width="16" height="16">
    <properties>
-    <property name="base_name" value="base"/>
-    <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
-   </properties>
-  </object>
-  <object id="93" name="base" x="609.333" y="379.334" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/base_station.ent"/>
-    <property name="mech_name" value="mech"/>
-   </properties>
-  </object>
-  <object id="86" name="mech" x="298.166" y="389" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
+    <property name="entityprefab" value="../prefabs/enemy_thief.ent"/>
    </properties>
   </object>
  </objectgroup>

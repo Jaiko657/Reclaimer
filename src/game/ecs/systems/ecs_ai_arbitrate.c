@@ -17,6 +17,10 @@
  *
  * The FSM (prio 62) is the only system that calls ai_fsm_transition and
  * writes ai->state. This system only prepares ai->arb for the FSM to consume.
+ *
+ * Navigation for ENGAGED is decided in ai_fsm_update_goal (same module as FSM);
+ * tasks may clear facts->target_valid and set policy, but plan/intent clearing for
+ * task-specific holds (e.g. thief steal beat) is applied there alongside state.
  * ──────────────────────────────────────────────────────────────────────── */
 
 static void sys_ai_arbitrate_impl(float dt)

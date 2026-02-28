@@ -30,6 +30,7 @@ void sys_storage_deposit_adapt(float dt, const input_t* in);
 void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
+void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
     void sys_nav_target_input_adapt(float dt, const input_t* in);
@@ -65,6 +66,7 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_DEBUG, 110, sys_game_debug_hotkeys_adapt, "game_debug_hotkeys");
 #endif
 
+    engine_scheduler_register(PHASE_PRE_RENDER, 5, sys_awareness_indicator_tick_adapt, "awareness_indicator_tick");
     engine_scheduler_register(PHASE_SIM_POST, 50,  sys_room_tracker_adapt,   "room_tracker");
     engine_scheduler_register(PHASE_SIM_POST, 105, sys_conveyor_update_adapt, "conveyor_update");
     engine_scheduler_register(PHASE_SIM_POST, 110, sys_recycle_bins_adapt, "recycle_bins");

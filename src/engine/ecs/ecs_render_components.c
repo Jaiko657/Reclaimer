@@ -8,7 +8,7 @@ static void ecs_sprite_destroy_hook(int idx)
     if (!(ecs_mask[idx] & CMP_MASK(CMP_SPR))) return;
     if (asset_texture_valid(cmp_spr[idx].tex)) {
         asset_release_texture(cmp_spr[idx].tex);
-        cmp_spr[idx].tex = (tex_handle_t){ .idx = 0, .gen = 0 };
+        cmp_spr[idx].tex = TEX_HANDLE_INVALID;
     }
 }
 

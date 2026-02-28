@@ -48,7 +48,7 @@ bool fx_sprite_anim_spawn(const fx_sprite_anim_desc_t* desc)
     if (desc->fps <= 0.0f) return false;
     if (g_sprite_anim_count >= FX_MAX_SPRITE_ANIMS) return false;
 
-    tex_handle_t tex = (tex_handle_t){0};
+    tex_handle_t tex = TEX_HANDLE_INVALID;
     bool owns_tex = false;
     if (desc->use_existing_texture) {
         tex = desc->texture;

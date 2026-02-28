@@ -9,7 +9,7 @@
     <property name="mass" value="1.0"/>
   </component>
   <component type="AI_SIGHT" sight_range="120" sight_fov_deg="90" room_chase="true" target_mask="TARDAS"/>
-  <component type="AI_HEARING" hearing_range="80" hear_doors="false"/>
+  <component type="AI_HEARING" hearing_range="150" hear_doors="false"/>
   <component type="AI_PATROL" patrol_hops="2" patrol_pause_min_sec="1.0" patrol_pause_max_sec="3.0"/>
   <component type="STORAGE" capacity="5"/>
   <component type="AI_STATE"/>

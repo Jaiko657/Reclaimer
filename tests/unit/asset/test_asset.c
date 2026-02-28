@@ -84,7 +84,7 @@ void test_asset_release_ignores_double_free(void)
 void test_asset_texture_size_invalid_handle_returns_zero(void)
 {
     int w = -1, h = -1;
-    TEST_ASSERT_FALSE(asset_texture_size((tex_handle_t){0}, &w, &h));
+    TEST_ASSERT_FALSE(asset_texture_size(TEX_HANDLE_INVALID, &w, &h));
     TEST_ASSERT_EQUAL_INT(0, w);
     TEST_ASSERT_EQUAL_INT(0, h);
 }
@@ -93,8 +93,8 @@ void test_asset_acquire_null_path_returns_invalid_handle(void)
 {
     tex_handle_t h = asset_acquire_texture(NULL);
     TEST_ASSERT_FALSE(asset_texture_valid(h));
-    TEST_ASSERT_EQUAL_UINT32(0, h.idx);
-    TEST_ASSERT_EQUAL_UINT32(0, h.gen);
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, h.idx);
+    TEST_ASSERT_EQUAL_UINT32(0u, h.gen);
 }
 
 void test_asset_acquire_reports_backend_failure(void)

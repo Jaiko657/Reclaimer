@@ -132,7 +132,8 @@ typedef struct {
     nav_goal_rule_t goal_rule;
 } cmp_nav_plan_t;
 
-/* ── Perception facts — written only by perception systems, read by FSM ── */
+/* ── AI facts — perception writes most fields; tasks may clear target_valid or
+ *    can_see_target during scripted beats; FSM + arbitrator read and react. ── */
 typedef struct {
     bool             can_see_target;
     ecs_entity_t     seen_target;

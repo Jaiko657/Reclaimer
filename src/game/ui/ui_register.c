@@ -1,5 +1,6 @@
 #include "game/ui/ui.h"
 #include "engine/renderer/renderer.h"
+#include "game/awareness_indicator/awareness_indicator.h"
 
 #include <stddef.h>
 
@@ -10,4 +11,5 @@ void ui_layers_game_register_all(void)
 {
     renderer_ui_register_layer(game_ui_layer_hud, NULL, 0);
     renderer_ui_register_layer(game_ui_layer_grav_gun, NULL, 10);
+    awareness_indicator_register_ui_layer();
 }

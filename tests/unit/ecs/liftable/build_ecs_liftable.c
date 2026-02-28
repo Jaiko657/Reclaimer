@@ -77,6 +77,7 @@ int main(int argc, char **argv)
 
     const char *includes =
         "-I third_party/Unity/src "
+        "-I third_party/xml.c/src "
         "-I src "
         ""
         "-I tests/unit/ecs/liftable "
@@ -143,6 +144,8 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/services/effects/effects_sprite_anim.c");
     nob_da_append(&sources, "src/engine/services/effects/effects_entity_shake.c");
     nob_da_append(&sources, "src/engine/services/effects/fx_anim_library.c");
+    nob_da_append(&sources, "src/engine/services/effects/fx_preset_xml.c");
+    nob_da_append(&sources, "third_party/xml.c/src/xml.c");
     nob_da_append(&sources, "src/engine/core/logger/logger.c");
     nob_da_append(&sources, "tests/unit/ecs/liftable/ecs_liftable_stubs.c");
     nob_da_append(&sources, "tests/unit/ecs/liftable/test_ecs_liftable.c");

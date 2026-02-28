@@ -60,6 +60,4 @@ void game_ui_layer_hud(const render_view_t* view, void* data)
         if (x + tw > sw - 10) x = sw - tw - 10;
         gfx_draw_text(storage_hud, x, hud_value_y, 18, GFX_RAYWHITE);
     }
-
-    gfx_draw_text("Move: Arrows/WASD | Interact: E | Lift/Throw: C", 10, 10, 18, GFX_GRAY);
 }

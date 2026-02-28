@@ -150,6 +150,9 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
     ecs_engine_init();
     asset_init();
     fx_anim_library_init();
+    if (!fx_anim_library_load_presets_dir("assets/effects/presets")) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_WARN, "Could not load fx anim presets from assets/effects/presets");
+    }
 
     // Services
     name_entity_map_init();

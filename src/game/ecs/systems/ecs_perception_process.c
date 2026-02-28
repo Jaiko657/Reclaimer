@@ -8,6 +8,7 @@
 #include "engine/world/world_areas.h"
 #include "game/doors/door_registry.h"
 #include "game/perception/perception_debug.h"
+#include "game/awareness_indicator/awareness_indicator.h"
 
 #include <math.h>
 
@@ -137,13 +138,13 @@ static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
 }
 
 /* Sound and ally report: write a signal for the arbitrator; do NOT write ai->state. */
-static void apply_sound(int idx, cmp_ai_facts_t* facts,
+static bool apply_sound(int idx, cmp_ai_facts_t* facts,
                         const location_point_t* location)
 {
 #if !DEBUG_BUILD
     (void)idx;
 #endif
-    if (!location_point_strategic_valid(location)) return;
+    if (!location_point_strategic_valid(location)) return false;
 
     bool changed_target = !facts->target_valid;
     facts->target       = *location;
@@ -157,15 +158,16 @@ static void apply_sound(int idx, cmp_ai_facts_t* facts,
     /* Signal the arbitrator (prio 61) to decide whether this should interrupt. */
     facts->sound_interrupt_pending = true;
     facts->sound_interrupt_loc     = *location;
+    return true;
 }
 
-static void apply_ally_report(int idx, cmp_ai_facts_t* facts,
+static bool apply_ally_report(int idx, cmp_ai_facts_t* facts,
                               const perception_ally_report_event_t* ev)
 {
 #if !DEBUG_BUILD
     (void)idx;
 #endif
-    if (!location_point_strategic_valid(&ev->location)) return;
+    if (!location_point_strategic_valid(&ev->location)) return false;
 
     bool changed_target = !facts->target_valid;
     facts->target       = ev->location;
@@ -186,6 +188,7 @@ static void apply_ally_report(int idx, cmp_ai_facts_t* facts,
     facts->ally_report_reporter  = ev->reporter;
     facts->ally_report_subject   = ev->subject;
     facts->ally_report_loc       = ev->location;
+    return true;
 }
 
 /* Mech already committed to combat / pursuit — ignore redundant drone→base ally pings. */
@@ -255,15 +258,19 @@ static void sys_perception_process_impl(float dt)
                     break;
 
                 case PERCEPT_EVENT_SOUND_NOISE:
-                    apply_sound(idx, facts, &ev.sound_noise.location);
+                    if (apply_sound(idx, facts, &ev.sound_noise.location)) {
+                        awareness_indicator_push_sound_heard(handle_from_index(idx));
+                    }
                     break;
 
                 case PERCEPT_EVENT_SOUND_DOOR:
-                    apply_sound(idx, facts, &ev.sound_door.location);
+                    if (apply_sound(idx, facts, &ev.sound_door.location)) {
+                        awareness_indicator_push_sound_heard(handle_from_index(idx));
+                    }
                     break;
 
                 case PERCEPT_EVENT_ALLY_REPORT:
-                    apply_ally_report(idx, facts, &ev.ally_report);
+                    (void)apply_ally_report(idx, facts, &ev.ally_report);
                     break;
 
                 default:

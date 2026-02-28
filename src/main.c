@@ -26,7 +26,7 @@ int main(int argc, char** argv)
     engine_phase_register(ENGINE_PHASE_GAME_INIT, 0, game_init_phase, NULL, "game_init");
     engine_phase_register(ENGINE_PHASE_PRE_SHUTDOWN, 0, game_shutdown_phase, NULL, "game_shutdown");
 
-    if (!engine_init("Eco Reclaimer: 0.3", argc, argv)) {
+    if (!engine_init("Eco Reclaimer: 0.7", argc, argv)) {
         return 1;
     }
 
