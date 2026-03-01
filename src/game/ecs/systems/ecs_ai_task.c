@@ -757,6 +757,7 @@ static void sys_ai_task_tick_impl(float dt)
                                 | CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS)
                                 | CMP_MASK(CMP_AI_TASK_META) | CMP_MASK(CMP_POS);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_ai_role_t*      role  = &cmp_ai_role[idx];
         cmp_ai_task_t*      task  = &cmp_ai_task[idx];

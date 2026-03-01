@@ -66,6 +66,15 @@ typedef struct {
 bool pf_component_grav_gun_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_grav_gun_t* out_grav_gun);
 
 typedef struct {
+    float delay_sec;
+    float active_sec;
+    int room_hops;
+    float pulse_interval_sec;
+    noise_maker_state_t initial_state;
+} pf_component_noise_maker_t;
+bool pf_component_noise_maker_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_noise_maker_t* out_noise_maker);
+
+typedef struct {
     facing_t direction;
     float speed;
     bool block_player_input;
@@ -102,6 +111,7 @@ const pf_component_ops_t* pf_component_liftable_ops(void);
 const pf_component_ops_t* pf_component_conveyor_ops(void);
 const pf_component_ops_t* pf_component_door_ops(void);
 const pf_component_ops_t* pf_component_grav_gun_ops(void);
+const pf_component_ops_t* pf_component_noise_maker_ops(void);
 const pf_component_ops_t* pf_component_gun_charger_ops(void);
 const pf_component_ops_t* pf_component_unpacker_ops(void);
 const pf_component_ops_t* pf_component_unloader_ops(void);

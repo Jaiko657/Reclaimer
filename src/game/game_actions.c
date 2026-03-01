@@ -7,7 +7,11 @@ input_action ACT_RIGHT;
 input_action ACT_UP;
 input_action ACT_DOWN;
 input_action ACT_INTERACT;
+input_action ACT_TOOL_USE;
 input_action ACT_LIFT;
+input_action ACT_SLOT_1;
+input_action ACT_SLOT_2;
+input_action ACT_SLOT_3;
 
 static void input_actions_register(void)
 {
@@ -16,7 +20,11 @@ static void input_actions_register(void)
     ACT_UP = input_register_action("ACT_UP");
     ACT_DOWN = input_register_action("ACT_DOWN");
     ACT_INTERACT = input_register_action("ACT_INTERACT");
+    ACT_TOOL_USE = input_register_action("ACT_TOOL_USE");
     ACT_LIFT = input_register_action("ACT_LIFT");
+    ACT_SLOT_1 = input_register_action("ACT_SLOT_1");
+    ACT_SLOT_2 = input_register_action("ACT_SLOT_2");
+    ACT_SLOT_3 = input_register_action("ACT_SLOT_3");
 }
 
 static void input_actions_bind_defaults(void)
@@ -30,7 +38,11 @@ static void input_actions_bind_defaults(void)
     input_bind_default(ACT_DOWN, INPUT_KEY_DOWN);
     input_bind_default(ACT_DOWN, INPUT_KEY_S);
     input_bind_default(ACT_INTERACT, INPUT_KEY_E);
+    input_bind_default(ACT_TOOL_USE, INPUT_KEY_F);
     input_bind_default(ACT_LIFT, INPUT_KEY_C);
+    input_bind_default(ACT_SLOT_1, INPUT_KEY_ONE);
+    input_bind_default(ACT_SLOT_2, INPUT_KEY_TWO);
+    input_bind_default(ACT_SLOT_3, INPUT_KEY_THREE);
 }
 
 void input_actions_game_register(void)

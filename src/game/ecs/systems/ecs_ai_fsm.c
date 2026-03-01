@@ -695,6 +695,7 @@ void sys_ai_fsm_tick(float dt)
                                 | CMP_MASK(CMP_NAV_PLAN) | CMP_MASK(CMP_NAV_INTENT)
                                 | CMP_MASK(CMP_POS);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_ai_state_t* ai    = &cmp_ai_state[idx];
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];

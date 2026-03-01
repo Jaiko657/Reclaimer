@@ -51,6 +51,7 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
     ecs_mask[idx] |= CMP_MASK(CMP_AI_STATE);
     cmp_add_perception_inbox(e);
     cmp_add_ai_facts(e);
+    cmp_add_empable(e);
 }
 
 /* Sets the navigation target on the facts component (perception layer owns this). */

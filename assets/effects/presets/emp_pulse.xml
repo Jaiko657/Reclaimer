@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim_group name="emp_pulse">
+  <variation weight="34" texture="assets/images/emp.png" frame_w="32" frame_h="32" frame_count="4" start_col="0" start_row="0" fps="13" origin_x="16" origin_y="16" tint_r="0.78" tint_g="0.92" tint_b="1.00" tint_a="0.92"/>
+  <variation weight="33" texture="assets/images/emp.png" frame_w="32" frame_h="32" frame_count="4" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" tint_r="0.70" tint_g="0.88" tint_b="1.00" tint_a="0.88"/>
+  <variation weight="33" texture="assets/images/emp.png" frame_w="32" frame_h="32" frame_count="4" start_col="0" start_row="0" fps="15" origin_x="16" origin_y="16" tint_r="0.64" tint_g="0.84" tint_b="1.00" tint_a="0.84"/>
+</fx_sprite_anim_group>

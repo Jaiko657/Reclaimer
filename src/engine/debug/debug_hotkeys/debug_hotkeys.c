@@ -12,6 +12,7 @@
 #include "engine/debug/screenshot/screenshot.h"
 #include "engine/services/toast/toast.h"
 #include "engine/core/input/input_engine_actions.h"
+#include "engine/core/asset/asset_debug_overlay.h"
 
 #include <stdio.h>
 
@@ -105,6 +106,8 @@ void sys_debug_binds(const input_t* in)
         bool next = !renderer_get_fps_overlay();
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "set show_fps %d", next);
+        debug_command(cmd);
+        snprintf(cmd, sizeof(cmd), "set show_asset_memory %d", next);
         debug_command(cmd);
         ui_toast(1.0f, "FPS overlay: %s", next ? "on" : "off");
     }

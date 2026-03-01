@@ -3,6 +3,7 @@
 #include "engine/core/input/input.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "game/game_actions.h"
+#include "game/player_tools.h"
 
 static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
 {
@@ -32,6 +33,8 @@ void sys_player_controller(float dt, const input_t* in)
 {
     const float SPEED       = 120.0f;
     const float CHANGE_TIME = 0.04f;   // 40 ms
+
+    player_tools_handle_input(in);
 
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;

@@ -4,11 +4,12 @@
 #include "engine/core/asset/asset.h"
 #include "engine/core/asset/asset_renderer_internal.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
+#include "engine/renderer/renderer_internal.h"
 
 #include <stddef.h>
 #include <math.h>
 
-#define GRAV_GUN_UI_SCALE 4.0f
+#define GRAV_GUN_UI_SCALE 0.75f
 
 static bool grav_gun_ui_get_texture(const gfx_texture** out_tex)
 {
@@ -74,45 +75,47 @@ bool game_ui_grav_gun_metrics(float* out_w, float* out_h)
 
 void game_ui_layer_grav_gun(const render_view_t* view, void* data)
 {
-    (void)view;
     (void)data;
-    int sw = gfx_screen_width();
-    int sh = gfx_screen_height();
+    grav_gun_heat_ui_t heat_ui;
+    if (!ecs_grav_gun_get_heat_ui(&heat_ui)) return;
+    if (!heat_ui.visible || heat_ui.max_heat <= 0.0f) return;
+
+    const gfx_texture* tex = NULL;
+    if (!grav_gun_ui_get_texture(&tex)) return;
+
+    int frame_count = 0;
+    const gfx_rect* frames = NULL;
+    if (!grav_gun_ui_frames(&frames, &frame_count) || !frames || frame_count <= 0) return;
+
     float grav_w = 0.0f;
     float grav_h = 0.0f;
     game_ui_grav_gun_metrics(&grav_w, &grav_h);
-    float grav_x = (sw - grav_w) * 0.5f;
-    float grav_y = sh - grav_h - 10.0f;
 
-    float charge = 0.0f;
-    float max_charge = 0.0f;
-    if (ecs_grav_gun_get_charge(&charge, &max_charge) && max_charge > 0.0f) {
-        const gfx_texture* tex = NULL;
-        if (grav_gun_ui_get_texture(&tex)) {
-            int frame_count = 0;
-            const gfx_rect* frames = NULL;
-            grav_gun_ui_frames(&frames, &frame_count);
-            if (frames && frame_count > 0) {
-                float ratio = charge / max_charge;
-                if (ratio < 0.0f) ratio = 0.0f;
-                if (ratio > 1.0f) ratio = 1.0f;
+    float ratio = heat_ui.heat / heat_ui.max_heat;
+    if (ratio < 0.0f) ratio = 0.0f;
+    if (ratio > 1.0f) ratio = 1.0f;
 
-                float t = ratio * (float)(frame_count - 1);
-                int idx = (int)floorf(t + 0.5f);
-                if (idx < 0) idx = 0;
-                if (idx >= frame_count) idx = frame_count - 1;
+    float t = ratio * (float)(frame_count - 1);
+    int idx = (int)floorf(t + 0.5f);
+    if (idx < 0) idx = 0;
+    if (idx >= frame_count) idx = frame_count - 1;
 
-                gfx_rect src = { frames[idx].x, frames[idx].y, frames[idx].w, frames[idx].h };
-                gfx_rect dst = { grav_x, grav_y, grav_w, grav_h };
-                gfx_vec2 origin = { 0.0f, 0.0f };
-                const char* label = "Grav Gun Energy";
-                int label_fs = 20;
-                int label_w = gfx_measure_text(label, label_fs);
-                int label_x = (sw - label_w) / 2;
-                int label_y = (int)(grav_y - 28.0f);
-                gfx_draw_text(label, label_x, label_y, label_fs, GFX_RAYWHITE);
-                gfx_draw_texture_pro(tex, src, dst, origin, 0.0f, GFX_WHITE);
-            }
-        }
+    gfx_vec2 screen_pos = gfx_world_to_screen((gfx_vec2){ heat_ui.world_x, heat_ui.world_y }, &view->cam);
+    gfx_rect src = { frames[idx].x, frames[idx].y, frames[idx].w, frames[idx].h };
+    gfx_rect dst = {
+        screen_pos.x - grav_w * 0.5f,
+        screen_pos.y,
+        grav_w,
+        grav_h
+    };
+    gfx_vec2 origin = { 0.0f, 0.0f };
+    gfx_color tint = heat_ui.overheated ? GFX_COLOR(255, 120, 120, 255) : GFX_WHITE;
+    gfx_draw_texture_pro(tex, src, dst, origin, 0.0f, tint);
+
+    if (heat_ui.overheated) {
+        const char* label = "OVERHEAT";
+        int fs = 6;
+        int tw = gfx_measure_text(label, fs);
+        gfx_draw_text(label, (int)(screen_pos.x - (float)tw * 0.5f), (int)(dst.y + dst.h + 2.0f), fs, tint);
     }
 }

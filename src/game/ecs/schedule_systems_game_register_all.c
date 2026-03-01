@@ -18,6 +18,10 @@ void sys_mech_action_adapt(float dt, const input_t* in);
 void sys_perception_process_adapt(float dt, const input_t* in);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_grav_gun_input_adapt(float dt, const input_t* in);
+void sys_emp_tool_adapt(float dt, const input_t* in);
+void sys_empable_tick_adapt(float dt, const input_t* in);
+void sys_noise_maker_input_adapt(float dt, const input_t* in);
+void sys_noise_maker_tick_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
 void sys_grav_gun_motion_adapt(float dt, const input_t* in);
 void sys_grav_gun_charger_adapt(float dt, const input_t* in);
@@ -41,11 +45,15 @@ void schedule_systems_game_register_all(void)
 {
     engine_scheduler_register(PHASE_INPUT, -95, sys_player_controller_adapt, "player_controller");
     engine_scheduler_register(PHASE_INPUT, -90, sys_grav_gun_input_adapt, "grav_gun_input");
+    engine_scheduler_register(PHASE_INPUT, -89, sys_emp_tool_adapt, "emp_tool");
+    engine_scheduler_register(PHASE_INPUT, -89, sys_noise_maker_input_adapt, "noise_maker_input");
 #if DEBUG_BUILD
     engine_scheduler_register(PHASE_INPUT, -85, sys_nav_target_input_adapt, "nav_target_input");
 #endif
 
     engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 56, sys_noise_maker_tick_adapt, "noise_maker_tick");
+    engine_scheduler_register(PHASE_PHYSICS, 56, sys_empable_tick_adapt, "empable_tick");
     engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
     engine_scheduler_register(PHASE_PHYSICS, 58, sys_task_perception_filter_adapt, "ai_task_perception_filter");
     engine_scheduler_register(PHASE_PHYSICS, 59, sys_perception_process_adapt, "ai_perception_process");

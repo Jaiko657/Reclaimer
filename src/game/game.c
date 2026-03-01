@@ -12,6 +12,7 @@
 #include "game/debug/overlays/game_debug_nav_plan_overlay.h"
 #include "game/debug/overlays/game_debug_ai_hearing_overlay.h"
 #include "game/debug/overlays/game_debug_ai_sight_overlay.h"
+#include "engine/core/asset/asset_debug_overlay.h"
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/app/engine_phases/engine_phase.h"
 #include "engine/services/camera/camera.h"
@@ -21,6 +22,7 @@
 #include "game/ecs/schedule_systems_game_register_all.h"
 #include "game/doors/door_registry.h"
 #include "game/doors/door_registry_phase_hooks.h"
+#include "game/player_tools.h"
 
 // Runs after scene entities are loaded (startup and scene transitions).
 static void game_scene_did_load(engine_phase_t phase, void* data)
@@ -47,6 +49,7 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
     cfg.deadzone_x = 128.0f;
     cfg.deadzone_y = 48.0f;
     camera_set_config(&cfg);
+    player_tools_reset();
 
     /* Awareness indicator needs renderer/GL ready before atlas load. */
     awareness_indicator_init();
@@ -55,6 +58,7 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.
 void game_init(void)
 {
+    player_tools_init();
     door_registry_init();
     door_registry_phase_hooks_register();
     input_actions_game_register();
@@ -71,6 +75,7 @@ void game_init(void)
     renderer_overlay_register_layer(game_overlay_nav_plan_overlay, NULL, 0);
     renderer_overlay_register_layer(game_overlay_ai_hearing_overlay, NULL, 1);
     renderer_overlay_register_layer(game_overlay_ai_sight_overlay, NULL, 2);
+    renderer_ui_register_layer(asset_debug_overlay_layer, NULL, 5);
     debug_str_game_register_all();
     debug_command_game_register_all();
 #endif
@@ -80,6 +85,7 @@ void game_init(void)
 
 void game_shutdown(void)
 {
+    player_tools_shutdown();
     awareness_indicator_shutdown();
     door_registry_shutdown();
     ecs_game_shutdown(); //unused for now

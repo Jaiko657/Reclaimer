@@ -360,9 +360,14 @@ typedef struct {
     ecs_entity_t holder;
     float charge;
     float max_charge;
+    float heat;
+    float max_heat;
     float drain_rate;
     float regen_rate;
+    float heat_drain_rate;
+    float heat_cool_rate;
     float eject_timer;
+    bool overheated;
     bool toast_pending;
 } cmp_grav_gun_t;
 
@@ -370,6 +375,28 @@ typedef struct {
     ecs_entity_t stored_gun;
     float flash_timer;
 } cmp_gun_charger_t;
+
+typedef struct {
+    float disabled_timer;
+    float flash_timer;
+} cmp_empable_t;
+
+typedef enum {
+    NOISE_MAKER_STATE_WARMING_UP = 0,
+    NOISE_MAKER_STATE_ACTIVE,
+    NOISE_MAKER_STATE_DISABLED,
+} noise_maker_state_t;
+
+typedef struct {
+    float delay_sec;
+    float active_sec;
+    int room_hops;
+    float pulse_interval_sec;
+    float state_timer_sec;
+    float pulse_timer_sec;
+    float pulse_fx_timer_sec;
+    noise_maker_state_t state;
+} cmp_noise_maker_t;
 
 typedef struct {
     int tx;
@@ -452,6 +479,8 @@ extern ecs_component_t CMP_CONVEYOR_RIDER;
 extern ecs_component_t CMP_DOOR;
 extern ecs_component_t CMP_GRAV_GUN;
 extern ecs_component_t CMP_GUN_CHARGER;
+extern ecs_component_t CMP_EMPABLE;
+extern ecs_component_t CMP_NOISE_MAKER;
 extern ecs_component_t CMP_UNPACKER;
 extern ecs_component_t CMP_UNLOADER;
 extern ecs_component_t CMP_OPENS_DOOR;
@@ -476,6 +505,8 @@ extern cmp_conveyor_rider_t cmp_conveyor_rider[ECS_MAX_ENTITIES];
 extern cmp_liftable_t cmp_liftable[ECS_MAX_ENTITIES];
 extern cmp_grav_gun_t cmp_grav_gun[ECS_MAX_ENTITIES];
 extern cmp_gun_charger_t cmp_gun_charger[ECS_MAX_ENTITIES];
+extern cmp_empable_t cmp_empable[ECS_MAX_ENTITIES];
+extern cmp_noise_maker_t cmp_noise_maker[ECS_MAX_ENTITIES];
 extern cmp_door_t cmp_door[ECS_MAX_ENTITIES];
 extern cmp_unloader_t cmp_unloader[ECS_MAX_ENTITIES];
 extern cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
@@ -511,6 +542,10 @@ void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool bloc
 void cmp_add_liftable(ecs_entity_t e);
 void cmp_add_grav_gun(ecs_entity_t e);
 void cmp_add_gun_charger(ecs_entity_t e);
+void cmp_add_empable(ecs_entity_t e);
+void cmp_add_noise_maker(ecs_entity_t e, float delay_sec, float active_sec,
+                         int room_hops, float pulse_interval_sec,
+                         noise_maker_state_t initial_state);
 void cmp_add_unpacker(ecs_entity_t e);
 void cmp_add_unloader(ecs_entity_t e, ecs_entity_t unpacker_handle);
 void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_tile_xy_t* tile_xy);
@@ -528,6 +563,13 @@ void cmp_perception_inbox_flush_deferred(int listener_idx);
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
                            int noise_room_hops);
 void ai_hearing_emit_door_event(int connector_id);
+
+static inline bool ecs_empable_is_disabled_idx(int idx)
+{
+    return idx >= 0 &&
+           (ecs_mask[idx] & CMP_MASK(CMP_EMPABLE)) != 0 &&
+           cmp_empable[idx].disabled_timer > 0.0f;
+}
 
 // ===== AI debug logging (sight + FSM + nav_plan, toggled together) =====
 #if DEBUG_BUILD

@@ -158,6 +158,7 @@ static void process_door_event(const hearing_door_event_t* door_ev)
         const ComponentMask req =
             CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         if (!cmp_ai_hearing[idx].hear_doors) continue;
 
@@ -245,6 +246,7 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                     CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
                     CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
                 if ((ecs_mask[idx] & req) != req) continue;
+                if (ecs_empable_is_disabled_idx(idx)) continue;
 
                 float ax = cmp_pos[idx].x;
                 float ay = cmp_pos[idx].y;
@@ -278,6 +280,7 @@ static void process_noise_event(const hearing_noise_event_t* noise)
         const ComponentMask req =
             CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         float ax = cmp_pos[idx].x;
         float ay = cmp_pos[idx].y;

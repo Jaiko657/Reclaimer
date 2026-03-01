@@ -30,9 +30,14 @@ void cmp_add_grav_gun(ecs_entity_t e)
         .holder = ecs_null(),
         .charge = 1.0f,
         .max_charge = 1.0f,
+        .heat = 1.0f,
+        .max_heat = 1.0f,
         .drain_rate = 0.15f,
         .regen_rate = 0.25f,
+        .heat_drain_rate = 0.55f,
+        .heat_cool_rate = 0.35f,
         .eject_timer = 0.0f,
+        .overheated = false,
         .toast_pending = false
     };
     ecs_mask[i] |= CMP_MASK(CMP_GRAV_GUN);

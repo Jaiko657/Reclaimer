@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="95">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="96">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -908,6 +908,11 @@
   <object id="94" name="thief" x="1558.62" y="1171.31" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/enemy_thief.ent"/>
+   </properties>
+  </object>
+  <object id="95" name="noise_maker" x="1215" y="1202.5" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/noise_maker.ent"/>
    </properties>
   </object>
  </objectgroup>

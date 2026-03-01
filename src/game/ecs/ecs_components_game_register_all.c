@@ -24,6 +24,8 @@ void ecs_component_conveyor_rider_register(void); // from ecs_component_conveyor
 void ecs_component_doors_register(void); // from ecs_component_doors.c
 void ecs_component_grav_gun_register(void); // from ecs_component_grav_gun.c
 void ecs_component_gun_charger_register(void); // from ecs_component_gun_charger.c
+void ecs_component_empable_register(void); // from ecs_component_empable.c
+void ecs_component_noise_maker_register(void); // from ecs_component_noise_maker.c
 void ecs_component_unpacker_register(void); // from ecs_component_unpacker.c
 void ecs_component_unloader_register(void); // from ecs_component_unloader.c
 void ecs_component_perception_inbox_register(void); // from ecs_component_perception_inbox.c
@@ -54,6 +56,8 @@ void ecs_components_game_register_all(void)
     ecs_component_doors_register();
     ecs_component_grav_gun_register();
     ecs_component_gun_charger_register();
+    ecs_component_empable_register();
+    ecs_component_noise_maker_register();
     ecs_component_unpacker_register();
     ecs_component_unloader_register();
     ecs_component_perception_inbox_register();

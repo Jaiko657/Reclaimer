@@ -12,9 +12,16 @@ typedef struct Slot {
     bool      used;
     uint32_t  refc;
     char*     path;
+    size_t    bytes_gpu;
+    uint64_t  last_used_stamp;
 } Slot;
 
 static Slot s_tex[MAX_TEX];
+static uint64_t s_asset_use_stamp = 1;
+
+static uint64_t next_use_stamp(void) {
+    return s_asset_use_stamp++;
+}
 
 static Slot* slot_from_handle(tex_handle_t h) {
     if (h.idx >= MAX_TEX) return NULL;
@@ -35,6 +42,31 @@ static char* xstrdup(const char* s) {
     return p;
 }
 
+static size_t cache_budget_bytes(void) {
+    return (size_t)ASSET_GPU_CACHE_BUDGET_MB * 1024u * 1024u;
+}
+
+static size_t estimate_texture_gpu_bytes(const gfx_texture* tex) {
+    int w = 0;
+    int h = 0;
+    if (!tex) return 0;
+    if (!asset_backend_texture_size(tex, &w, &h)) return 0;
+    if (w <= 0 || h <= 0) return 0;
+
+    size_t base = (size_t)w * (size_t)h * 4u;
+    /* Approximate full mip chain cost for RGBA8 textures. */
+    return base + (base / 3u);
+}
+
+static size_t total_live_gpu_bytes(void) {
+    size_t total = 0;
+    for (int i = 0; i < MAX_TEX; ++i) {
+        if (!s_tex[i].used) continue;
+        total += s_tex[i].bytes_gpu;
+    }
+    return total;
+}
+
 static void unload_slot(Slot* s) {
     if (!s->used) return;
     if (s->tex) {
@@ -45,10 +77,39 @@ static void unload_slot(Slot* s) {
     s->path = NULL;
     s->used = false;
     s->refc = 0;
+    s->bytes_gpu = 0;
+    s->last_used_stamp = 0;
+}
+
+static bool evict_one_zero_ref_lru(void) {
+    int victim = -1;
+    uint64_t oldest = UINT64_MAX;
+
+    for (int i = 0; i < MAX_TEX; ++i) {
+        Slot* s = &s_tex[i];
+        if (!s->used || s->refc != 0) continue;
+        if (s->last_used_stamp < oldest) {
+            oldest = s->last_used_stamp;
+            victim = i;
+        }
+    }
+
+    if (victim < 0) return false;
+    unload_slot(&s_tex[victim]);
+    s_tex[victim].gen++;
+    return true;
+}
+
+static void evict_until_within_budget(void) {
+    size_t budget = cache_budget_bytes();
+    while (total_live_gpu_bytes() > budget) {
+        if (!evict_one_zero_ref_lru()) break;
+    }
 }
 
 void asset_init(void) {
     memset(s_tex, 0, sizeof(s_tex));
+    s_asset_use_stamp = 1;
 }
 
 void asset_shutdown(void) {
@@ -59,13 +120,7 @@ void asset_shutdown(void) {
 }
 
 void asset_collect(void) {
-    for (int i = 0; i < MAX_TEX; ++i) {
-        Slot* s = &s_tex[i];
-        if (s->used && s->refc == 0) {
-            unload_slot(s);
-            s->gen++;
-        }
-    }
+    evict_until_within_budget();
 }
 
 static int find_by_path(const char* path) {
@@ -84,6 +139,7 @@ tex_handle_t asset_acquire_texture(const char* path) {
     if (idx >= 0) {
         Slot* s = &s_tex[idx];
         s->refc++;
+        s->last_used_stamp = next_use_stamp();
         return make_handle((uint32_t)idx, s->gen);
     }
 
@@ -100,6 +156,30 @@ tex_handle_t asset_acquire_texture(const char* path) {
             s->refc = 1;
             free(s->path);
             s->path = xstrdup(path);
+            s->bytes_gpu = estimate_texture_gpu_bytes(backend);
+            s->last_used_stamp = next_use_stamp();
+            evict_until_within_budget();
+            return make_handle((uint32_t)i, s->gen);
+        }
+    }
+
+    evict_until_within_budget();
+    for (int i = 0; i < MAX_TEX; ++i) {
+        if (!s_tex[i].used) {
+            Slot* s = &s_tex[i];
+            gfx_texture* backend = asset_backend_load_texture(path);
+            if (!backend) {
+                LOGC(LOGCAT_ASSET, LOG_LVL_ERROR, "asset: backend failed to load '%s'", path);
+                return TEX_HANDLE_INVALID;
+            }
+            s->tex = backend;
+            s->used = true;
+            s->refc = 1;
+            free(s->path);
+            s->path = xstrdup(path);
+            s->bytes_gpu = estimate_texture_gpu_bytes(backend);
+            s->last_used_stamp = next_use_stamp();
+            evict_until_within_budget();
             return make_handle((uint32_t)i, s->gen);
         }
     }
@@ -110,7 +190,10 @@ tex_handle_t asset_acquire_texture(const char* path) {
 
 void asset_addref_texture(tex_handle_t h) {
     Slot* s = slot_from_handle(h);
-    if (s) s->refc++;
+    if (s) {
+        s->refc++;
+        s->last_used_stamp = next_use_stamp();
+    }
 }
 
 void asset_release_texture(tex_handle_t h) {
@@ -151,6 +234,34 @@ uint32_t asset_texture_refcount(tex_handle_t h) {
     return s ? s->refc : 0;
 }
 
+#if DEBUG_BUILD
+bool asset_debug_get_stats(asset_debug_stats_t* out_stats)
+{
+    if (!out_stats) return false;
+
+    asset_debug_stats_t stats = {0};
+    stats.budget_bytes = cache_budget_bytes();
+
+    for (int i = 0; i < MAX_TEX; ++i) {
+        const Slot* s = &s_tex[i];
+        if (!s->used) continue;
+
+        stats.used_slots++;
+        stats.live_gpu_bytes += s->bytes_gpu;
+        if (s->refc > 0) {
+            stats.referenced_slots++;
+            stats.referenced_gpu_bytes += s->bytes_gpu;
+        } else {
+            stats.cached_slots++;
+            stats.cached_gpu_bytes += s->bytes_gpu;
+        }
+    }
+
+    *out_stats = stats;
+    return true;
+}
+#endif
+
 void asset_log_debug(void) {
     LOGC(LOGCAT_ASSET, LOG_LVL_DEBUG, "---- Asset Texture Debug Dump ----");
     for (int i = 0; i < MAX_TEX; ++i) {
@@ -159,10 +270,12 @@ void asset_log_debug(void) {
         AssetBackendDebugInfo info = {0};
         asset_backend_debug_info(s->tex, &info);
         LOGC(LOGCAT_ASSET, LOG_LVL_DEBUG,
-             "[%04d] gen=%u refc=%u path=\"%s\" tex.id=%u (%dx%d)",
+             "[%04d] gen=%u refc=%u bytes=%zu last=%llu path=\"%s\" tex.id=%u (%dx%d)",
              i,
              s->gen,
              s->refc,
+             s->bytes_gpu,
+             (unsigned long long)s->last_used_stamp,
              s->path ? s->path : "(null)",
              info.id,
              info.width,
@@ -183,5 +296,6 @@ void asset_reload_all(void) {
 
 const gfx_texture* asset_lookup_texture(tex_handle_t h) {
     Slot* s = slot_from_handle(h);
+    if (s) s->last_used_stamp = next_use_stamp();
     return s ? s->tex : NULL;
 }

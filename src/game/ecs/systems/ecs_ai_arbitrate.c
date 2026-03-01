@@ -31,6 +31,7 @@ static void sys_ai_arbitrate_impl(float dt)
         if (!ecs_alive_idx(idx)) continue;
         const ComponentMask req = CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_ai_state_t*     ai    = &cmp_ai_state[idx];
         cmp_ai_facts_t*     facts = &cmp_ai_facts[idx];

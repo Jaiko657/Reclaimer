@@ -142,6 +142,7 @@ void sys_ai_sight_impl(float dt)
                                 | CMP_MASK(CMP_AI_FACTS)
                                 | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_ai_sight_t* sight = &cmp_ai_sight[idx];
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];

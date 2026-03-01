@@ -25,6 +25,7 @@ static void sys_mech_action_impl(void)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; idx++) {
         if (!ecs_alive_idx(idx)) continue;
         if ((ecs_mask[idx] & CMP_MASK(CMP_MECH_ACTION)) == 0) continue;
+        if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_mech_action_t* action = &cmp_mech_action[idx];
         cmp_ai_state_t* state = &cmp_ai_state[idx];

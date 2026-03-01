@@ -52,6 +52,15 @@ static bool billboard_filter_ignore_held_gun(int trigger_idx, int matched_idx, v
     return true;
 }
 
+static bool billboard_filter_noise_maker_pickupable(int trigger_idx, int matched_idx, void* data)
+{
+    (void)matched_idx;
+    (void)data;
+    if (trigger_idx < 0) return false;
+    if ((ecs_mask[trigger_idx] & CMP_MASK(CMP_NOISE_MAKER)) == 0) return true;
+    return cmp_noise_maker[trigger_idx].state == NOISE_MAKER_STATE_DISABLED;
+}
+
 static bool billboard_filter_player_targeting(int trigger_idx, int matched_idx, void* data)
 {
     // Filter: when a trigger targets players, the matched entity must be a player.
@@ -83,6 +92,7 @@ void ecs_billboards_register_game_filters(void)
     ecs_billboards_clear_filters();
     ecs_billboards_add_filter(billboard_filter_requires_trigger, NULL);
     ecs_billboards_add_filter(billboard_filter_ignore_held_gun, NULL);
+    ecs_billboards_add_filter(billboard_filter_noise_maker_pickupable, NULL);
     ecs_billboards_add_filter(billboard_filter_player_targeting, NULL);
     ecs_billboards_add_filter(billboard_filter_resource_targeting, NULL);
 }

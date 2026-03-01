@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim_group name="noise_pulse">
+  <variation weight="25" texture="assets/images/noise.png" frame_w="32" frame_h="32" frame_count="5" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" tint_r="0.48" tint_g="0.38" tint_b="0.38" tint_a="0.92"/>
+  <variation weight="25" texture="assets/images/noise.png" frame_w="32" frame_h="32" frame_count="5" start_col="0" start_row="0" fps="15" origin_x="16" origin_y="16" tint_r="0.42" tint_g="0.32" tint_b="0.34" tint_a="0.88"/>
+  <variation weight="25" texture="assets/images/noise.png" frame_w="32" frame_h="32" frame_count="5" start_col="0" start_row="1" fps="14" origin_x="16" origin_y="16" tint_r="0.44" tint_g="0.34" tint_b="0.36" tint_a="0.90"/>
+  <variation weight="25" texture="assets/images/noise.png" frame_w="32" frame_h="32" frame_count="5" start_col="0" start_row="1" fps="15" origin_x="16" origin_y="16" tint_r="0.38" tint_g="0.29" tint_b="0.31" tint_a="0.86"/>
+</fx_sprite_anim_group>
