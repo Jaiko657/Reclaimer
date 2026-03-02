@@ -1,0 +1,38 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    int self_entity_idx;
+    int nav_room_id;
+    int nav_exit_room_id;
+    int grid_w;
+    int grid_h;
+    int subtile_size;
+    int candidate_count;
+    int blocker_count;
+    int stamped_subtiles;
+    unsigned char* extra_cost_subtiles;
+} nav_dynamic_occupancy_t;
+
+typedef struct {
+    bool valid;
+    int self_entity_idx;
+    int nav_room_id;
+    int nav_exit_room_id;
+    int candidate_count;
+    int blocker_count;
+    int stamped_subtiles;
+} nav_dynamic_occupancy_stats_t;
+
+void nav_dynamic_occupancy_init(nav_dynamic_occupancy_t* occ);
+void nav_dynamic_occupancy_reset(nav_dynamic_occupancy_t* occ);
+bool nav_dynamic_occupancy_build(nav_dynamic_occupancy_t* occ,
+                                 int self_entity_idx,
+                                 int nav_room_id,
+                                 int nav_exit_room_id);
+uint8_t nav_dynamic_occupancy_rect_cost(const nav_dynamic_occupancy_t* occ,
+                                        float cx, float cy,
+                                        float hx, float hy);
+void nav_dynamic_occupancy_get_last_stats(nav_dynamic_occupancy_stats_t* out_stats);

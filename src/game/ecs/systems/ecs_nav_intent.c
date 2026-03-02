@@ -8,6 +8,7 @@
 #include "engine/core/time/time.h"
 #include "engine/core/logger/logger.h"
 #include "engine/services/navigation/navigation.h"
+#include "engine/services/navigation/nav_dynamic_occupancy.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
@@ -15,6 +16,9 @@
 
 #include <math.h>
 #include <stdio.h>
+
+static nav_dynamic_occupancy_t g_nav_dyn_occ_scratch = {0};
+static bool g_nav_dyn_occ_scratch_init = false;
 
 static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
 {
@@ -106,6 +110,16 @@ static bool nav_reached_goal(int idx, const cmp_nav_intent_t* nav)
     return dx * dx + dy * dy < 1.0f;
 }
 
+typedef struct {
+    int room_id;       /* confine A* to this room (-1 = unrestricted) */
+    int exit_room_id;  /* also allow this room for door-crossing segments (-1 = none) */
+} nav_room_ctx_t;
+
+typedef struct {
+    nav_room_ctx_t room;
+    const nav_dynamic_occupancy_t* dyn_occ;
+} nav_walk_ctx_t;
+
 /* Global walkability: full map, no room restriction. */
 static bool nav_walkable_global(float cx, float cy, float hx, float hy, void* user)
 {
@@ -113,10 +127,12 @@ static bool nav_walkable_global(float cx, float cy, float hx, float hy, void* us
     return world_is_walkable_rect_px(cx, cy, hx, hy);
 }
 
-typedef struct {
-    int room_id;       /* confine A* to this room (-1 = unrestricted) */
-    int exit_room_id;  /* also allow this room for door-crossing segments (-1 = none) */
-} nav_room_ctx_t;
+static uint8_t nav_extra_cost_global(float cx, float cy, float hx, float hy, void* user)
+{
+    const nav_walk_ctx_t* ctx = (const nav_walk_ctx_t*)user;
+    if (!ctx || !ctx->dyn_occ) return 0;
+    return nav_dynamic_occupancy_rect_cost(ctx->dyn_occ, cx, cy, hx, hy);
+}
 
 /* Room-scoped walkability:
    Same collision truth as movement plus a room-membership filter.
@@ -124,15 +140,26 @@ typedef struct {
    stay connected; walkability still comes from world_is_walkable_rect_px. */
 static bool nav_walkable_room_scoped(float cx, float cy, float hx, float hy, void* user)
 {
-    const nav_room_ctx_t* ctx = (const nav_room_ctx_t*)user;
+    const nav_walk_ctx_t* ctx = (const nav_walk_ctx_t*)user;
 
     if (!world_is_walkable_rect_px(cx, cy, hx, hy)) return false;
 
-    if (ctx->room_id < 0) return true;
+    if (ctx && ctx->room.room_id >= 0) {
+        int cell_room = world_areas_room_id_for_nav_walk(cx, cy);
+        if (!world_areas_nav_scoped_room_allows(
+                ctx->room.room_id, ctx->room.exit_room_id, cell_room)) {
+            return false;
+        }
+    }
 
-    int cell_room = world_areas_room_id_for_nav_walk(cx, cy);
-    return world_areas_nav_scoped_room_allows(
-        ctx->room_id, ctx->exit_room_id, cell_room);
+    return true;
+}
+
+static uint8_t nav_extra_cost_room_scoped(float cx, float cy, float hx, float hy, void* user)
+{
+    const nav_walk_ctx_t* ctx = (const nav_walk_ctx_t*)user;
+    if (!ctx || !ctx->dyn_occ) return 0;
+    return nav_dynamic_occupancy_rect_cost(ctx->dyn_occ, cx, cy, hx, hy);
 }
 
 static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
@@ -144,7 +171,17 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         hy = cmp_col[idx].hy;
     }
 
-    nav_room_ctx_t room_ctx = { nav->nav_room_id, nav->nav_exit_room_id };
+    if (!g_nav_dyn_occ_scratch_init) {
+        nav_dynamic_occupancy_init(&g_nav_dyn_occ_scratch);
+        g_nav_dyn_occ_scratch_init = true;
+    }
+    const bool dyn_occ_ready = nav_dynamic_occupancy_build(
+        &g_nav_dyn_occ_scratch, idx, nav->nav_room_id, nav->nav_exit_room_id);
+
+    nav_walk_ctx_t walk_ctx = {
+        .room = { nav->nav_room_id, nav->nav_exit_room_id },
+        .dyn_occ = dyn_occ_ready ? &g_nav_dyn_occ_scratch : NULL,
+    };
     bool use_room_scope = (nav->nav_room_id >= 0);
 
     nav_query_t query = {
@@ -157,7 +194,8 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         .max_nodes = 4096,
         .flags = NAV_FLAG_ALLOW_DIAGONAL,
         .walkable_fn   = use_room_scope ? nav_walkable_room_scoped : nav_walkable_global,
-        .walkable_user = use_room_scope ? &room_ctx : NULL,
+        .extra_cost_fn = use_room_scope ? nav_extra_cost_room_scoped : nav_extra_cost_global,
+        .walkable_user = &walk_ctx,
     };
 
 #if DEBUG_BUILD
@@ -166,6 +204,8 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
     nav_result_t result = nav_find_path(&query, &nav->path);
 #if DEBUG_BUILD
     double t1 = time_now();
+    nav_dynamic_occupancy_stats_t dyn_stats = {0};
+    nav_dynamic_occupancy_get_last_stats(&dyn_stats);
 #endif
 
     nav->world_gen = world_map_generation();
@@ -204,14 +244,16 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         }
         const char* note = "";
         if (result == NAV_RESULT_UNREACHABLE) {
-            note = " note=no_route_in_walk_mesh";
+            note = (dyn_stats.valid && dyn_stats.blocker_count > 0)
+                ? " note=no_route_dynamic_or_static"
+                : " note=no_route_in_walk_mesh";
         } else if (result == NAV_RESULT_BUDGET_EXCEEDED) {
             note = " note=budget_exceeded";
         } else if (result == NAV_RESULT_INVALID_QUERY) {
             note = " note=invalid_query";
         }
         LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
-             "astar %s scope=%s room=%d exit=%d start=(%.0f,%.0f) goal=(%.0f,%.0f) result=%s explored=%d points=%d t=%.2fms fails=%d%s%s",
+             "astar %s scope=%s room=%d exit=%d start=(%.0f,%.0f) goal=(%.0f,%.0f) result=%s explored=%d points=%d t=%.2fms fails=%d dyn_candidates=%d dyn_blockers=%d dyn_stamps=%d%s%s",
              nav_intent_entity_label(idx),
              scope, nav->nav_room_id, nav->nav_exit_room_id,
              cmp_pos[idx].x, cmp_pos[idx].y,
@@ -221,6 +263,9 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
              nav->path.point_count,
              ms,
              nav->fail_count,
+             dyn_stats.candidate_count,
+             dyn_stats.blocker_count,
+             dyn_stats.stamped_subtiles,
              note,
              dextra);
         if (result == NAV_RESULT_UNREACHABLE || result == NAV_RESULT_INVALID_QUERY

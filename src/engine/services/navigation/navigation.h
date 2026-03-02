@@ -21,6 +21,7 @@ typedef struct {
 } nav_point_t;
 
 typedef bool (*nav_walkable_fn)(float cx, float cy, float hx, float hy, void* user);
+typedef uint8_t (*nav_extra_cost_fn)(float cx, float cy, float hx, float hy, void* user);
 
 #define NAV_PATH_MAX_POINTS 128
 
@@ -34,6 +35,7 @@ typedef struct {
     int max_nodes;
     unsigned int flags;
     nav_walkable_fn walkable_fn;
+    nav_extra_cost_fn extra_cost_fn;
     void* walkable_user;
 } nav_query_t;
 

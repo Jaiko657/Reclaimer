@@ -51,6 +51,41 @@ static bool nav_query_walkable(const nav_query_t* query, float cx, float cy)
     return world_is_walkable_rect_px(cx, cy, query ? query->hx : 0.0f, query ? query->hy : 0.0f);
 }
 
+static uint8_t nav_query_extra_cost(const nav_query_t* query, float cx, float cy)
+{
+    if (query && query->extra_cost_fn) {
+        return query->extra_cost_fn(cx, cy, query->hx, query->hy, query->walkable_user);
+    }
+    return 0;
+}
+
+static bool nav_query_has_direct_path(const nav_query_t* query)
+{
+    int ss = world_subtile_size();
+    if (ss <= 0) return false;
+
+    float dx = query->goal_x - query->start_x;
+    float dy = query->goal_y - query->start_y;
+    float dist2 = dx * dx + dy * dy;
+    if (dist2 <= 0.0f) return true;
+
+    float dist = sqrtf(dist2);
+    float step = (float)ss * 0.5f;
+    if (step <= 0.0f) step = 4.0f;
+    int steps = (int)ceilf(dist / step);
+    if (steps < 1) steps = 1;
+    float inv_steps = 1.0f / (float)steps;
+
+    for (int i = 0; i <= steps; ++i) {
+        float t = (float)i * inv_steps;
+        float px = query->start_x + dx * t;
+        float py = query->start_y + dy * t;
+        if (!nav_query_walkable(query, px, py)) return false;
+        if (nav_query_extra_cost(query, px, py) > 0) return false;
+    }
+    return true;
+}
+
 static bool nav_cell_walkable(const nav_query_t* query, int sx, int sy, int ss, int grid_w, int grid_h)
 {
     if (sx < 0 || sy < 0 || sx >= grid_w || sy >= grid_h) return false;
@@ -350,7 +385,7 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
         return out_path->result;
     }
 
-    if (world_has_line_of_sight(query->start_x, query->start_y, query->goal_x, query->goal_y, -1.0f, query->hx, query->hy)) {
+    if (nav_query_has_direct_path(query)) {
         out_path->point_count = 1;
         out_path->points[0] = (nav_point_t){ .x = query->goal_x, .y = query->goal_y };
         out_path->result = NAV_RESULT_OK;
@@ -427,7 +462,10 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
 
             float base_cost = (dx != 0 && dy != 0) ? 1.41421356237f : 1.0f;
             uint8_t cell_cost = (g_cost_grid) ? g_cost_grid[next_idx] : 1;
-            float step_cost = base_cost * (float)cell_cost;
+            float px = 0.0f, py = 0.0f;
+            nav_cell_center(nx, ny, ss, &px, &py);
+            uint8_t dynamic_extra = nav_query_extra_cost(query, px, py);
+            float step_cost = base_cost * (float)(cell_cost + dynamic_extra);
             float tentative_g = nodes[current].g + step_cost;
             if (!nodes[next_idx].open || tentative_g < nodes[next_idx].g) {
                 nodes[next_idx].parent = current;

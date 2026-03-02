@@ -6,6 +6,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
+#include "engine/services/navigation/nav_dynamic_occupancy.h"
 #include "game/debug/overlays/game_debug_nav_plan_overlay.h"
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
@@ -89,6 +90,26 @@ static void handle_get_nav_plan_log(const char* args)
 {
     (void)args;
     dbgcmd_replyf("nav_plan_log: %s\n", nav_plan_debug_get_logging() ? "true" : "false");
+}
+
+static void handle_get_nav_dynamic_occupancy(const char* args)
+{
+    (void)args;
+    nav_dynamic_occupancy_stats_t stats = {0};
+    nav_dynamic_occupancy_get_last_stats(&stats);
+    if (!stats.valid) {
+        dbgcmd_replyf("nav_dynamic_occupancy: no query built yet\n");
+        return;
+    }
+
+    dbgcmd_replyf(
+        "nav_dynamic_occupancy: self=%d room=%d exit=%d candidates=%d blockers=%d stamped=%d\n",
+        stats.self_entity_idx,
+        stats.nav_room_id,
+        stats.nav_exit_room_id,
+        stats.candidate_count,
+        stats.blocker_count,
+        stats.stamped_subtiles);
 }
 
 static void handle_set_show_nav_plan(const char* args)
@@ -381,6 +402,7 @@ void debug_command_register_nav_plan(void)
     dbgcmd_register_run("nav_plan_replan", handle_run_nav_plan_replan);
     dbgcmd_register_set("nav_plan_log", handle_set_nav_plan_log);
     dbgcmd_register_get("nav_plan_log", handle_get_nav_plan_log);
+    dbgcmd_register_get("nav_dynamic_occupancy", handle_get_nav_dynamic_occupancy);
     dbgcmd_register_set("show_nav_plan", handle_set_show_nav_plan);
     dbgcmd_register_get("show_nav_plan", handle_get_show_nav_plan);
     dbgcmd_register_set("nav_target", handle_set_nav_target);

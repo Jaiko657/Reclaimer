@@ -522,8 +522,7 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
     nav_goal_rule_t chase_rule = NAV_GOAL_EXACT_POINT;
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
         && cmp_ai_task[idx].type == AI_TASK_MECH_HUNT) {
-        /* Mech hunt target can be a stale point near a doorway edge.
-           Keep nav strict, but permit "reachable near" for this task only. */
+        /* Mech hunt can also target stale points near doorway edges. */
         chase_rule = NAV_GOAL_REACHABLE_NEAR_POINT;
     }
 
