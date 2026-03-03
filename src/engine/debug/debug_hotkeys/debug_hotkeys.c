@@ -9,6 +9,7 @@
 #include "engine/debug/nav_probe_tool/nav_probe_tool.h"
 #include "engine/debug/nav_cost_probe/nav_cost_probe.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
+#include "engine/debug/profile_trace/profiler_trace.h"
 #include "engine/debug/screenshot/screenshot.h"
 #include "engine/services/toast/toast.h"
 #include "engine/core/input/input_engine_actions.h"
@@ -109,7 +110,9 @@ void sys_debug_binds(const input_t* in)
         debug_command(cmd);
         snprintf(cmd, sizeof(cmd), "set show_asset_memory %d", next);
         debug_command(cmd);
-        ui_toast(1.0f, "FPS overlay: %s", next ? "on" : "off");
+        snprintf(cmd, sizeof(cmd), "set show_profiler_overlay %d", next);
+        debug_command(cmd);
+        ui_toast(1.0f, "Debug stats overlay: %s", next ? "on" : "off");
     }
 
     if (input_pressed(in, ACT_DEBUG_TRACE_START)) {

@@ -21,6 +21,7 @@ void debug_command_register_engine_scenes(void); // in engine_scenes_debug.c
 void debug_command_register_input(void); // in input_debug.c
 void debug_command_register_room_graph(void); // in room_graph_debug.c
 void debug_command_register_exec_file(void); // in debug_command_exec_file.c
+void debug_command_register_time_control(void); // in time_control.c
 
 void debug_command_engine_register_all(void)
 {
@@ -43,6 +44,7 @@ void debug_command_engine_register_all(void)
     debug_command_register_input();
     debug_command_register_room_graph();
     debug_command_register_exec_file();
+    debug_command_register_time_control();
 }
 
 #endif

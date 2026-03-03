@@ -4,6 +4,10 @@
 #include "engine/utils/dynarray.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
+#if DEBUG_BUILD
+#include "engine/core/asset/asset_debug_overlay.h"
+#include "engine/debug/profile_trace/profiler_trace.h"
+#endif
 
 typedef struct {
     renderer_ui_layer_fn fn;
@@ -34,6 +38,10 @@ void renderer_ui_registry_init(void)
 {
     DA_CLEAR(&g_ui_layers);
     renderer_ui_register_layer(renderer_ui_layer_toast, NULL, -100);
+#if DEBUG_BUILD
+    renderer_ui_register_layer(asset_debug_overlay_layer, NULL, 5);
+    renderer_ui_register_layer(prof_trace_overlay_layer, NULL, 6);
+#endif
 }
 
 static void sort_ui_layers(void)

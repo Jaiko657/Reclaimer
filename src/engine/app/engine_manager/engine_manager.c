@@ -28,6 +28,7 @@
 #include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/debug/debug_hotkeys/debug_hotkeys.h"
+#include "engine/debug/time_control/time_control.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
 #if DEBUG_BUILD
 #include "engine/debug/engine_debug_args/engine_debug_args.h"
@@ -230,14 +231,29 @@ int engine_run(void)
 
         float frame = time_frame_dt();
         if (frame > 0.25f) frame = 0.25f;  // avoid spiral of death
-        acc += frame;
+
+        // Debug time control is the only seam here. In release builds these helpers
+        // compile to pass-through/no-op functions, so this loop collapses to the
+        // original fixed-step behavior without introducing release-only branches.
+        float sim_frame = engine_debug_time_scale_frame_dt(frame);
+        acc += sim_frame;
+
+        if (engine_debug_time_get_paused()) {
+            uint32_t step_ticks = engine_debug_time_consume_step_ticks();
+            while (step_ticks-- > 0) {
+                input_t in = input_for_tick();
+                engine_scheduler_tick(FIXED_DT, &in);
+            }
+            engine_scheduler_present(0.0f);
+            continue;
+        }
 
         while (acc >= FIXED_DT) {
             input_t in = input_for_tick();
             engine_scheduler_tick(FIXED_DT, &in);
             acc -= FIXED_DT;
         }
-        engine_scheduler_present(frame);
+        engine_scheduler_present(sim_frame);
     }
 
     return 0;

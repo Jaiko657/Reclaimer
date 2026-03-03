@@ -5,7 +5,6 @@
 #include "engine/app/engine_phases/engine_phase.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/world/world_query.h"
-#include "engine/services/toast/toast.h"
 
 bool engine_reload_world(void)
 {
@@ -22,7 +21,7 @@ static void handle_run_tiled_reload(const char* args)
     bool ok = engine_reload_world();
     int w = 0, h = 0;
     if (!world_size_tiles(&w, &h)) { w = 0; h = 0; }
-    ui_toast(1.0f, "TMX reload: %s (%dx%d tiles)", ok ? "ok" : "failed", w, h);
+    dbgcmd_replyf("tiled_reload: %s (%dx%d tiles)\n", ok ? "ok" : "failed", w, h);
 }
 
 void debug_command_register_engine_manager(void)

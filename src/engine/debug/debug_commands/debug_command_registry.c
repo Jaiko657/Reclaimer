@@ -10,6 +10,7 @@
 #include <stdlib.h>
 
 #define CMD_REGISTRY_MAX 64
+#define CMD_HISTORY_MAX 512
 
 typedef struct { const char* name; dbgcmd_set_fn fn; } set_entry_t;
 typedef struct { const char* name; dbgcmd_get_fn fn; } get_entry_t;
@@ -22,6 +23,111 @@ static run_entry_t s_run_reg[CMD_REGISTRY_MAX];
 static int s_set_count = 0;
 static int s_get_count = 0;
 static int s_run_count = 0;
+static char s_last_expanded_cmd[CMD_HISTORY_MAX] = {0};
+
+static bool dbgcmd_is_repeat_token(const char* token)
+{
+    if (!token || !*token) return false;
+    for (const char* p = token; *p; ++p) {
+        if (*p != '\'') return false;
+    }
+    return true;
+}
+
+static int dbgcmd_copy_token(char* dst, size_t dst_size, const char* src)
+{
+    if (!dst || dst_size == 0 || !src || *src == '\0') return 0;
+    size_t i = 0;
+    while (src[i] && src[i] != ' ' && src[i] != '\t') {
+        if (i + 1 < dst_size) {
+            dst[i] = src[i];
+        }
+        i++;
+    }
+    if (i == 0) return 0;
+    if (dst_size > 0) {
+        size_t end = (i < dst_size - 1) ? i : (dst_size - 1);
+        dst[end] = '\0';
+    }
+    return (int)i;
+}
+
+static bool dbgcmd_prefix_tokens(const char* src, int token_count, char* out, size_t out_sz)
+{
+    if (!src || !out || out_sz == 0 || token_count <= 0) return false;
+    out[0] = '\0';
+
+    const char* p = skip_ws(src);
+    for (int i = 0; i < token_count; ++i) {
+        char token[CMD_HISTORY_MAX];
+        int consumed = dbgcmd_copy_token(token, sizeof(token), p);
+        if (consumed <= 0) return false;
+
+        size_t len = strlen(out);
+        size_t token_len = strlen(token);
+        if (len + token_len + (i > 0 ? 1 : 0) + 1 > out_sz) return false;
+        if (i > 0) strcat(out, " ");
+        strcat(out, token);
+        p = skip_ws(p + consumed);
+    }
+
+    return true;
+}
+
+static bool dbgcmd_expand_history_command(const char* cmd, char* out, size_t out_sz)
+{
+    if (!cmd || !out || out_sz == 0) return false;
+
+    const char* p = skip_ws(cmd);
+    if (!p || *p == '\0') return false;
+
+    if (*p == '"') {
+        const char* after = skip_ws(p + 1);
+        if (*after != '\0') {
+            dbgcmd_replyf("repeat command '\"' does not take extra arguments\n");
+            return false;
+        }
+        if (!s_last_expanded_cmd[0]) {
+            dbgcmd_replyf("No previous command to repeat\n");
+            return false;
+        }
+        snprintf(out, out_sz, "%s", s_last_expanded_cmd);
+        return true;
+    }
+
+    int repeat_token_count = 0;
+    const char* rest = p;
+    while (true) {
+        char token[CMD_HISTORY_MAX];
+        int consumed = dbgcmd_copy_token(token, sizeof(token), rest);
+        if (consumed <= 0 || !dbgcmd_is_repeat_token(token)) break;
+        repeat_token_count += (int)strlen(token);
+        rest = skip_ws(rest + consumed);
+    }
+
+    if (repeat_token_count == 0) {
+        snprintf(out, out_sz, "%s", cmd);
+        return true;
+    }
+
+    if (!s_last_expanded_cmd[0]) {
+        dbgcmd_replyf("No previous command to repeat\n");
+        return false;
+    }
+
+    char prefix[CMD_HISTORY_MAX];
+    if (!dbgcmd_prefix_tokens(s_last_expanded_cmd, repeat_token_count, prefix, sizeof(prefix))) {
+        dbgcmd_replyf("Not enough tokens in previous command for repeat shorthand\n");
+        return false;
+    }
+
+    if (rest && *rest) {
+        snprintf(out, out_sz, "%s %s", prefix, rest);
+    } else {
+        snprintf(out, out_sz, "%s", prefix);
+    }
+    return true;
+}
 
 void dbgcmd_register_set(const char* name, dbgcmd_set_fn fn)
 {
@@ -54,11 +160,14 @@ void debug_command(const char* cmd)
 {
     if (!cmd || !*cmd) return;
 
+    char expanded[CMD_HISTORY_MAX];
+    if (!dbgcmd_expand_history_command(cmd, expanded, sizeof(expanded))) return;
+
     char verb[16]   = {0};
     char target[64] = {0};
     char args[256]  = {0};
 
-    int n = sscanf(cmd, "%15s %63s %255[^\n]", verb, target, args);
+    int n = sscanf(expanded, "%15s %63s %255[^\n]", verb, target, args);
     if (n < 2) return;
 
     if (strcmp(verb, "help") == 0) {
@@ -75,12 +184,14 @@ void debug_command(const char* cmd)
             dbgcmd_replyf("Debug command verbs: set, get, run, help\n");
             dbgcmd_replyf("Usage: help <verb>\n");
         }
+        snprintf(s_last_expanded_cmd, sizeof(s_last_expanded_cmd), "%s", expanded);
         return;
 
     } else if (strcmp(verb, "set") == 0) {
         for (int i = 0; i < s_set_count; ++i) {
             if (strcmp(s_set_reg[i].name, target) == 0) {
                 s_set_reg[i].fn(args);
+                snprintf(s_last_expanded_cmd, sizeof(s_last_expanded_cmd), "%s", expanded);
                 return;
             }
         }
@@ -90,6 +201,7 @@ void debug_command(const char* cmd)
         for (int i = 0; i < s_get_count; ++i) {
             if (strcmp(s_get_reg[i].name, target) == 0) {
                 s_get_reg[i].fn(args);
+                snprintf(s_last_expanded_cmd, sizeof(s_last_expanded_cmd), "%s", expanded);
                 return;
             }
         }
@@ -99,6 +211,7 @@ void debug_command(const char* cmd)
         for (int i = 0; i < s_run_count; ++i) {
             if (strcmp(s_run_reg[i].name, target) == 0) {
                 s_run_reg[i].fn(args);
+                snprintf(s_last_expanded_cmd, sizeof(s_last_expanded_cmd), "%s", expanded);
                 return;
             }
         }
