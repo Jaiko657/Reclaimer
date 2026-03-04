@@ -13,6 +13,7 @@ bool pf_component_pos_build(const prefab_component_t* comp, const pf_override_ct
 typedef struct {
     float x, y;
     facing_t dir;
+    float move_speed; /* 0 = omit from prefab, use consumer defaults */
 } pf_component_vel_t;
 bool pf_component_vel_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_vel_t* out_vel);
 
@@ -41,6 +42,7 @@ typedef struct {
     int frame_buffer_height;
     int* frames_per_anim;
     anim_frame_coord_t* frames;
+    char anim_names[MAX_ANIMS][ANIM_NAME_MAX];
 } pf_component_anim_t;
 
 static inline bool pf_component_anim_frame_coord_valid(const pf_component_anim_t* anim, int seq, int frame)

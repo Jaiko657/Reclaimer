@@ -80,7 +80,7 @@ void cmp_add_velocity(ecs_entity_t e, float x, float y, facing_t direction)
         .candidateDir = direction,
         .candidateTime = 0.0f
     };
-    cmp_vel[i] = (cmp_velocity_t){ .x = x, .y = y, .facing = smoothed_dir };
+    cmp_vel[i] = (cmp_velocity_t){ .x = x, .y = y, .facing = smoothed_dir, .move_speed = 0.0f };
     ecs_mask[i] |= CMP_MASK(CMP_VEL);
 }
 

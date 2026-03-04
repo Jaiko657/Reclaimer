@@ -255,6 +255,39 @@ void cmp_add_anim(
     }
 }
 
+void ecs_anim_set_names(ecs_entity_t e, int count, const char (*names)[ANIM_NAME_MAX])
+{
+    int i = ent_index_checked(e);
+    if (i < 0 || !names || count <= 0) return;
+    if (!(ecs_mask[i] & CMP_MASK(CMP_ANIM))) return;
+    cmp_anim_t* a = &cmp_anim[i];
+    int n = count < a->anim_count ? count : a->anim_count;
+    if (n > MAX_ANIMS) n = MAX_ANIMS;
+    for (int j = 0; j < n; ++j) {
+        strncpy(a->anim_names[j], names[j], ANIM_NAME_MAX - 1);
+        a->anim_names[j][ANIM_NAME_MAX - 1] = '\0';
+    }
+}
+
+bool ecs_anim_set_by_name(ecs_entity_t e, const char* name)
+{
+    int i = ent_index_checked(e);
+    if (i < 0 || !name || name[0] == '\0') return false;
+    if (!(ecs_mask[i] & CMP_MASK(CMP_ANIM))) return false;
+    cmp_anim_t* a = &cmp_anim[i];
+    for (int j = 0; j < a->anim_count; ++j) {
+        if (strncmp(a->anim_names[j], name, ANIM_NAME_MAX) == 0) {
+            if (a->current_anim != j) {
+                a->current_anim = j;
+                a->frame_index  = 0;
+                a->current_time = 0.0f;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 static void sys_anim_sprite_impl(float dt)
 {
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i)

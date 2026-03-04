@@ -56,6 +56,7 @@ typedef enum {
     AI_TASK_THIEF_STEAL,
     AI_TASK_THIEF_HIDE,
     AI_TASK_DRONE_PATROL,
+    AI_TASK_DRONE_SPOT,
     AI_TASK_DRONE_RADIO,
     AI_TASK_DRONE_WAIT,
     AI_TASK_DRONE_RETURN,
@@ -290,6 +291,7 @@ typedef struct {
     bool report_latched; /* true after reporting current continuous sighting */
     float report_cooldown_sec; /* minimum delay before another report cycle */
     float wait_timer_sec;
+    float spot_timer_sec; /* countdown for the DRONE_SPOT pause phase */
     location_point_t return_loc;
     bool return_loc_valid;
 } ai_task_drone_t;
@@ -379,6 +381,7 @@ typedef struct {
 typedef struct {
     float disabled_timer;
     float flash_timer;
+    float static_fx_timer_sec;
 } cmp_empable_t;
 
 typedef enum {

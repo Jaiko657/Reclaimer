@@ -438,6 +438,14 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
         case AI_TASK_DRONE_PATROL:
             meta->status = AI_TASK_STATUS_RUNNING;
             task_clear_policy(idx);
+            /* Drone patrol is task-owned, so kick the FSM out of IDLE on spawn. */
+            if (ai->state == AI_STATE_IDLE) {
+                ai->arb.interrupt_pending = true;
+                ai->arb.interrupt_from_task = true;
+                ai->arb.interrupt_target = AI_STATE_PATROL;
+                ai->arb.interrupt_nav_valid = false;
+                ai->arb.interrupt_timeout = 0.0f;
+            }
             if (drone->report_cooldown_sec > 0.0f) {
                 drone->report_cooldown_sec -= dt_sec;
                 if (drone->report_cooldown_sec < 0.0f) drone->report_cooldown_sec = 0.0f;
@@ -459,30 +467,22 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                     int base_idx = ent_index_checked(drone->base);
                     if (base_idx >= 0 && ecs_alive_idx(base_idx)
                         && (ecs_mask[base_idx] & base_req) == base_req) {
-                        drone->type        = AI_TASK_DRONE_RADIO;
+                        drone->type           = AI_TASK_DRONE_SPOT;
                         drone->report_latched = true;
-                        drone->wait_timer_sec = 0.0f;
-                        drone->return_loc = location_point_invalid();
-                        drone->return_loc_valid = false;
-                        location_point_t base_loc =
-                            location_point_from_world(cmp_pos[base_idx].x,
-                                                      cmp_pos[base_idx].y);
-                        char base_ref[128] = {0};
-                        debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
-                        AI_LOG(AI_LOG_TASK, "[%d] task DRONE_PATROL -> DRONE_RADIO (%s)",
-                               idx, base_ref);
+                        drone->spot_timer_sec = 0.0f;
 
-                        /* Block sight + ally + sound during radio run — committed to reaching base. */
-                        task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
-                                        TASK_POLICY_DROP);
+                        /* Block all perception during the spot pause — committed to reporting. */
+                        task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
 
-                        /* Request FSM transition to INVESTIGATING via the arbitrator. */
+                        /* Lock into ENGAGED — the FSM ENGAGED+DRONE_SPOT guard clears
+                         * nav and freezes movement each tick, matching the thief STEAL pattern. */
                         ai->arb.interrupt_pending    = true;
                         ai->arb.interrupt_from_task  = true;
-                        ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
-                        ai->arb.interrupt_nav_target = base_loc;
-                        ai->arb.interrupt_nav_valid  = true;
-                        ai->arb.interrupt_timeout    = 120.0f;
+                        ai->arb.interrupt_target     = AI_STATE_ENGAGED;
+                        ai->arb.interrupt_nav_valid  = false;
+                        ai->arb.interrupt_timeout    = 0.0f;
+
+                        AI_LOG(AI_LOG_TASK, "[%d] task DRONE_PATROL -> DRONE_SPOT", idx);
                     } else {
                         char base_ref[128] = {0};
                         debug_handle_ref_format(drone->base, base_ref, sizeof(base_ref));
@@ -493,6 +493,66 @@ static void ai_task_drone_tick(int idx, cmp_ai_state_t* ai, cmp_ai_facts_t* fact
                 }
             }
             break;
+
+        case AI_TASK_DRONE_SPOT: {
+            /* Freeze for ~1 second after first spotting the player.
+             * Pulse a red highlight to signal the detection moment visually,
+             * then escalate to DRONE_RADIO to go report. */
+            const float k_drone_spot_duration_sec  = 1.0f;
+            const float k_drone_spot_pulse_rad_sec = 6.0f * 2.0f * 3.14159265f;
+
+            meta->status = AI_TASK_STATUS_RUNNING;
+            task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
+            facts->can_see_target = false;
+            facts->target_valid   = false;
+
+            /* Pulse red outline — set every tick; effects_tick_begin resets it each frame. */
+            if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) != 0) {
+                bool pulse_on = sinf(drone->spot_timer_sec * k_drone_spot_pulse_rad_sec) > 0.0f;
+                if (pulse_on) {
+                    cmp_spr[idx].fx.highlighted         = true;
+                    cmp_spr[idx].fx.highlight_color     = (gfx_color){ .r=1.0f, .g=0.1f, .b=0.1f, .a=1.0f };
+                    cmp_spr[idx].fx.highlight_thickness = 2;
+                }
+            }
+
+            drone->spot_timer_sec += dt_sec;
+            if (drone->spot_timer_sec < k_drone_spot_duration_sec) break;
+
+            /* Spot pause complete — escalate to RADIO. */
+            {
+                const ComponentMask base_req = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS)
+                                             | CMP_MASK(CMP_PERCEPTION_INBOX);
+                int base_idx = ent_index_checked(drone->base);
+                if (base_idx >= 0 && ecs_alive_idx(base_idx)
+                    && (ecs_mask[base_idx] & base_req) == base_req) {
+                    drone->type             = AI_TASK_DRONE_RADIO;
+                    drone->wait_timer_sec   = 0.0f;
+                    drone->return_loc       = location_point_invalid();
+                    drone->return_loc_valid = false;
+                    location_point_t base_loc = location_point_from_world(
+                        cmp_pos[base_idx].x, cmp_pos[base_idx].y);
+
+                    task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
+                                    TASK_POLICY_DROP);
+
+                    ai->arb.interrupt_pending    = true;
+                    ai->arb.interrupt_from_task  = true;
+                    ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
+                    ai->arb.interrupt_nav_target = base_loc;
+                    ai->arb.interrupt_nav_valid  = true;
+                    ai->arb.interrupt_timeout    = 120.0f;
+
+                    AI_LOG(AI_LOG_TASK, "[%d] task DRONE_SPOT -> DRONE_RADIO", idx);
+                } else {
+                    drone->type                = AI_TASK_DRONE_PATROL;
+                    drone->report_cooldown_sec = 1.0f;
+                    task_clear_policy(idx);
+                    AI_LOG(AI_LOG_TASK, "[%d] task DRONE_SPOT -> DRONE_PATROL (base unavailable)", idx);
+                }
+            }
+            break;
+        }
 
         case AI_TASK_DRONE_RADIO:
             /* Navigate to base; on arrival, push ALLY_REPORT to the base inbox. */

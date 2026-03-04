@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <prefab name="player">
   <component type="POS" override="true"/>
-  <component type="VEL" x="0" y="0" dir="south"/>
-  <component type="SPR" path="assets/images/character.png" src="0,16,16,16" ox="8" oy="8"/>
+  <component type="VEL" x="0" y="0" dir="south" speed="120"/>
+  <component type="SPR" path="assets/images/player.png" src="0,16,16,16" ox="8" oy="8"/>
   <component type="PLAYER"/>
   <component type="OPENS_DOOR"/>
   <component type="STORAGE"/>

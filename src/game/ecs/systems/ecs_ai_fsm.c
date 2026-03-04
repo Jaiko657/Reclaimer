@@ -494,10 +494,13 @@ static void ai_fsm_update_transitions(int idx, cmp_ai_state_t* ai, cmp_ai_facts_
             /* Default: lost sight -> cool down. Thief steal/hide force can_see_target=false
              * while still at/fleeing TARDAS; dropping to SUSPICIOUS clears nav and later
              * sends INVESTIGATING at facts->target (hide room), so loot drops mid-route
-             * far from the machine. Stay ENGAGED until the task leaves those phases. */
+             * far from the machine. Stay ENGAGED until the task leaves those phases.
+             * Drone SPOT uses the same hold: it freezes movement for its pause window
+             * before escalating to RADIO. */
             if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 &&
                 (cmp_ai_task[idx].type == AI_TASK_THIEF_STEAL ||
-                 cmp_ai_task[idx].type == AI_TASK_THIEF_HIDE)) {
+                 cmp_ai_task[idx].type == AI_TASK_THIEF_HIDE ||
+                 cmp_ai_task[idx].type == AI_TASK_DRONE_SPOT)) {
                 break;
             }
             ai_fsm_transition(idx, ai, facts, AI_STATE_SUSPICIOUS);
@@ -647,10 +650,12 @@ static void ai_fsm_update_goal(int idx, int current_room, float dt,
 
         case AI_STATE_ENGAGED:
             /* Task-driven hold: thief steal beat (shake / pause / grab) keeps ENGAGED
-             * for sight continuity but must not chase into TARDAS — same layering idea
-             * as task_locks_investigating for drone tasks in transitions above. */
+             * for sight continuity but must not chase — same layering idea as
+             * task_locks_investigating for drone tasks above.
+             * Drone SPOT uses the same hold to freeze in place during its detection pause. */
             if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 &&
-                cmp_ai_task[idx].type == AI_TASK_THIEF_STEAL) {
+                (cmp_ai_task[idx].type == AI_TASK_THIEF_STEAL ||
+                 cmp_ai_task[idx].type == AI_TASK_DRONE_SPOT)) {
                 cmp_nav_plan_clear(e);
                 cmp_nav_intent_clear(e);
                 if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {

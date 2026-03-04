@@ -3,6 +3,7 @@
 #include "engine/core/input/input.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "game/game_actions.h"
+#include "game/debug/debug_commands/debug_command_free_cam.h"
 #include "game/player_tools.h"
 
 static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
@@ -31,7 +32,7 @@ static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
 
 void sys_player_controller(float dt, const input_t* in)
 {
-    const float SPEED       = 120.0f;
+    const float DEFAULT_PLAYER_MOVE_SPEED = 120.0f;
     const float CHANGE_TIME = 0.04f;   // 40 ms
 
     player_tools_handle_input(in);
@@ -51,10 +52,20 @@ void sys_player_controller(float dt, const input_t* in)
         float move_x = 0.0f;
         float move_y = 0.0f;
 
+        if (freecam_get()) {
+            v->x = 0.0f;
+            v->y = 0.0f;
+            f->rawDir        = f->facingDir;
+            f->candidateDir  = f->facingDir;
+            f->candidateTime = 0.0f;
+            break;
+        }
+
         game_input_move_axis(in, &move_x, &move_y);
 
-        v->x = move_x * SPEED;
-        v->y = move_y * SPEED;
+        float speed = v->move_speed > 0.0f ? v->move_speed : DEFAULT_PLAYER_MOVE_SPEED;
+        v->x = move_x * speed;
+        v->y = move_y * speed;
 
         const int hasInput = (move_x != 0.0f || move_y != 0.0f);
         if (!hasInput) {

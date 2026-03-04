@@ -6,6 +6,7 @@
 #include <string.h>
 
 typedef struct {
+    char name[ANIM_NAME_MAX];
     anim_frame_coord_t* frames;
     size_t frame_count;
 } anim_seq_tmp_t;
@@ -151,6 +152,16 @@ static bool parse_anim_component_xml(const char* xml, anim_def_tmp_t* out_def)
             xml_document_free(doc, true);
             return false;
         }
+        /* Capture the name="..." attribute on this <anim> node */
+        char* anim_name_str = node_attr_strdup_local(child, "name");
+        if (anim_name_str && out_def->seq_count > 0) {
+            anim_seq_tmp_t* last_seq = &out_def->seqs[out_def->seq_count - 1];
+            strncpy(last_seq->name, anim_name_str, ANIM_NAME_MAX - 1);
+            last_seq->name[ANIM_NAME_MAX - 1] = '\0';
+            free(anim_name_str);
+        } else if (anim_name_str) {
+            free(anim_name_str);
+        }
     }
 
     xml_document_free(doc, true);
@@ -239,6 +250,11 @@ bool pf_component_anim_build(const prefab_component_t* comp, const pf_override_c
         }
     }
 
+    for (int i = 0; i < anim_count; ++i) {
+        strncpy(out_anim->anim_names[i], def.seqs[i].name, ANIM_NAME_MAX - 1);
+        out_anim->anim_names[i][ANIM_NAME_MAX - 1] = '\0';
+    }
+
     anim_def_tmp_free(&def);
     return true;
 }
@@ -255,6 +271,7 @@ static void pf_component_anim_apply(ecs_entity_t e, const void* component)
         anim->frames,
         anim->frame_buffer_width,
         anim->fps);
+    ecs_anim_set_names(e, anim->anim_count, anim->anim_names);
 }
 
 static void pf_component_anim_free_component(void* component)

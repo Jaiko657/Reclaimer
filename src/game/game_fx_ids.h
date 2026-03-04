@@ -7,3 +7,4 @@
 #define GAME_FX_DROP_DUST "drop_dust"
 #define GAME_FX_NOISE_PULSE "noise_pulse"
 #define GAME_FX_EMP_PULSE   "emp_pulse"
+#define GAME_FX_EMP_STATIC  "emp_static"

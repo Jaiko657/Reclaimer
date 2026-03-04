@@ -1,41 +1,73 @@
-//==== FROM ecs_anim_controller.c ====
 #include "game/ecs/ecs_game.h"
 #include "engine/core/logger/logger.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static const char* const k_dir_suffix[8] = {
+    "n", "ne", "e", "se", "s", "sw", "w", "nw"
+};
 
 static void sys_anim_controller_impl(void)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
-        if ((ecs_mask[idx] & (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) != (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) {
-            continue;
-        }
+        if ((ecs_mask[idx] & (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) !=
+            (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) continue;
 
-        cmp_anim_t* a = &cmp_anim[idx];
         cmp_velocity_t* v = &cmp_vel[idx];
-
-        float vx = v->x;
-        float vy = v->y;
-        float speed2 = vx * vx + vy * vy;
-
+        float speed2 = v->x * v->x + v->y * v->y;
         int dir = (int)v->facing.facingDir;
-        const float IDLE_THRESHOLD_SQ = 0.1f * 0.1f;  /* Speed must be below 0.1 units/frame to be idle */
-        int new_anim = (speed2 < IDLE_THRESHOLD_SQ) ? (8 + dir) : dir;
+        if (dir < 0 || dir > 7) dir = 0;
 
-        if (new_anim >= MAX_ANIMS) {
-            LOGC(LOGCAT_ECS, LOG_LVL_ERROR, "New animation: %i outside of max animation %i", new_anim, MAX_ANIMS);
-            continue;
+        /* Drones always play their hover animation regardless of speed,
+           switching between blue (calm) and red (alerted) based on AI state. */
+        bool is_drone = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
+                        cmp_ai_role[idx].role == AI_ROLE_DRONE;
+        bool is_thief = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
+                        cmp_ai_role[idx].role == AI_ROLE_THIEF;
+
+        char anim_name[ANIM_NAME_MAX];
+        if (is_drone) {
+            const char* color = "blue";
+            if (ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) {
+                ai_state_t s = cmp_ai_state[idx].state;
+                if (s != AI_STATE_IDLE && s != AI_STATE_PATROL) {
+                    color = "red";
+                }
+            }
+            snprintf(anim_name, ANIM_NAME_MAX, "hover_%s_%s", color, k_dir_suffix[dir]);
+        } else if (is_thief) {
+            /* Thief bot spritesheet is 2-direction only:
+               east-ish facings use row 0, west-ish facings use row 1.
+               North/South keep current animation unchanged. */
+            const float IDLE_SQ = 0.1f * 0.1f;
+            const bool is_idle = (speed2 < IDLE_SQ);
+
+            const char* side = "e";
+            if (dir == DIR_NORTHEAST || dir == DIR_EAST || dir == DIR_SOUTHEAST) {
+                side = "e";
+            } else if (dir == DIR_NORTHWEST || dir == DIR_WEST || dir == DIR_SOUTHWEST) {
+                side = "w";
+            } else if ((ecs_mask[idx] & CMP_MASK(CMP_ANIM)) != 0) {
+                cmp_anim_t* a = &cmp_anim[idx];
+                if (a->current_anim >= 0 && a->current_anim < a->anim_count) {
+                    const char* cur = a->anim_names[a->current_anim];
+                    if (strcmp(cur, "walk_w") == 0 || strcmp(cur, "idle_w") == 0) {
+                        side = "w";
+                    }
+                }
+            }
+
+            snprintf(anim_name, ANIM_NAME_MAX, "%s_%s", is_idle ? "idle" : "walk", side);
+        } else {
+            const float IDLE_SQ = 0.1f * 0.1f;
+            const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";
+            snprintf(anim_name, ANIM_NAME_MAX, "%s_%s", state, k_dir_suffix[dir]);
         }
-        if (new_anim != a->current_anim) {
-            a->current_anim = new_anim;
-            a->frame_index = 0;
-            a->current_time = 0.0f;
-        }
 
-        if (!a->frames_per_anim || !a->anim_offsets || !a->frames) continue;
-
-        int seq_len = a->frames_per_anim[a->current_anim];
-        if (seq_len <= 0) continue;
+        ecs_anim_set_by_name(handle_from_index(idx), anim_name);
     }
 }
 

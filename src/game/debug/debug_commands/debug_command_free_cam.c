@@ -1,5 +1,7 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
+#include "game/debug/debug_commands/debug_command_free_cam.h"
+#include "game/game_actions.h"
 #include "engine/ecs/ecs.h"
 #include "engine/ecs/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
@@ -14,23 +16,29 @@
 
 static bool g_freecam_active = false;
 static float g_freecam_zoom = 3.0f;
+static float g_freecam_speed = 220.0f;
 static ecs_entity_t g_ghost = { .idx = UINT32_MAX, .gen = 0 };
-static ecs_entity_t g_saved_player = { .idx = UINT32_MAX, .gen = 0 };
-static cmp_player_t g_saved_cmp_player;
 static camera_config_t g_saved_camera_config;
 
-void freecam_integrate(float dt)
+void freecam_integrate(float dt, const input_t* in)
 {
     if (!g_freecam_active) return;
     int gi = ent_index_checked(g_ghost);
     if (gi < 0 || !(ecs_mask[gi] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_VEL)))) return;
+
+    float move_x = 0.0f;
+    float move_y = 0.0f;
+    game_input_move_axis(in, &move_x, &move_y);
+    cmp_vel[gi].x = move_x * g_freecam_speed;
+    cmp_vel[gi].y = move_y * g_freecam_speed;
+
     cmp_pos[gi].x += cmp_vel[gi].x * dt;
     cmp_pos[gi].y += cmp_vel[gi].y * dt;
     cmp_vel[gi].x = 0.0f;
     cmp_vel[gi].y = 0.0f;
 }
 
-SYSTEMS_ADAPT_DT(sys_freecam_integrate_adapt, freecam_integrate)
+SYSTEMS_ADAPT_BOTH(sys_freecam_integrate_adapt, freecam_integrate)
 
 static void freecam_enter(void)
 {
@@ -38,23 +46,15 @@ static void freecam_enter(void)
     int pi = ent_index_checked(player);
     if (pi < 0 || !(ecs_mask[pi] & CMP_MASK(CMP_PLAYER))) return;
 
-    g_saved_player = player;
-    g_saved_cmp_player = cmp_player[pi];
     g_saved_camera_config = camera_get_config();
-
-    ecs_mask[pi] &= ~CMP_MASK(CMP_PLAYER);
 
     gfx_vec2 pos = { 0.0f, 0.0f };
     if (!ecs_get_position(player, &pos)) return;
 
     ecs_entity_t ghost = ecs_create();
-    if (ghost.idx == UINT32_MAX) {
-        ecs_mask[pi] |= CMP_MASK(CMP_PLAYER);
-        return;
-    }
+    if (ghost.idx == UINT32_MAX) return;
     cmp_add_position(ghost, pos.x, pos.y);
     cmp_add_velocity(ghost, 0.0f, 0.0f, DIR_SOUTH);
-    cmp_add_player(ghost);
 
     g_ghost = ghost;
     g_freecam_active = true;
@@ -71,16 +71,11 @@ static void freecam_enter(void)
 static void freecam_exit(void)
 {
     if (!g_freecam_active) return;
-    int pi = ent_index_checked(g_saved_player);
-    if (pi >= 0) {
-        ecs_mask[pi] |= CMP_MASK(CMP_PLAYER);
-        cmp_player[pi] = g_saved_cmp_player;
-    }
-    camera_set_target(g_saved_player);
+    ecs_entity_t player = ecs_find_player();
+    camera_set_target(player);
     camera_set_config(&g_saved_camera_config);
     ecs_destroy(g_ghost);
     g_ghost = (ecs_entity_t){ .idx = UINT32_MAX, .gen = 0 };
-    g_saved_player = (ecs_entity_t){ .idx = UINT32_MAX, .gen = 0 };
     g_freecam_active = false;
 }
 
@@ -145,6 +140,16 @@ void sys_freecam_integrate_adapt(float dt, const input_t* in)
 {
     (void)dt;
     (void)in;
+}
+
+void freecam_set(int on)
+{
+    (void)on;
+}
+
+int freecam_get(void)
+{
+    return 0;
 }
 
 #endif

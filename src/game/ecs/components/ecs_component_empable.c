@@ -16,6 +16,7 @@ void cmp_add_empable(ecs_entity_t e)
     cmp_empable[i] = (cmp_empable_t){
         .disabled_timer = 0.0f,
         .flash_timer = 0.0f,
+        .static_fx_timer_sec = 0.0f,
     };
     ecs_mask[i] |= CMP_MASK(CMP_EMPABLE);
 }

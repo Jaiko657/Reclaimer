@@ -10,7 +10,13 @@
 
 // ===== Engine component storage types =====
 typedef struct { float x, y; } cmp_position_t;
-typedef struct { float x, y; smoothed_facing_t facing; } cmp_velocity_t;
+/* move_speed: max travel speed (px/s) when > 0; 0 means unset (player uses 120,
+ * nav uses cmp_nav_plan.move_speed). Set from VEL prefab attribute "speed". */
+typedef struct {
+    float x, y;
+    smoothed_facing_t facing;
+    float move_speed;
+} cmp_velocity_t;
 
 typedef struct {
     bool highlighted;
@@ -41,6 +47,7 @@ typedef struct {
     int   frame_index;
     float frame_duration;
     float current_time;
+    char  anim_names[MAX_ANIMS][ANIM_NAME_MAX];
 } cmp_anim_t;
 
 typedef struct { float hx, hy; } cmp_collider_t;

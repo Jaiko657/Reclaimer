@@ -6,7 +6,8 @@
 #include "engine/ecs/ecs_engine_components.h"
 #include "engine/ecs/ecs_physics_types.h"
 // TODO: ANIMATION SYSTEM IMPROVMENTS: locality bad, and fixed size bugs
-#define MAX_ANIMS  16
+#define MAX_ANIMS     16
+#define ANIM_NAME_MAX 32
 
 // ====== Public constants / types ======
 #define ECS_MAX_ENTITIES 1024
@@ -78,3 +79,7 @@ void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float ling
 void cmp_add_size     (ecs_entity_t e, float hx, float hy); // AABB half-extents
 void cmp_add_phys_body(ecs_entity_t e, PhysicsType type, float mass, unsigned int category_bits, unsigned int mask_bits);
 void cmp_add_name     (ecs_entity_t e, const char* name);
+
+/* Set/query animations by name (name is the XML anim name attribute, e.g. "walk_n"). */
+void ecs_anim_set_names  (ecs_entity_t e, int count, const char (*names)[ANIM_NAME_MAX]);
+bool ecs_anim_set_by_name(ecs_entity_t e, const char* name);

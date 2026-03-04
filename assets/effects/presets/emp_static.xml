@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim_group name="emp_static">
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="16" origin_x="16" origin_y="16" rotation_deg="0" tint_r="0.78" tint_g="0.95" tint_b="1.00" tint_a="0.72"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="16" origin_x="16" origin_y="16" rotation_deg="90" tint_r="0.78" tint_g="0.95" tint_b="1.00" tint_a="0.72"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="16" origin_x="16" origin_y="16" rotation_deg="180" tint_r="0.78" tint_g="0.95" tint_b="1.00" tint_a="0.72"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="16" origin_x="16" origin_y="16" rotation_deg="270" tint_r="0.78" tint_g="0.95" tint_b="1.00" tint_a="0.72"/>
+
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="18" origin_x="16" origin_y="16" rotation_deg="0" tint_r="0.68" tint_g="0.90" tint_b="1.00" tint_a="0.64"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="18" origin_x="16" origin_y="16" rotation_deg="90" tint_r="0.68" tint_g="0.90" tint_b="1.00" tint_a="0.64"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="18" origin_x="16" origin_y="16" rotation_deg="180" tint_r="0.68" tint_g="0.90" tint_b="1.00" tint_a="0.64"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="18" origin_x="16" origin_y="16" rotation_deg="270" tint_r="0.68" tint_g="0.90" tint_b="1.00" tint_a="0.64"/>
+
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" rotation_deg="0" tint_r="0.84" tint_g="0.98" tint_b="1.00" tint_a="0.78"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" rotation_deg="90" tint_r="0.84" tint_g="0.98" tint_b="1.00" tint_a="0.78"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" rotation_deg="180" tint_r="0.84" tint_g="0.98" tint_b="1.00" tint_a="0.78"/>
+  <variation weight="1" texture="assets/images/static.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" rotation_deg="270" tint_r="0.84" tint_g="0.98" tint_b="1.00" tint_a="0.78"/>
+</fx_sprite_anim_group>

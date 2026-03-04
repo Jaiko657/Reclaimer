@@ -660,7 +660,12 @@ static void nav_plan_assign_segment_goal(int idx, cmp_nav_plan_t* plan,
     nav->goal_y              = gy;
     nav->nav_room_id         = nav_room_id;
     nav->nav_exit_room_id    = nav_exit_room_id;
-    nav->move_speed       = plan->move_speed;
+    {
+        float spd = plan->move_speed;
+        if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0 && cmp_vel[idx].move_speed > 0.0f)
+            spd = cmp_vel[idx].move_speed;
+        nav->move_speed = spd;
+    }
     nav->waypoint_index   = 0;
     nav->fail_count       = prev_fails;
     nav->repath_timer_sec = 0.0f;
