@@ -17,6 +17,7 @@ bool ecs_grav_gun_get_charge(float* out_charge, float* out_max)
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
         if (out_charge) *out_charge = 0.0f;
         if (out_max) *out_max = 0.0f;
         return false;
@@ -25,6 +26,7 @@ bool ecs_grav_gun_get_charge(float* out_charge, float* out_max)
         cmp_grav_gun[gun_idx].holder.idx != player.idx ||
         cmp_grav_gun[gun_idx].holder.gen != player.gen) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
         if (out_charge) *out_charge = 0.0f;
         if (out_max) *out_max = 0.0f;
         return false;

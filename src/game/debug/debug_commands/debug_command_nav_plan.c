@@ -347,31 +347,26 @@ static void sys_nav_target_input(const input_t* in)
     float rx = 0.0f, ry = 0.0f;
     (void)location_point_resolve_for_nav(&loc, &rx, &ry);
 
-    /* If the entity has an AI brain, drive it through the FSM rather than
-       writing directly to nav_plan.  The FSM owns the nav_plan goal every
-       frame (idle/suspicious clears it, etc.), so we must tell the FSM what
-       to do — otherwise our goal is erased within the same physics tick. */
-    if ((ecs_mask[idx] & (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS))) ==
-                         (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS))) {
-        cmp_ai_state_t* ai    = &cmp_ai_state[idx];
+    /* If the entity has AI task ownership, set facts + task directly so the
+       policy/execution pipeline takes over on the next physics tick. */
+    if ((ecs_mask[idx] & (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
+                          CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) ==
+                         (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
+                          CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) {
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
+        cmp_ai_task_meta_t* meta = &cmp_ai_task_meta[idx];
 
-        /* Write the target the FSM will chase. */
         facts->target       = loc;
         facts->target_valid = true;
         facts->seen_timer   = 0.0f;
-
-        /* Request an INVESTIGATING interrupt via the arbitration slot so the
-           FSM (the sole state writer) handles the transition next tick. */
-        ai->arb.interrupt_pending    = true;
-        ai->arb.interrupt_target     = AI_STATE_INVESTIGATING;
-        ai->arb.interrupt_nav_target = loc;
-        ai->arb.interrupt_nav_valid  = true;
-        ai->arb.interrupt_timeout    = 120.0f;
+        cmp_ai_task[idx].type = AI_TASK_INVESTIGATE;
+        meta->status = AI_TASK_STATUS_IDLE;
+        meta->next_task = AI_TASK_NONE;
+        meta->next_task_valid = false;
 
         cmp_nav_plan_set_goal_with_rule(g_nav_target_entity, loc, g_nav_target_goal_rule);
 
-        dbgcmd_replyf("nav_target: drove FSM of '%s' to INVESTIGATING room %d (%s resolved %.0f,%.0f)\n",
+        dbgcmd_replyf("nav_target: set AI task of '%s' to INVESTIGATE room %d (%s resolved %.0f,%.0f)\n",
                label, goal_room,
                g_nav_target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
                rx, ry);

@@ -11,6 +11,15 @@ void ecs_anim_stub_set_player(ecs_entity_t e);
 void sys_anim_controller_adapt(float dt, const input_t* in);
 void sys_anim_sprite_adapt(float dt, const input_t* in);
 
+static void set_player_anim_names(ecs_entity_t e)
+{
+    static const char names[MAX_ANIMS][ANIM_NAME_MAX] = {
+        "walk_n", "walk_ne", "walk_e", "walk_se", "walk_s", "walk_sw", "walk_w", "walk_nw",
+        "idle_n", "idle_ne", "idle_e", "idle_se", "idle_s", "idle_sw", "idle_w", "idle_nw"
+    };
+    ecs_anim_set_names(e, MAX_ANIMS, names);
+}
+
 void setUp(void)
 {
     memset(ecs_mask, 0, sizeof(ecs_mask));
@@ -18,6 +27,7 @@ void setUp(void)
     memset(cmp_anim, 0, sizeof(cmp_anim));
     memset(cmp_vel, 0, sizeof(cmp_vel));
     memset(cmp_spr, 0, sizeof(cmp_spr));
+    memset(cmp_player, 0, sizeof(cmp_player));
     ecs_anim_reset_allocator();
 }
 
@@ -79,6 +89,7 @@ void test_sys_anim_controller_sets_idle_and_walk_anim(void)
 
     const int frame_buffer_width = 1;
     cmp_add_anim(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    set_player_anim_names(player);
     ecs_mask[0] |= CMP_MASK(CMP_VEL);
     cmp_vel[0].facing.facingDir = DIR_EAST;
     cmp_vel[0].x = 0.0f;
@@ -90,6 +101,41 @@ void test_sys_anim_controller_sets_idle_and_walk_anim(void)
     cmp_vel[0].x = 1.0f;
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(DIR_EAST, cmp_anim[0].current_anim);
+}
+
+void test_sys_anim_controller_uses_grav_gun_anim_names_for_player_holding_state(void)
+{
+    ecs_gen[0] = 1;
+    ecs_entity_t player = {0, 1};
+    ecs_anim_stub_set_player(player);
+
+    int frames_per_anim[MAX_ANIMS];
+    anim_frame_coord_t frames[MAX_ANIMS];
+    for (int i = 0; i < MAX_ANIMS; ++i) {
+        frames_per_anim[i] = 1;
+        frames[i] = (anim_frame_coord_t){ .col = i, .row = 0 };
+    }
+
+    const int frame_buffer_width = 1;
+    cmp_add_anim(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    set_player_anim_names(player);
+    ecs_mask[0] |= CMP_MASK(CMP_VEL);
+    cmp_vel[0].facing.facingDir = DIR_EAST;
+    cmp_vel[0].x = 0.0f;
+    cmp_vel[0].y = 0.0f;
+    cmp_player[0].currently_holding = PLAYER_HOLDING_GRAV_GUN;
+
+    strncpy(cmp_anim[0].anim_names[10], "grav_gun_idle_e", ANIM_NAME_MAX - 1);
+    cmp_anim[0].anim_names[10][ANIM_NAME_MAX - 1] = '\0';
+    strncpy(cmp_anim[0].anim_names[2], "grav_gun_walk_e", ANIM_NAME_MAX - 1);
+    cmp_anim[0].anim_names[2][ANIM_NAME_MAX - 1] = '\0';
+
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(10, cmp_anim[0].current_anim);
+
+    cmp_vel[0].x = 1.0f;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(2, cmp_anim[0].current_anim);
 }
 
 void test_sys_anim_controller_ignores_invalid_facing(void)
@@ -105,6 +151,7 @@ void test_sys_anim_controller_ignores_invalid_facing(void)
     };
 
     cmp_add_anim(player, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    ecs_anim_set_names(player, 1, (const char [1][ANIM_NAME_MAX]){ "walk_n" });
     ecs_mask[0] |= CMP_MASK(CMP_VEL);
     cmp_vel[0].facing.facingDir = (facing_t)30;
     cmp_anim[0].current_anim = 0;

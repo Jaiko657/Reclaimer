@@ -14,7 +14,7 @@
  *   blocked + DEFER → saved in the deferred buffer; replayed by the
  *                     arbitrator when the policy clears
  *
- * Tasks set their policy in ecs_ai_task.c at each phase transition.
+ * Tasks set their policy in ecs_ai_task_execution.c at each phase transition.
  * This system has no knowledge of roles or task types.
  * ──────────────────────────────────────────────────────────────────────── */
 

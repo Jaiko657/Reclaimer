@@ -203,7 +203,7 @@ static bool mech_discard_ally_report_while_engaged(int idx)
         return true;
 
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
-        && cmp_ai_task[idx].type == AI_TASK_MECH_HUNT) {
+        && cmp_ai_task[idx].type != AI_TASK_IDLE) {
         return true;
     }
     return false;
@@ -287,4 +287,9 @@ static void sys_perception_process_impl(float dt)
     }
 }
 
-SYSTEMS_ADAPT_DT(sys_perception_process_adapt, sys_perception_process_impl)
+void sys_perception_process(float dt)
+{
+    sys_perception_process_impl(dt);
+}
+
+SYSTEMS_ADAPT_DT(sys_perception_process_adapt, sys_perception_process)

@@ -44,12 +44,11 @@ static void emp_reset_ai_post_disable(int idx)
         cmp_ai_task_meta[idx].policy.active = false;
         cmp_ai_task_meta[idx].status = AI_TASK_STATUS_IDLE;
         cmp_ai_task_meta[idx].resume_requested = false;
+        cmp_ai_task_meta[idx].next_task = AI_TASK_NONE;
+        cmp_ai_task_meta[idx].next_task_valid = false;
     }
 
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) != 0) {
-        cmp_ai_state[idx].arb.interrupt_pending = false;
-        cmp_ai_state[idx].arb.interrupt_from_task = false;
-        cmp_ai_state[idx].arb.interrupt_nav_valid = false;
         cmp_ai_state[idx].state_timer = 0.0f;
     }
 
@@ -60,7 +59,7 @@ static void emp_reset_ai_post_disable(int idx)
             case AI_ROLE_THIEF:
                 cmp_ai_task[idx] = (cmp_ai_task_t){
                     .thief = {
-                        .type = AI_TASK_THIEF_PATROL,
+                        .type = AI_TASK_PATROL,
                         .target = ecs_null(),
                     }
                 };
@@ -70,7 +69,7 @@ static void emp_reset_ai_post_disable(int idx)
             case AI_ROLE_DRONE:
                 cmp_ai_task[idx] = (cmp_ai_task_t){
                     .drone = {
-                        .type = AI_TASK_DRONE_PATROL,
+                        .type = AI_TASK_PATROL,
                         .sighted = ecs_null(),
                         .base = cmp_ai_task[idx].drone.base,
                         .report_latched = false,
@@ -86,14 +85,10 @@ static void emp_reset_ai_post_disable(int idx)
                 break;
             case AI_ROLE_MECH:
                 cmp_ai_task[idx] = (cmp_ai_task_t){
-                    .mech = {
-                        .type = AI_TASK_MECH_WAIT,
-                        .hunt_loc = location_point_invalid(),
-                        .reporter = ecs_null(),
-                    }
+                    .type = AI_TASK_IDLE,
                 };
                 cmp_ai_state[idx].prev_state = cmp_ai_state[idx].state;
-                cmp_ai_state[idx].state = AI_STATE_PATROL;
+                cmp_ai_state[idx].state = AI_STATE_IDLE;
                 break;
             case AI_ROLE_GUARD:
             default:

@@ -54,30 +54,20 @@ bool grav_gun_drop_log_get_enabled(void)
 #endif
 
 static void sprite_clear_component(int idx);
-static void swap_player_sprite_texture(int player_idx, const char* path);
 
-static void sync_player_grav_gun_sprite(int player_idx)
+static void sync_player_holding_state(int player_idx)
 {
     if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) return;
 
-    bool show_grav_gun = false;
+    player_holding_t holding = PLAYER_HOLDING_NOTHING;
     ecs_entity_t gun = cmp_player[player_idx].held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx >= 0 && (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) != 0 &&
         cmp_grav_gun[gun_idx].held &&
         player_tools_is_selected(PLAYER_TOOL_GRAV_GUN)) {
-        show_grav_gun = true;
+        holding = PLAYER_HOLDING_GRAV_GUN;
     }
-
-    swap_player_sprite_texture(player_idx,
-                               show_grav_gun ? "assets/images/character_withgun.png"
-                                             : "assets/images/character.png");
-}
-
-static bool grav_gun_get_mouse_world(const input_t* in, gfx_vec2* out)
-{
-    if (!in || !out) return false;
-    return renderer_screen_to_world(in->mouse.x, in->mouse.y, &out->x, &out->y);
+    cmp_player[player_idx].currently_holding = holding;
 }
 
 static int player_held_gun_index(ecs_entity_t player)
@@ -89,15 +79,18 @@ static int player_held_gun_index(ecs_entity_t player)
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     if (!cmp_grav_gun[gun_idx].held) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     if (cmp_grav_gun[gun_idx].holder.idx != player.idx ||
         cmp_grav_gun[gun_idx].holder.gen != player.gen) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     return gun_idx;
@@ -174,15 +167,10 @@ static void clear_charger_for_gun(ecs_entity_t gun)
     }
 }
 
-static void swap_player_sprite_texture(int player_idx, const char* path)
+static bool grav_gun_get_mouse_world(const input_t* in, gfx_vec2* out)
 {
-    if (player_idx < 0) return;
-    if ((ecs_mask[player_idx] & CMP_MASK(CMP_SPR)) == 0) return;
-    tex_handle_t new_tex = asset_acquire_texture(path);
-    if (asset_texture_valid(cmp_spr[player_idx].tex)) {
-        asset_release_texture(cmp_spr[player_idx].tex);
-    }
-    cmp_spr[player_idx].tex = new_tex;
+    if (!in || !out) return false;
+    return renderer_screen_to_world(in->mouse.x, in->mouse.y, &out->x, &out->y);
 }
 
 static void sprite_clear_component(int idx)
@@ -222,7 +210,7 @@ static void tool_pickup(int gun_idx, ecs_entity_t player, int player_idx)
         cmp_pos[gun_idx].y = cmp_pos[player_idx].y;
         ecs_mask[gun_idx] &= ~CMP_MASK(CMP_POS);
     }
-    sync_player_grav_gun_sprite(player_idx);
+    sync_player_holding_state(player_idx);
 }
 
 static void tool_drop(int gun_idx, int player_idx)
@@ -231,10 +219,11 @@ static void tool_drop(int gun_idx, int player_idx)
     cmp_grav_gun[gun_idx].holder = ecs_null();
     if (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
     }
     cmp_add_position((ecs_entity_t){ .idx = (uint32_t)gun_idx, .gen = ecs_gen[gun_idx] },
                      cmp_pos[player_idx].x, cmp_pos[player_idx].y);
-    sync_player_grav_gun_sprite(player_idx);
+    sync_player_holding_state(player_idx);
 }
 
 static void charger_eject_gun(int charger_idx, int gun_idx)
@@ -262,6 +251,7 @@ static void tool_place_in_charger(int gun_idx, int player_idx, int charger_idx)
     cmp_grav_gun[gun_idx].holder = ecs_null();
     if (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) {
         cmp_player[player_idx].held_gun = ecs_null();
+        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
     }
     if (ecs_mask[gun_idx] & CMP_MASK(CMP_POS)) {
         ecs_mask[gun_idx] &= ~CMP_MASK(CMP_POS);
@@ -272,7 +262,7 @@ static void tool_place_in_charger(int gun_idx, int player_idx, int charger_idx)
     if (cmp_grav_gun[gun_idx].charge >= cmp_grav_gun[gun_idx].max_charge) {
         cmp_gun_charger[charger_idx].flash_timer = GUN_CHARGER_FLASH_TIME;
     }
-    sync_player_grav_gun_sprite(player_idx);
+    sync_player_holding_state(player_idx);
 }
 
 static void sys_grav_gun_charger_impl(float dt)
@@ -434,7 +424,7 @@ static void begin_hold(int idx, ecs_entity_t holder, gfx_vec2 mouse_world)
     }
 
     grav_gun_set_player_filter(idx, true);
-    sync_player_grav_gun_sprite(holder_idx);
+    sync_player_holding_state(holder_idx);
 }
 
 static void sample_drop_velocity(int idx, const cmp_liftable_t* g, float* out_vx, float* out_vy)
@@ -522,7 +512,7 @@ static void release_hold(int idx, grav_gun_drop_reason_t reason)
     g->hold_vel_x = 0.0f;
     g->hold_vel_y = 0.0f;
     grav_gun_set_player_filter(idx, false);
-    sync_player_grav_gun_sprite(holder_idx);
+    sync_player_holding_state(holder_idx);
 
     if (emit_impact) {
         emit_drop_impact(idx);
@@ -545,11 +535,14 @@ static void release_hold(int idx, grav_gun_drop_reason_t reason)
 static void sys_grav_gun_input_impl(const input_t* in)
 {
     if (!in) return;
-    if (!player_tools_is_selected(PLAYER_TOOL_GRAV_GUN)) return;
 
     ecs_entity_t player = ecs_find_player();
     int player_idx = ent_index_checked(player);
     if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_POS)) == 0) return;
+    sync_player_holding_state(player_idx);
+
+    if (!player_tools_is_selected(PLAYER_TOOL_GRAV_GUN)) return;
+
     int tool_idx = player_held_gun_index(player);
     if (tool_idx < 0) return;
     if (cmp_grav_gun[tool_idx].overheated) {
@@ -721,7 +714,7 @@ static void sys_grav_gun_motion_impl(float dt, const input_t* in)
         if (gun->held && ecs_alive_handle(gun->holder)) {
             holder_idx = ent_index_checked(gun->holder);
             if (holder_idx >= 0 && (ecs_mask[holder_idx] & CMP_MASK(CMP_PLAYER))) {
-                sync_player_grav_gun_sprite(holder_idx);
+                sync_player_holding_state(holder_idx);
                 ecs_entity_t liftable = cmp_player[holder_idx].held_liftable;
                 liftable_idx = ent_index_checked(liftable);
                 if (liftable_idx >= 0 &&
@@ -730,7 +723,7 @@ static void sys_grav_gun_motion_impl(float dt, const input_t* in)
                     draining = !gun->overheated;
                 } else {
                     cmp_player[holder_idx].held_liftable = ecs_null();
-                    sync_player_grav_gun_sprite(holder_idx);
+                    sync_player_holding_state(holder_idx);
                 }
             }
         }

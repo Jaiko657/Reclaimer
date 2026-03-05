@@ -10,6 +10,8 @@
   </component>
   <component type="AI_PATROL" patrol_hops="3" patrol_pause_min_sec="2.5" patrol_pause_max_sec="6"/>
   <component type="AI_STATE"/>
+  <component type="AI_ROLE" role="guard"/>
+  <component type="AI_TASK"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="1"/>
   <component type="OPENS_DOOR"/>

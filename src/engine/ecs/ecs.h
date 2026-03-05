@@ -6,7 +6,7 @@
 #include "engine/ecs/ecs_engine_components.h"
 #include "engine/ecs/ecs_physics_types.h"
 // TODO: ANIMATION SYSTEM IMPROVMENTS: locality bad, and fixed size bugs
-#define MAX_ANIMS     16
+#define MAX_ANIMS     32
 #define ANIM_NAME_MAX 32
 
 // ====== Public constants / types ======

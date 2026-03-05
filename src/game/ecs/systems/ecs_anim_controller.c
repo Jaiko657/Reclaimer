@@ -9,6 +9,15 @@ static const char* const k_dir_suffix[8] = {
     "n", "ne", "e", "se", "s", "sw", "w", "nw"
 };
 
+static const char* player_anim_prefix_for_holding(player_holding_t holding)
+{
+    switch (holding) {
+        case PLAYER_HOLDING_GRAV_GUN: return "grav_gun_";
+        case PLAYER_HOLDING_NOTHING:
+        default: return "";
+    }
+}
+
 static void sys_anim_controller_impl(void)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
@@ -64,7 +73,11 @@ static void sys_anim_controller_impl(void)
         } else {
             const float IDLE_SQ = 0.1f * 0.1f;
             const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";
-            snprintf(anim_name, ANIM_NAME_MAX, "%s_%s", state, k_dir_suffix[dir]);
+            const char* prefix = "";
+            if ((ecs_mask[idx] & CMP_MASK(CMP_PLAYER)) != 0) {
+                prefix = player_anim_prefix_for_holding(cmp_player[idx].currently_holding);
+            }
+            snprintf(anim_name, ANIM_NAME_MAX, "%s%s_%s", prefix, state, k_dir_suffix[dir]);
         }
 
         ecs_anim_set_by_name(handle_from_index(idx), anim_name);

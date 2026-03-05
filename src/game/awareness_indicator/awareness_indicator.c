@@ -91,7 +91,7 @@ static bool mech_report_still_active(int idx)
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0 || cmp_ai_role[idx].role != AI_ROLE_MECH) {
         return false;
     }
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 && cmp_ai_task[idx].type == AI_TASK_MECH_HUNT) {
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 && cmp_ai_task[idx].type != AI_TASK_IDLE) {
         return true;
     }
     ai_state_t s = cmp_ai_state[idx].state;

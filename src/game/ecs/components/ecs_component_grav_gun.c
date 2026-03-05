@@ -11,6 +11,7 @@ static void ecs_grav_gun_on_destroy(int idx)
         if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
         if (cmp_player[i].held_gun.idx == gun.idx && cmp_player[i].held_gun.gen == gun.gen) {
             cmp_player[i].held_gun = ecs_null();
+            cmp_player[i].currently_holding = PLAYER_HOLDING_NOTHING;
         }
     }
 }

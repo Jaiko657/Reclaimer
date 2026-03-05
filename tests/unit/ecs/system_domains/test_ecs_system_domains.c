@@ -13,7 +13,9 @@ void sys_player_controller(float dt, const input_t* in);
 void sys_nav_intent_update(float dt);
 void sys_nav_follow_path(float dt);
 void sys_ai_sight_impl(float dt);
-void sys_ai_fsm_tick(float dt);
+void sys_perception_process(float dt);
+void sys_ai_task_selection(float dt);
+void sys_ai_task_execution(float dt);
 void sys_nav_plan_strategic(float dt);
 void sys_nav_plan_segment(float dt);
 void sys_physics_integrate_impl(float dt);
@@ -31,7 +33,9 @@ extern bool g_force_no_door_at_point;
 static void ai_pipeline_tick(float dt)
 {
     sys_ai_sight_impl(dt);
-    sys_ai_fsm_tick(dt);
+    sys_perception_process(dt);
+    sys_ai_task_selection(dt);
+    sys_ai_task_execution(dt);
     sys_nav_plan_strategic(dt);
     sys_nav_plan_segment(dt);
     sys_nav_intent_update(dt);
@@ -114,6 +118,8 @@ void test_sys_ai_sight_visibility_overrides_patrol_or_idle_immediately(void)
     cmp_vel[0].facing.facingDir = DIR_EAST;
     g_player = (ecs_entity_t){ 1, 1 };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.5f, 6.0f, 0, 0.75f, 1.5f);
+    cmp_add_ai_role((ecs_entity_t){ 0, 1 }, AI_ROLE_GUARD);
+    cmp_add_ai_task((ecs_entity_t){ 0, 1 });
 
     ai_pipeline_tick(0.25f);
     TEST_ASSERT_EQUAL_INT(AI_STATE_ENGAGED, cmp_ai_state[0].state);
@@ -134,6 +140,8 @@ void test_sys_ai_fsm_loses_player_then_searches_and_returns_home(void)
     cmp_vel[0].facing.facingDir = DIR_EAST;
     g_player = (ecs_entity_t){ 1, 1 };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.0f, 6.0f, 0, 0.75f, 1.5f);
+    cmp_add_ai_role((ecs_entity_t){ 0, 1 }, AI_ROLE_GUARD);
+    cmp_add_ai_task((ecs_entity_t){ 0, 1 });
 
     ai_pipeline_tick(0.01f);
     TEST_ASSERT_EQUAL_INT(AI_STATE_ENGAGED, cmp_ai_state[0].state);
@@ -171,10 +179,12 @@ void test_sys_ai_investigate_uses_room_interior_before_exact_point(void)
     ecs_mask[0] = CMP_MASK(CMP_AI_SIGHT) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_VEL);
     cmp_pos[0] = (cmp_position_t){ 8.0f, 16.0f };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.0f, 6.0f, 0, 0.75f, 1.5f);
+    cmp_add_ai_role((ecs_entity_t){ 0, 1 }, AI_ROLE_GUARD);
+    cmp_add_ai_task((ecs_entity_t){ 0, 1 });
 
     cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, location_point_room(1, 31.0f, 16.0f));
+    cmp_ai_task[0].type = AI_TASK_INVESTIGATE;
     cmp_ai_state[0].state = AI_STATE_INVESTIGATING;
-    cmp_ai_state[0].prev_state = AI_STATE_IDLE;
 
     ai_pipeline_tick(0.01f);
 
@@ -192,6 +202,8 @@ void test_sys_ai_patrol_picks_room_goal_within_hops(void)
     ecs_mask[0] = CMP_MASK(CMP_AI_SIGHT) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_VEL);
     cmp_pos[0] = (cmp_position_t){ 8.0f, 16.0f };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.5f, 6.0f, 1, 0.1f, 0.1f);
+    cmp_add_ai_role((ecs_entity_t){ 0, 1 }, AI_ROLE_GUARD);
+    cmp_add_ai_task((ecs_entity_t){ 0, 1 });
 
     ai_pipeline_tick(0.01f);
 
@@ -211,9 +223,11 @@ void test_sys_ai_searching_visibility_interrupts_immediately(void)
     cmp_pos[1] = (cmp_position_t){ 52.0f, 16.0f };
     g_player = (ecs_entity_t){ 1, 1 };
     cmp_add_ai_chaser((ecs_entity_t){ 0, 1 }, 160.0f, 90.0f, 0.5f, 6.0f, 1, 0.1f, 0.1f);
+    cmp_add_ai_role((ecs_entity_t){ 0, 1 }, AI_ROLE_GUARD);
+    cmp_add_ai_task((ecs_entity_t){ 0, 1 });
 
+    cmp_ai_task[0].type = AI_TASK_SEARCH;
     cmp_ai_state[0].state = AI_STATE_SEARCHING;
-    cmp_ai_state[0].prev_state = AI_STATE_INVESTIGATING;
     cmp_ai_state_set_target((ecs_entity_t){ 0, 1 }, location_point_room(1, 52.0f, 16.0f));
 
     ai_pipeline_tick(0.01f);

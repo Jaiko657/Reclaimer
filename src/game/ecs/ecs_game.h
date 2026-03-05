@@ -51,6 +51,13 @@ typedef enum {
 
 typedef enum {
     AI_TASK_NONE = 0,
+    AI_TASK_IDLE,
+    AI_TASK_PATROL,
+    AI_TASK_SUSPICIOUS,
+    AI_TASK_INVESTIGATE,
+    AI_TASK_SEARCH,
+    AI_TASK_ENGAGE,
+    AI_TASK_RETURN_HOME,
     AI_TASK_THIEF_PATROL,
     AI_TASK_THIEF_APPROACH,
     AI_TASK_THIEF_STEAL,
@@ -77,10 +84,16 @@ typedef enum {
     MECH_ATTACK_PHASE_COOLDOWN = 3,
 } mech_attack_phase_t;
 
+typedef enum {
+    PLAYER_HOLDING_NOTHING = 0,
+    PLAYER_HOLDING_GRAV_GUN = 1,
+} player_holding_t;
+
 // ===== Game component storage types =====
 typedef struct {
     ecs_entity_t held_gun;
     ecs_entity_t held_liftable;
+    player_holding_t currently_holding;
 } cmp_player_t;
 
 typedef struct {
@@ -189,17 +202,9 @@ typedef struct {
     ai_task_policy_t policy;
     ai_task_status_t status;
     bool             resume_requested; /* set by arbitrator to wake SUSPENDED task */
+    ai_task_type_t   next_task;
+    bool             next_task_valid;
 } cmp_ai_task_meta_t;
-
-/* ── Arbitration result — written by task+arbitrator, consumed by FSM ── */
-typedef struct {
-    bool             interrupt_pending;
-    bool             interrupt_from_task; /* true when issued by task layer */
-    ai_state_t       interrupt_target;
-    location_point_t interrupt_nav_target;
-    bool             interrupt_nav_valid;
-    float            interrupt_timeout; /* override investigate_timeout if > 0 */
-} ai_arbitration_t;
 
 typedef struct {
     ai_state_t state;
@@ -229,9 +234,6 @@ typedef struct {
     float suspicious_timeout;
     float investigate_timeout;
     float search_timeout;
-
-    /* Written by task tick (prio 60) or arbitrator (prio 61), consumed by FSM (prio 62). */
-    ai_arbitration_t arb;
 } cmp_ai_state_t;
 
 typedef struct {
