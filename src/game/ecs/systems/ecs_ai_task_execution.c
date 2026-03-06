@@ -17,50 +17,20 @@
 
 #include <math.h>
 
-/* Policy helpers */
+/* Execution layer:
+   - Runs the currently selected task.
+   - May update task-local payload/meta and controller state.
+   - Must treat cmp_ai_facts_t as read-only live knowledge. */
 
-#if DEBUG_BUILD
-static const char* policy_action_str(task_policy_action_t action)
+static bool ai_task_goal_valid(const cmp_ai_task_t* task)
 {
-    return action == TASK_POLICY_DROP ? "DROP" : "DEFER";
-}
-#endif
-
-static void task_set_policy(int idx, perception_event_mask_t blocked,
-                            task_policy_action_t action)
-{
-    const ai_task_policy_t prev = cmp_ai_task_meta[idx].policy;
-
-    if (prev.active && prev.blocked_mask == blocked && prev.blocked_action == action) {
-        return;
-    }
-
-    cmp_ai_task_meta[idx].policy = (ai_task_policy_t){
-        .blocked_mask   = blocked,
-        .blocked_action = action,
-        .active         = true,
-    };
-
-    if (prev.active) {
-        AI_LOG(AI_LOG_POLICY,
-               "[%d] policy updated (blocked=0x%x/%s -> 0x%x/%s)",
-               idx,
-               (unsigned)prev.blocked_mask, policy_action_str(prev.blocked_action),
-               (unsigned)blocked, policy_action_str(action));
-    } else {
-        AI_LOG(AI_LOG_POLICY, "[%d] policy set (blocked=0x%x action=%s)",
-               idx, (unsigned)blocked, policy_action_str(action));
-    }
+    return task && task->basic.goal_valid
+        && location_point_strategic_valid(&task->basic.goal);
 }
 
-static void task_clear_policy(int idx)
+static const location_point_t* ai_task_goal(const cmp_ai_task_t* task)
 {
-    const ai_task_policy_t prev = cmp_ai_task_meta[idx].policy;
-    if (!prev.active) return;
-
-    cmp_ai_task_meta[idx].policy.active = false;
-    AI_LOG(AI_LOG_POLICY, "[%d] policy cleared (was blocked=0x%x action=%s)",
-           idx, (unsigned)prev.blocked_mask, policy_action_str(prev.blocked_action));
+    return task ? &task->basic.goal : NULL;
 }
 
 static void ai_task_complete(cmp_ai_task_meta_t* meta)
@@ -203,10 +173,11 @@ static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float 
     return dx * dx + dy * dy <= 1.0f;
 }
 
-static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
+static bool ai_investigation_point_reached(int idx, const location_point_t* goal,
                                            const cmp_nav_plan_t* plan)
 {
-    if (!facts->target_valid || !plan || !plan->route_valid || plan->strategic_route.count <= 0)
+    if (!goal || !location_point_strategic_valid(goal)
+        || !plan || !plan->route_valid || plan->strategic_route.count <= 0)
         return false;
     if (plan->strategic_step_index < plan->strategic_route.count - 1)
         return false;
@@ -218,11 +189,11 @@ static bool ai_investigation_point_reached(int idx, const cmp_ai_facts_t* facts,
 
     int firm_room = ai_entity_room_for_plan(px, py, plan);
     if (firm_room >= 0
-        && !location_area_contains_graph_room(&facts->target.area, firm_room))
+        && !location_area_contains_graph_room(&goal->area, firm_room))
         return false;
 
     float gx, gy;
-    if (!location_point_resolve_for_nav(&facts->target, &gx, &gy))
+    if (!location_point_resolve_for_nav(goal, &gx, &gy))
         return false;
 
     float dx = px - gx;
@@ -331,20 +302,20 @@ static void ai_choose_patrol_goal(int idx, int current_room, const cmp_ai_patrol
 }
 
 static void ai_choose_search_goal(int current_room, cmp_ai_state_t* ai,
-                                  const cmp_ai_facts_t* facts)
+                                  const location_point_t* goal)
 {
     ai->search_goal_active = false;
 
-    if (!facts->target_valid
-        || !location_area_contains_graph_room(&facts->target.area, current_room))
+    if (!goal || !location_point_strategic_valid(goal)
+        || !location_area_contains_graph_room(&goal->area, current_room))
         return;
 
-    int search_room = (int)location_area_room_for_graph(&facts->target.area);
+    int search_room = (int)location_area_room_for_graph(&goal->area);
     if (search_room < 0) return;
 
     float goal_x, goal_y;
     if (ai->search_point_index == 0) {
-        if (!location_point_resolve_for_nav(&facts->target, &goal_x, &goal_y))
+        if (!location_point_resolve_for_nav(goal, &goal_x, &goal_y))
             return;
     } else if (!ai_room_random_point(ai, search_room, &goal_x, &goal_y)) {
         return;
@@ -467,7 +438,6 @@ static void ai_task_patrol_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
 {
     cmp_nav_intent_t* nav = &cmp_nav_intent[idx];
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
 
     if (!patrol) {
         cmp_nav_plan_clear(e);
@@ -540,25 +510,25 @@ static void ai_task_suspicious_tick(ecs_entity_t e, cmp_ai_state_t* ai,
 }
 
 static void ai_task_investigate_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
-                                     cmp_ai_facts_t* facts, cmp_ai_task_meta_t* meta)
+                                     const cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
 {
+    const location_point_t* goal = ai_task_goal(task);
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
 
-    if (!facts->target_valid) {
+    if (!ai_task_goal_valid(task)) {
         cmp_nav_plan_clear(e);
         cmp_nav_intent_clear(e);
         ai_task_complete(meta);
         return;
     }
 
-    ai_plan_nav_location(e, &facts->target, NAV_GOAL_EXACT_POINT);
+    ai_plan_nav_location(e, goal, NAV_GOAL_EXACT_POINT);
 
     if (cmp_nav_intent[idx].status == NAV_INTENT_FAILED && cmp_nav_intent[idx].fail_count >= 3) {
         ai_task_complete_to(meta, AI_TASK_SEARCH);
         return;
     }
-    if (ai_investigation_point_reached(idx, facts, &cmp_nav_plan[idx])) {
+    if (ai_investigation_point_reached(idx, goal, &cmp_nav_plan[idx])) {
         ai_task_complete_to(meta, AI_TASK_SEARCH);
         return;
     }
@@ -568,12 +538,12 @@ static void ai_task_investigate_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai
 }
 
 static void ai_task_search_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
-                                cmp_ai_facts_t* facts, cmp_ai_task_meta_t* meta)
+                                const cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
 {
+    const location_point_t* goal = ai_task_goal(task);
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
 
-    if (!facts->target_valid) {
+    if (!ai_task_goal_valid(task)) {
         cmp_nav_plan_clear(e);
         cmp_nav_intent_clear(e);
         ai_task_complete(meta);
@@ -581,8 +551,8 @@ static void ai_task_search_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
     }
 
     int current_room = ai_entity_room_for_plan(cmp_pos[idx].x, cmp_pos[idx].y, &cmp_nav_plan[idx]);
-    if (!location_area_contains_graph_room(&facts->target.area, current_room)) {
-        ai_plan_nav_location(e, &facts->target, NAV_GOAL_EXACT_POINT);
+    if (!location_area_contains_graph_room(&goal->area, current_room)) {
+        ai_plan_nav_location(e, goal, NAV_GOAL_EXACT_POINT);
     } else {
         if (ai->search_goal_active &&
             (cmp_nav_intent[idx].status == NAV_INTENT_REACHED
@@ -592,12 +562,12 @@ static void ai_task_search_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
         }
 
         if (!ai->search_goal_active) {
-            ai_choose_search_goal(current_room, ai, facts);
+            ai_choose_search_goal(current_room, ai, goal);
         }
 
         if (ai->search_goal_active) {
             cmp_nav_plan_set_goal(e, location_point_room(
-                location_area_room_for_graph(&facts->target.area),
+                location_area_room_for_graph(&goal->area),
                 ai->search_goal_x, ai->search_goal_y));
         } else {
             cmp_nav_plan_clear(e);
@@ -610,31 +580,39 @@ static void ai_task_search_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
     }
 }
 
-static void ai_task_engage_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                cmp_ai_task_meta_t* meta)
+static void ai_task_engage_tick(ecs_entity_t e, const cmp_ai_facts_t* facts,
+                                cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
 {
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
 
-    if (!facts->can_see_target) {
+    if (!facts->sight.visible_now) {
+        /* Execution never writes facts. Instead it snapshots the current
+           knowledge it needs into the next task payload, then lets selection/
+           completion flow move engage -> suspicious -> investigate/search. */
+        if (facts->sight.has_last_seen
+            && location_point_strategic_valid(&facts->sight.last_seen_loc)) {
+            task->basic.goal = facts->sight.last_seen_loc;
+            task->basic.goal_valid = true;
+        } else {
+            task->basic.goal_valid = false;
+        }
         ai_task_complete_to(meta, AI_TASK_SUSPICIOUS);
         return;
     }
 
-    if (!facts->target_valid) {
+    if (!facts->sight.visible_target_loc.has_position) {
         cmp_nav_plan_clear(e);
         cmp_nav_intent_clear(e);
         return;
     }
 
-    ai_plan_nav_location(e, &facts->target, NAV_GOAL_EXACT_POINT);
+    ai_plan_nav_location(e, &facts->sight.visible_target_loc, NAV_GOAL_EXACT_POINT);
 }
 
 static void ai_task_return_home_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai,
                                      cmp_ai_task_meta_t* meta)
 {
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
 
     location_point_t home_goal = location_point_room(ai->home_room, ai->home_x, ai->home_y);
     ai_plan_nav_location(e, &home_goal, NAV_GOAL_EXACT_POINT);
@@ -647,27 +625,25 @@ static void ai_task_return_home_tick(int idx, ecs_entity_t e, cmp_ai_state_t* ai
 
 /* Role-specific execution */
 
-static void ai_task_thief_approach_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                        cmp_ai_task_t* task, cmp_ai_task_meta_t* meta,
+static void ai_task_thief_approach_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                        cmp_ai_task_meta_t* meta,
                                         cmp_ai_state_t* ai)
 {
     ai_task_thief_t* tt = &task->thief;
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_clear_policy(idx);
-    ai_apply_state_for_task(idx, ai, facts, AI_TASK_THIEF_APPROACH);
+    ai_apply_state_for_task(idx, ai, AI_TASK_THIEF_APPROACH);
 
     int target_idx = ent_index_checked(tt->target);
     if (target_idx < 0 || !ecs_alive_idx(target_idx) || (ecs_mask[target_idx] & CMP_MASK(CMP_POS)) == 0) {
         tt->target = ecs_null();
-        ai_task_switch(idx, task, meta, ai, facts, AI_TASK_PATROL);
+        ai_task_switch(idx, task, meta, ai, AI_TASK_PATROL);
         return;
     }
 
     float tx = cmp_pos[target_idx].x;
     float ty = cmp_pos[target_idx].y;
-    facts->target = location_point_from_world(tx, ty);
-    facts->target_valid = location_point_strategic_valid(&facts->target);
-    ai_plan_nav_location(e, &facts->target, NAV_GOAL_EXACT_POINT);
+    location_point_t approach_goal = location_point_from_world(tx, ty);
+    ai_plan_nav_location(e, &approach_goal, NAV_GOAL_EXACT_POINT);
 
     float dx = tx - cmp_pos[idx].x;
     float dy = ty - cmp_pos[idx].y;
@@ -689,18 +665,14 @@ static void ai_task_thief_approach_tick(int idx, ecs_entity_t e, cmp_ai_facts_t*
         tt->type = AI_TASK_THIEF_STEAL;
         tt->steal_timer_sec = 0.0f;
         tt->steal_shake_started = false;
-        task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
-        facts->can_see_target = false;
-        facts->target_valid = false;
         cmp_nav_plan_clear(e);
         cmp_nav_intent_clear(e);
-        ai_apply_state_for_task(idx, ai, facts, AI_TASK_THIEF_STEAL);
+        ai_apply_state_for_task(idx, ai, AI_TASK_THIEF_STEAL);
         meta->status = AI_TASK_STATUS_IDLE;
     }
 }
 
-static void ai_task_thief_steal_tick(int idx, cmp_ai_facts_t* facts,
-                                     cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_thief_steal_tick(int idx, cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
 {
     ai_task_thief_t* tt = &task->thief;
     const float k_thief_steal_shake_duration_sec = 0.50f;
@@ -711,9 +683,6 @@ static void ai_task_thief_steal_tick(int idx, cmp_ai_facts_t* facts,
     const float k_thief_steal_shake_frequency_hz = 22.0f;
 
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
-    facts->can_see_target = false;
-    facts->target_valid = false;
     if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {
         cmp_vel[idx].x = 0.0f;
         cmp_vel[idx].y = 0.0f;
@@ -783,14 +752,12 @@ static void ai_task_thief_steal_tick(int idx, cmp_ai_facts_t* facts,
         }
 
         if (dead_end_room >= 0) {
-            facts->target = location_point_room(dead_end_room, 0.0f, 0.0f);
-            facts->target_valid = location_point_strategic_valid(&facts->target);
             tt->type = AI_TASK_THIEF_HIDE;
             tt->steal_timer_sec = 0.0f;
             tt->steal_shake_started = false;
             tt->hide_drop_done = false;
-            task_set_policy(idx, PERCEPT_MASK_SIGHT, TASK_POLICY_DEFER);
-            facts->can_see_target = false;
+            tt->hide_loc = location_point_room(dead_end_room, 0.0f, 0.0f);
+            tt->hide_loc_valid = location_point_strategic_valid(&tt->hide_loc);
             meta->status = AI_TASK_STATUS_IDLE;
         } else {
             ai_task_complete_to(meta, AI_TASK_PATROL);
@@ -800,12 +767,11 @@ static void ai_task_thief_steal_tick(int idx, cmp_ai_facts_t* facts,
     }
 }
 
-static void ai_task_thief_hide_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                    cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_thief_hide_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                    cmp_ai_task_meta_t* meta)
 {
     ai_task_thief_t* tt = &task->thief;
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_SIGHT, TASK_POLICY_DEFER);
 
     if (!tt->hide_drop_done) {
         int tardas_idx = ent_index_checked(tt->target);
@@ -834,29 +800,26 @@ static void ai_task_thief_hide_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* fac
         }
     }
 
-    if (!facts->target_valid) {
+    if (!tt->hide_loc_valid) {
         ai_task_complete_to(meta, AI_TASK_PATROL);
         return;
     }
 
-    ai_plan_nav_location(e, &facts->target, NAV_GOAL_EXACT_POINT);
+    ai_plan_nav_location(e, &tt->hide_loc, NAV_GOAL_EXACT_POINT);
     if (cmp_nav_intent[idx].status == NAV_INTENT_REACHED
         || cmp_nav_intent[idx].status == NAV_INTENT_FAILED) {
         ai_task_complete_to(meta, AI_TASK_PATROL);
     }
 }
 
-static void ai_task_drone_spot_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                    cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_drone_spot_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                    cmp_ai_task_meta_t* meta)
 {
     ai_task_drone_t* drone = &task->drone;
     const float k_drone_spot_duration_sec = 1.0f;
     const float k_drone_spot_pulse_rad_sec = 6.0f * 2.0f * 3.14159265f;
 
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_ALL, TASK_POLICY_DROP);
-    facts->can_see_target = false;
-    facts->target_valid = false;
     cmp_nav_plan_clear(e);
     cmp_nav_intent_clear(e);
     if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {
@@ -893,15 +856,12 @@ static void ai_task_drone_spot_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* fac
     }
 }
 
-static void ai_task_drone_radio_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                     cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_drone_radio_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                     cmp_ai_task_meta_t* meta)
 {
     ai_task_drone_t* drone = &task->drone;
     const float k_drone_arrival_radius_px = 20.0f;
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
-                    TASK_POLICY_DROP);
-    facts->can_see_target = false;
 
     int base_idx = ent_index_checked(drone->base);
     if (!(base_idx >= 0 && ecs_alive_idx(base_idx) && (ecs_mask[base_idx] & CMP_MASK(CMP_POS)))) {
@@ -911,8 +871,6 @@ static void ai_task_drone_radio_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* fa
     }
 
     location_point_t base_loc = location_point_from_world(cmp_pos[base_idx].x, cmp_pos[base_idx].y);
-    facts->target = base_loc;
-    facts->target_valid = true;
     ai_plan_nav_location(e, &base_loc, NAV_GOAL_EXACT_POINT);
 
     float dx = cmp_pos[base_idx].x - cmp_pos[idx].x;
@@ -937,14 +895,12 @@ static void ai_task_drone_radio_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* fa
     meta->status = AI_TASK_STATUS_IDLE;
 }
 
-static void ai_task_drone_wait_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                    cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_drone_wait_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                    cmp_ai_task_meta_t* meta)
 {
+    (void)idx;
     ai_task_drone_t* drone = &task->drone;
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
-                    TASK_POLICY_DROP);
-    facts->can_see_target = false;
     cmp_nav_plan_clear(e);
     cmp_nav_intent_clear(e);
 
@@ -970,15 +926,12 @@ static void ai_task_drone_wait_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* fac
     }
 }
 
-static void ai_task_drone_return_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* facts,
-                                      cmp_ai_task_t* task, cmp_ai_task_meta_t* meta)
+static void ai_task_drone_return_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
+                                      cmp_ai_task_meta_t* meta)
 {
     ai_task_drone_t* drone = &task->drone;
     const float k_drone_arrival_radius_px = 20.0f;
     meta->status = AI_TASK_STATUS_RUNNING;
-    task_set_policy(idx, PERCEPT_MASK_SIGHT | PERCEPT_MASK_ALLY | PERCEPT_MASK_SOUND,
-                    TASK_POLICY_DROP);
-    facts->can_see_target = false;
 
     if (!drone->return_loc_valid) {
         drone->report_cooldown_sec = 1.0f;
@@ -986,8 +939,6 @@ static void ai_task_drone_return_tick(int idx, ecs_entity_t e, cmp_ai_facts_t* f
         return;
     }
 
-    facts->target = drone->return_loc;
-    facts->target_valid = true;
     ai_plan_nav_location(e, &drone->return_loc, NAV_GOAL_EXACT_POINT);
 
     float rx = 0.0f, ry = 0.0f;
@@ -1028,14 +979,15 @@ void sys_ai_task_execution(float dt)
         const cmp_ai_patrol_t* patrol =
             ((ecs_mask[idx] & CMP_MASK(CMP_AI_PATROL)) != 0) ? &cmp_ai_patrol[idx] : NULL;
 
-        ai_apply_state_for_task(idx, ai, facts, task->type);
+        ai_apply_state_for_task(idx, ai, task->type);
         ai->state_timer += dt;
 
+        /* Execute the task chosen by sys_ai_task_selection using the fact
+           snapshot already prepared for this tick. */
         switch (task->type) {
             case AI_TASK_IDLE:
                 ai_task_idle_tick(e);
                 meta->status = AI_TASK_STATUS_RUNNING;
-                task_clear_policy(idx);
                 break;
 
             case AI_TASK_PATROL:
@@ -1047,15 +999,15 @@ void sys_ai_task_execution(float dt)
                 break;
 
             case AI_TASK_INVESTIGATE:
-                ai_task_investigate_tick(idx, e, ai, facts, meta);
+                ai_task_investigate_tick(idx, e, ai, task, meta);
                 break;
 
             case AI_TASK_SEARCH:
-                ai_task_search_tick(idx, e, ai, facts, meta);
+                ai_task_search_tick(idx, e, ai, task, meta);
                 break;
 
             case AI_TASK_ENGAGE:
-                ai_task_engage_tick(idx, e, facts, meta);
+                ai_task_engage_tick(e, facts, task, meta);
                 break;
 
             case AI_TASK_RETURN_HOME:
@@ -1063,31 +1015,31 @@ void sys_ai_task_execution(float dt)
                 break;
 
             case AI_TASK_THIEF_APPROACH:
-                ai_task_thief_approach_tick(idx, e, facts, task, meta, ai);
+                ai_task_thief_approach_tick(idx, e, task, meta, ai);
                 break;
 
             case AI_TASK_THIEF_STEAL:
-                ai_task_thief_steal_tick(idx, facts, task, meta);
+                ai_task_thief_steal_tick(idx, task, meta);
                 break;
 
             case AI_TASK_THIEF_HIDE:
-                ai_task_thief_hide_tick(idx, e, facts, task, meta);
+                ai_task_thief_hide_tick(idx, e, task, meta);
                 break;
 
             case AI_TASK_DRONE_SPOT:
-                ai_task_drone_spot_tick(idx, e, facts, task, meta);
+                ai_task_drone_spot_tick(idx, e, task, meta);
                 break;
 
             case AI_TASK_DRONE_RADIO:
-                ai_task_drone_radio_tick(idx, e, facts, task, meta);
+                ai_task_drone_radio_tick(idx, e, task, meta);
                 break;
 
             case AI_TASK_DRONE_WAIT:
-                ai_task_drone_wait_tick(idx, e, facts, task, meta);
+                ai_task_drone_wait_tick(idx, e, task, meta);
                 break;
 
             case AI_TASK_DRONE_RETURN:
-                ai_task_drone_return_tick(idx, e, facts, task, meta);
+                ai_task_drone_return_tick(idx, e, task, meta);
                 break;
 
             case AI_TASK_THIEF_PATROL:
@@ -1095,7 +1047,7 @@ void sys_ai_task_execution(float dt)
             case AI_TASK_MECH_WAIT:
             case AI_TASK_MECH_HUNT:
             default:
-                ai_task_switch(idx, task, meta, ai, facts, ai_default_task_for_role(ai_role_for_idx(idx)));
+                ai_task_switch(idx, task, meta, ai, ai_default_task_for_role(ai_role_for_idx(idx)));
                 break;
         }
     }

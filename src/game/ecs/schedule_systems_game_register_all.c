@@ -10,7 +10,6 @@ void sys_nav_intent_update_adapt(float dt, const input_t* in);
 void sys_nav_follow_path_adapt(float dt, const input_t* in);
 void sys_ai_sight_adapt(float dt, const input_t* in);
 void sys_ai_hearing_adapt(float dt, const input_t* in);
-void sys_task_perception_filter_adapt(float dt, const input_t* in);
 void sys_ai_task_selection_adapt(float dt, const input_t* in);
 void sys_ai_task_execution_adapt(float dt, const input_t* in);
 void sys_mech_action_adapt(float dt, const input_t* in);
@@ -50,11 +49,15 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_INPUT, -85, sys_nav_target_input_adapt, "nav_target_input");
 #endif
 
+    /* AI flow each tick:
+       1. Sensors emit perception events.
+       2. perception_process folds events into persistent facts.
+       3. task_selection chooses the active task from facts + role.
+       4. task_execution advances that task and marks completion. */
     engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_noise_maker_tick_adapt, "noise_maker_tick");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_empable_tick_adapt, "empable_tick");
     engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
-    engine_scheduler_register(PHASE_PHYSICS, 58, sys_task_perception_filter_adapt, "ai_task_perception_filter");
     engine_scheduler_register(PHASE_PHYSICS, 59, sys_perception_process_adapt, "ai_perception_process");
     engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_task_selection_adapt, "ai_task_selection");
     engine_scheduler_register(PHASE_PHYSICS, 61, sys_ai_task_execution_adapt, "ai_task_execution");

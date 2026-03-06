@@ -74,9 +74,9 @@ static void handle_get_ai_state(const char* args)
         ent_name = cmp_name[idx].name;
     int room = debug_room_at_entity_pos(cmp_pos[idx].x, cmp_pos[idx].y);
     int last_seen_room = facts
-        ? (int)location_area_room_for_graph(&facts->last_seen_loc.area) : -1;
+        ? (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area) : -1;
     int target_room = facts
-        ? (int)location_area_room_for_graph(&facts->target.area) : -1;
+        ? (int)location_area_room_for_graph(&facts->sight.visible_target_loc.area) : -1;
     dbgcmd_replyf("ai_state %s: state=%s prev=%s timer=%.1fs room=%d home_room=%d home=(%.0f,%.0f) see_target=%d last_seen_room=%d target_room=%d target_pos=%d target=(%.0f,%.0f)\n",
            ent_name,
            ai_state_name_str(ai->state),
@@ -85,12 +85,12 @@ static void handle_get_ai_state(const char* args)
            room,
            ai->home_room,
            ai->home_x, ai->home_y,
-           (facts && facts->can_see_target) ? 1 : 0,
+           (facts && facts->sight.visible_now) ? 1 : 0,
            last_seen_room,
            target_room,
-           (facts && facts->target.has_position) ? 1 : 0,
-           (facts && facts->target.has_position) ? facts->target.x : 0.0f,
-           (facts && facts->target.has_position) ? facts->target.y : 0.0f);
+           (facts && facts->sight.visible_target_loc.has_position) ? 1 : 0,
+           (facts && facts->sight.visible_target_loc.has_position) ? facts->sight.visible_target_loc.x : 0.0f,
+           (facts && facts->sight.visible_target_loc.has_position) ? facts->sight.visible_target_loc.y : 0.0f);
 }
 
 static void handle_set_ai_state(const char* args)

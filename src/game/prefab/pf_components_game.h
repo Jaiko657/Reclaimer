@@ -46,6 +46,10 @@ bool pf_component_ai_patrol_build(const prefab_component_t* comp, const pf_overr
 typedef struct {
     int capacity;
     bool has_capacity;
+    int initial_plastic;
+    bool has_initial_plastic;
+    int initial_metal;
+    bool has_initial_metal;
 } pf_component_storage_t;
 bool pf_component_storage_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_storage_t* out_storage);
 

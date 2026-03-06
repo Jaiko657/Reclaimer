@@ -41,7 +41,7 @@ static void draw_hotbar_slot(float x, float y, float w, float h, const player_to
         float ratio = view->meter_value / view->meter_max;
         if (ratio < 0.0f) ratio = 0.0f;
         if (ratio > 1.0f) ratio = 1.0f;
-        gfx_rect bg = gfx_rect_xywh(x + 8.0f, y + h - 16.0f, w - 16.0f, 8.0f);
+        gfx_rect bg = gfx_rect_xywh(x + 8.0f, y + h - 10.0f, w - 16.0f, 8.0f);
         gfx_rect fg = gfx_rect_xywh(bg.x, bg.y, (bg.w * ratio), bg.h);
         gfx_draw_rect(bg, meter_bg);
         if (fg.w > 0.0f) gfx_draw_rect(fg, meter_fill);

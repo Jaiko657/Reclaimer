@@ -146,47 +146,38 @@ typedef struct {
     nav_goal_rule_t goal_rule;
 } cmp_nav_plan_t;
 
-/* ── AI facts — perception writes most fields; tasks may clear target_valid or
- *    can_see_target during scripted beats; FSM + arbitrator read and react. ── */
 typedef struct {
-    bool             can_see_target;
-    ecs_entity_t     seen_target;
+    bool             visible_now;
+    location_point_t visible_target_loc;
+    bool             has_last_seen;
     location_point_t last_seen_loc;
-    float            seen_timer;
-    location_point_t target;
-    bool             target_valid;
-    /* Transient interrupt signals: set by perception_process (prio 59),
-       consumed and cleared by arbitrator (prio 61) within the same frame. */
-    bool             sound_interrupt_pending;
-    location_point_t sound_interrupt_loc;
-    /* Ally report signal: set by perception_process on PERCEPT_EVENT_ALLY_REPORT.
-       Consumed by task layer (mech task wake-up). */
-    bool             ally_report_pending;
-    ecs_entity_t     ally_report_reporter;
-    ecs_entity_t     ally_report_subject;
-    location_point_t ally_report_loc;
-} cmp_ai_facts_t;
-
-/* ── Task interrupt policy — owned by task, read by filter + arbitrator ── */
-typedef uint32_t perception_event_mask_t;
-#define PERCEPT_MASK(t)    (1u << (unsigned)(t))
-#define PERCEPT_MASK_SIGHT (PERCEPT_MASK(PERCEPT_EVENT_SIGHT_TARGET_SEEN) | \
-                            PERCEPT_MASK(PERCEPT_EVENT_SIGHT_TARGET_LOST))
-#define PERCEPT_MASK_SOUND (PERCEPT_MASK(PERCEPT_EVENT_SOUND_NOISE) | \
-                            PERCEPT_MASK(PERCEPT_EVENT_SOUND_DOOR))
-#define PERCEPT_MASK_ALLY  PERCEPT_MASK(PERCEPT_EVENT_ALLY_REPORT)
-#define PERCEPT_MASK_ALL   (PERCEPT_MASK_SIGHT | PERCEPT_MASK_SOUND | PERCEPT_MASK_ALLY)
-
-typedef enum {
-    TASK_POLICY_DROP  = 0, /* discard blocked events */
-    TASK_POLICY_DEFER = 1, /* save blocked events for replay after task phase ends */
-} task_policy_action_t;
+    float            time_since_last_seen_sec;
+} ai_facts_sight_t;
 
 typedef struct {
-    perception_event_mask_t blocked_mask;
-    task_policy_action_t    blocked_action;
-    bool                    active; /* false = pass everything through */
-} ai_task_policy_t;
+    bool             heard_now;
+    location_point_t heard_loc;
+    bool             has_last_heard;
+    location_point_t last_heard_loc;
+    float            time_since_last_heard_sec;
+} ai_facts_hearing_t;
+
+typedef struct {
+    bool             reported_now;
+    location_point_t report_loc;
+    bool             has_last_report;
+    location_point_t last_report_loc;
+    float            time_since_last_report_sec;
+} ai_facts_report_t;
+
+/* ── AI facts — persistent live knowledge derived from perception.
+ *    sys_perception_process is the sole writer.
+ *    Task selection/execution read these channels but must not mutate them. */
+typedef struct {
+    ai_facts_sight_t   sight;
+    ai_facts_hearing_t hearing;
+    ai_facts_report_t  report;
+} cmp_ai_facts_t;
 
 /* ── Task lifecycle status ───────────────────────────────────────────── */
 typedef enum {
@@ -197,11 +188,9 @@ typedef enum {
     AI_TASK_STATUS_FAILED    = 4,
 } ai_task_status_t;
 
-/* ── Task meta component: policy + lifecycle (parallel to cmp_ai_task_t) */
+/* ── Task meta component: shared generic lifecycle state ────────────────── */
 typedef struct {
-    ai_task_policy_t policy;
     ai_task_status_t status;
-    bool             resume_requested; /* set by arbitrator to wake SUSPENDED task */
     ai_task_type_t   next_task;
     bool             next_task_valid;
 } cmp_ai_task_meta_t;
@@ -211,6 +200,8 @@ typedef struct {
     ai_state_t prev_state;
     float state_timer;
 
+    /* Cross-task controller memory. This is not "facts": it is runtime policy/
+       execution state that survives task switches where needed. */
     float home_x;
     float home_y;
     room_id_t home_room;
@@ -275,7 +266,15 @@ typedef struct {
     bool is_acting;                    /* true if phase != NOTHING */
 } cmp_mech_action_t;
 
-/* Task variants — tagged union for multi-step objectives */
+/* Task variants — tagged union for the currently selected objective.
+   Switching task type discards the previous variant payload. Shared controller
+   state that should survive a switch belongs in cmp_ai_state_t, not here. */
+typedef struct {
+    ai_task_type_t type; /* must be first */
+    location_point_t goal;
+    bool goal_valid;
+} ai_task_basic_t;
+
 typedef struct {
     ai_task_type_t type; /* must be first */
     ecs_entity_t target;
@@ -283,6 +282,8 @@ typedef struct {
     float steal_timer_sec;
     bool steal_shake_started;
     bool hide_drop_done;
+    location_point_t hide_loc;
+    bool hide_loc_valid;
 } ai_task_thief_t;
 
 typedef struct {
@@ -302,17 +303,21 @@ typedef struct {
     ai_task_type_t type; /* must be first */
     location_point_t hunt_loc;
     ecs_entity_t reporter;
+    location_point_t origin_report_loc;
+    int origin_room_id;
+    bool origin_room_visited;
+    bool mission_active;
 } ai_task_mech_t;
 
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
+    ai_task_basic_t basic;
     ai_task_thief_t thief;
     ai_task_drone_t drone;
     ai_task_mech_t mech;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32
-#define PERCEPTION_DEFER_CAP   8  /* deferred events saved by TASK_POLICY_DEFER */
 
 typedef struct {
     perception_event_t events[PERCEPTION_INBOX_CAP];
@@ -320,9 +325,6 @@ typedef struct {
     uint16_t tail;     /* push index */
     uint16_t count;
     uint16_t dropped;  /* overflow drops (debug/telemetry) */
-    /* Events deferred by task policy; replayed when the policy clears. */
-    perception_event_t deferred[PERCEPTION_DEFER_CAP];
-    uint16_t           deferred_count;
     perception_event_t last_pushed_event;
     bool               has_last_pushed_event;
 } cmp_perception_inbox_t;
@@ -561,8 +563,6 @@ void cmp_add_opens_door(ecs_entity_t e);
 void cmp_add_perception_inbox(ecs_entity_t e);
 bool cmp_perception_inbox_push(int listener_idx, const perception_event_t* ev);
 bool cmp_perception_inbox_pop(int listener_idx, perception_event_t* out_ev);
-bool cmp_perception_inbox_push_deferred(int listener_idx, const perception_event_t* ev);
-void cmp_perception_inbox_flush_deferred(int listener_idx);
 
 // ===== AI hearing noise events (game-side, tick-scoped) =====
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area,

@@ -347,19 +347,17 @@ static void sys_nav_target_input(const input_t* in)
     float rx = 0.0f, ry = 0.0f;
     (void)location_point_resolve_for_nav(&loc, &rx, &ry);
 
-    /* If the entity has AI task ownership, set facts + task directly so the
-       policy/execution pipeline takes over on the next physics tick. */
+    /* If the entity has AI task ownership, seed the investigate task goal
+       directly so execution takes over on the next physics tick. */
     if ((ecs_mask[idx] & (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
                           CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) ==
                          (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
                           CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) {
-        cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         cmp_ai_task_meta_t* meta = &cmp_ai_task_meta[idx];
 
-        facts->target       = loc;
-        facts->target_valid = true;
-        facts->seen_timer   = 0.0f;
-        cmp_ai_task[idx].type = AI_TASK_INVESTIGATE;
+        cmp_ai_task[idx].basic.type = AI_TASK_INVESTIGATE;
+        cmp_ai_task[idx].basic.goal = loc;
+        cmp_ai_task[idx].basic.goal_valid = true;
         meta->status = AI_TASK_STATUS_IDLE;
         meta->next_task = AI_TASK_NONE;
         meta->next_task_valid = false;

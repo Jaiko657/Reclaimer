@@ -148,7 +148,7 @@ void sys_ai_sight_impl(float dt)
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
 
         /* was_visible reads last frame's value — set by sys_perception_process */
-        const bool was_visible = facts->can_see_target;
+        const bool was_visible = facts->sight.visible_now;
         if (sight->sight_grace_timer > 0.0f) {
             sight->sight_grace_timer -= dt;
             if (sight->sight_grace_timer < 0.0f) sight->sight_grace_timer = 0.0f;
@@ -257,11 +257,11 @@ void sys_ai_sight_impl(float dt)
             /* Target just disappeared — push a LOST event so process can infer door traversal */
             perception_event_t ev = {0};
             ev.sight_lost.type          = PERCEPT_EVENT_SIGHT_TARGET_LOST;
-            ev.sight_lost.subject       = facts->seen_target;
-            ev.sight_lost.last_location = facts->last_seen_loc;
+            ev.sight_lost.subject       = ecs_null();
+            ev.sight_lost.last_location = facts->sight.last_seen_loc;
 #if DEBUG_BUILD
             bool pushed = cmp_perception_inbox_push(idx, &ev);
-            int last_room = (int)location_area_room_for_graph(&facts->last_seen_loc.area);
+            int last_room = (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area);
             PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
                            "perception/sight: emit lost listener=%d (%s) last_room=%d pushed=%d\n",
                            idx, ai_sight_label(idx), last_room, pushed ? 1 : 0);
@@ -270,7 +270,7 @@ void sys_ai_sight_impl(float dt)
                            "perception/sight: %s LOS lost, last_seen=(%.0f,%.0f) "
                            "last_room=%d\n",
                            ai_sight_label(idx),
-                           facts->last_seen_loc.x, facts->last_seen_loc.y,
+                           facts->sight.last_seen_loc.x, facts->sight.last_seen_loc.y,
                            last_room);
 #else
             cmp_perception_inbox_push(idx, &ev);

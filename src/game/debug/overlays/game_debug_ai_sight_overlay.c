@@ -82,7 +82,7 @@ void draw_game_debug_ai_sight_overlay(const render_view_t* view)
 
         bool can_see = false;
         if (ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS)) {
-            can_see = cmp_ai_facts[idx].can_see_target;
+            can_see = cmp_ai_facts[idx].sight.visible_now;
         }
 
         gfx_color c = can_see ? see_color : idle_color;

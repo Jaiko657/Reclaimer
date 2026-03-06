@@ -22,17 +22,27 @@ void cmp_add_ai_facts(ecs_entity_t e)
     if (idx < 0) return;
 
     cmp_ai_facts[idx] = (cmp_ai_facts_t){
-        .can_see_target         = false,
-        .seen_target            = ecs_null(),
-        .last_seen_loc          = location_point_invalid(),
-        .seen_timer             = 0.0f,
-        .target                 = location_point_invalid(),
-        .target_valid           = false,
-        .sound_interrupt_pending = false,
-        .ally_report_pending    = false,
-        .ally_report_reporter   = ecs_null(),
-        .ally_report_subject    = ecs_null(),
-        .ally_report_loc        = location_point_invalid(),
+        .sight = {
+            .visible_now = false,
+            .visible_target_loc = location_point_invalid(),
+            .has_last_seen = false,
+            .last_seen_loc = location_point_invalid(),
+            .time_since_last_seen_sec = 0.0f,
+        },
+        .hearing = {
+            .heard_now = false,
+            .heard_loc = location_point_invalid(),
+            .has_last_heard = false,
+            .last_heard_loc = location_point_invalid(),
+            .time_since_last_heard_sec = 0.0f,
+        },
+        .report = {
+            .reported_now = false,
+            .report_loc = location_point_invalid(),
+            .has_last_report = false,
+            .last_report_loc = location_point_invalid(),
+            .time_since_last_report_sec = 0.0f,
+        },
     };
     ecs_mask[idx] |= CMP_MASK(CMP_AI_FACTS);
 }

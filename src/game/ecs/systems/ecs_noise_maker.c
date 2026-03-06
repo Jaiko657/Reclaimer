@@ -10,6 +10,7 @@
 #include "engine/services/toast/toast.h"
 #include "engine/tiled/tiled_types.h"
 #include "engine/world/world_areas.h"
+#include "engine/world/world_query.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
@@ -21,6 +22,8 @@ static const float NOISE_MAKER_DROP_OFFSET = 14.0f;
 static const float NOISE_MAKER_DROP_SPEED = 80.0f;
 static const float NOISE_MAKER_PULSE_FX_SEC = 0.22f;
 static const float NOISE_MAKER_COOLDOWN_AFTER_LAST_PULSE_SEC = 1.0f;
+static const float NOISE_MAKER_PLACE_HX = 4.0f;
+static const float NOISE_MAKER_PLACE_HY = 4.0f;
 static const gfx_rect NOISE_MAKER_SPR_DISABLED = { 0.0f, 0.0f, 16.0f, 16.0f };
 static const gfx_rect NOISE_MAKER_SPR_WARMING  = { 0.0f, 16.0f, 16.0f, 16.0f };
 static const gfx_rect NOISE_MAKER_SPR_ACTIVE   = { 0.0f, 32.0f, 16.0f, 16.0f };
@@ -108,6 +111,48 @@ static void noise_maker_emit_from_idx(int idx)
     (void)fx_anim_library_spawn(GAME_FX_NOISE_PULSE, (gfx_vec2){ cmp_pos[idx].x, cmp_pos[idx].y });
 }
 
+static bool rects_overlap(float ax, float ay, float ahx, float ahy,
+                          float bx, float by, float bhx, float bhy)
+{
+    return fabsf(ax - bx) < (ahx + bhx) && fabsf(ay - by) < (ahy + bhy);
+}
+
+static bool noise_maker_spawn_blocked_by_entity(int player_idx, float drop_x, float drop_y)
+{
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if (i == player_idx) {
+            if ((ecs_mask[i] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL)))
+                != (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) {
+                continue;
+            }
+        } else if ((ecs_mask[i] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) !=
+                   (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL))) {
+            continue;
+        }
+
+        if (rects_overlap(drop_x, drop_y, NOISE_MAKER_PLACE_HX, NOISE_MAKER_PLACE_HY,
+                          cmp_pos[i].x, cmp_pos[i].y, cmp_col[i].hx, cmp_col[i].hy)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool noise_maker_can_spawn_at(int player_idx, float drop_x, float drop_y)
+{
+    if (!world_is_walkable_rect_px(drop_x, drop_y, NOISE_MAKER_PLACE_HX, NOISE_MAKER_PLACE_HY)) {
+        return false;
+    }
+
+    if (noise_maker_spawn_blocked_by_entity(player_idx, drop_x, drop_y)) {
+        return false;
+    }
+
+    return true;
+}
+
 static bool noise_maker_spawn_at_player(int player_idx)
 {
     char x_buf[32];
@@ -127,6 +172,11 @@ static bool noise_maker_spawn_at_player(int player_idx)
 
     const float drop_x = cmp_pos[player_idx].x + (fx * NOISE_MAKER_DROP_OFFSET);
     const float drop_y = cmp_pos[player_idx].y + (fy * NOISE_MAKER_DROP_OFFSET);
+
+    if (!noise_maker_can_spawn_at(player_idx, drop_x, drop_y)) {
+        ui_toast(0.9f, "Cannot place thumper there");
+        return false;
+    }
 
     snprintf(x_buf, sizeof(x_buf), "%.2f", drop_x);
     snprintf(y_buf, sizeof(y_buf), "%.2f", drop_y);
@@ -163,7 +213,7 @@ static bool noise_maker_spawn_at_player(int player_idx)
     }
 
     player_tools_noisemaker_mark_deployed(ent);
-    ui_toast(0.9f, "Noisemaker dropped: %ds / %d door%s",
+    ui_toast(0.9f, "Thumper placed: %ds / %d door%s",
              player_tools_noisemaker_delay_seconds(),
              player_tools_noisemaker_room_hops(),
              player_tools_noisemaker_room_hops() == 1 ? "" : "s");
@@ -214,7 +264,7 @@ static void noise_maker_try_pickup(int player_idx)
     int noise_idx = find_pickupable_noise_maker_near_player(player_idx);
     if (noise_idx < 0) {
         if (active_noise_maker_near_player(player_idx)) {
-            ui_toast(0.7f, "Noisemaker still active");
+            ui_toast(0.7f, "Thumper still active");
         }
         return;
     }
@@ -222,7 +272,7 @@ static void noise_maker_try_pickup(int player_idx)
     ecs_entity_t noise = handle_from_index(noise_idx);
     player_tools_noisemaker_mark_picked_up();
     ecs_destroy(noise);
-    ui_toast(0.8f, "Noisemaker picked up");
+    ui_toast(0.8f, "Thumper picked up");
 }
 
 static void sys_noise_maker_input_impl(const input_t* in)

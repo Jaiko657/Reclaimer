@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="6" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="11">
+ <tileset firstgid="1" source="../../tilesets/textures.tsx"/>
+ <tileset firstgid="852" source="../../tilesets/props.tsx"/>
+ <layer id="1" name="background" width="6" height="18">
+  <data encoding="csv">
+0,0,0,0,0,0,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+0,0,71,71,0,0,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+0,0,71,71,0,0,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+72,72,72,72,72,72,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="walls" width="6" height="18">
+  <properties>
+   <property name="collision" value="true"/>
+  </properties>
+  <data encoding="csv">
+301,6,6,6,6,303,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+224,6,1212,1213,6,232,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+224,6,1212,1213,6,232,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+76,0,0,0,0,84,
+373,6,6,6,6,343,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="Areas">
+  <object id="1" x="0" y="32" width="192" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="deadend"/>
+   </properties>
+  </object>
+  <object id="5" x="0" y="192" width="192" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="1"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="2"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="6" x="0" y="352" width="192" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="7" x="64" y="160" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="1"/>
+    <property name="room_b" value="2"/>
+   </properties>
+  </object>
+  <object id="8" x="64" y="320" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="0"/>
+    <property name="room_b" value="1"/>
+   </properties>
+  </object>
+  <object id="9" name="door_entity_1_2-a" gid="1309" x="64" y="192" width="64" height="32" visible="0">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="2,5;3,5"/>
+    <property name="entityprefab" value="../../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="10" name="door_entity_0_1-a" gid="1309" x="64" y="352" width="64" height="32" visible="0">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="2,10;3,10"/>
+    <property name="entityprefab" value="../../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="entities">
+  <object id="2" name="thief" x="127.666" y="79.6666" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../../prefabs/enemy_thief.ent"/>
+   </properties>
+  </object>
+  <object id="3" name="player" x="142.499" y="426" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../../prefabs/player.ent"/>
+   </properties>
+  </object>
+  <object id="4" name="tardas" x="88.1668" y="260.666" width="30" height="14">
+   <properties>
+    <property name="entityprefab" value="../../prefabs/tardas.ent"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

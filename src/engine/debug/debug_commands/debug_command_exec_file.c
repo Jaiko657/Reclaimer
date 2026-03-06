@@ -22,7 +22,34 @@ static void trim_line(char* s)
 static void handle_run_exec_file(const char* args)
 {
     char path[256] = {0};
-    if (!args || sscanf(args, "%255s", path) != 1) {
+    if (!args) {
+        dbgcmd_replyf("usage: run exec_file <path>\n");
+        return;
+    }
+
+    const char* p = args;
+    while (*p && isspace((unsigned char)*p)) p++;
+    if (*p == '\0') {
+        dbgcmd_replyf("usage: run exec_file <path>\n");
+        return;
+    }
+
+    if (*p == '"' || *p == '\'') {
+        char quote = *p++;
+        size_t n = 0;
+        while (*p && *p != quote && n + 1 < sizeof(path)) {
+            path[n++] = *p++;
+        }
+        path[n] = '\0';
+    } else {
+        size_t n = 0;
+        while (*p && !isspace((unsigned char)*p) && n + 1 < sizeof(path)) {
+            path[n++] = *p++;
+        }
+        path[n] = '\0';
+    }
+
+    if (path[0] == '\0') {
         dbgcmd_replyf("usage: run exec_file <path>\n");
         return;
     }

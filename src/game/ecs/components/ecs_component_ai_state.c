@@ -54,19 +54,9 @@ void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
     cmp_add_empable(e);
 }
 
-/* Sets the navigation target on the facts component (perception layer owns this). */
+/* Deprecated helper retained for compatibility; tasks now own explicit goals. */
 void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point)
 {
-    int idx = ent_index_checked(e);
-    if (idx < 0) return;
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS)) == 0) return;
-
-    cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
-    facts->target       = point;
-    facts->target_valid = location_point_strategic_valid(&point);
-
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) != 0) {
-        cmp_ai_state[idx].search_goal_active = false;
-        cmp_ai_state[idx].search_point_index = 0;
-    }
+    (void)e;
+    (void)point;
 }

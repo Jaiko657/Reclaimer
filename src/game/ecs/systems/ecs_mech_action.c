@@ -3,6 +3,7 @@
 #include "engine/ecs/ecs_core.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/toast/toast.h"
+#include "game/ecs/helpers/ecs_player_helpers.h"
 #include <math.h>
 
 /* Mech action system: runs AFTER FSM to override nav based on action state.
@@ -37,9 +38,11 @@ static void sys_mech_action_impl(void)
 
         /* Calculate distance to target if engaged and can see */
         float target_dist = -1.0f;
-        if (state->state == AI_STATE_ENGAGED && facts->can_see_target) {
-            float dx = facts->target.x - pos->x;
-            float dy = facts->target.y - pos->y;
+        if (state->state == AI_STATE_ENGAGED
+            && facts->sight.visible_now
+            && facts->sight.visible_target_loc.has_position) {
+            float dx = facts->sight.visible_target_loc.x - pos->x;
+            float dy = facts->sight.visible_target_loc.y - pos->y;
             target_dist = sqrtf(dx * dx + dy * dy);
         }
 
@@ -77,8 +80,8 @@ static void sys_mech_action_impl(void)
 
             case MECH_ATTACK_PHASE_ATTACK:
                 /* Apply knockback force every frame during attack phase for smooth pushing */
-                if (facts->can_see_target) {
-                    int target_idx = ent_index_checked(facts->seen_target);
+                if (facts->sight.visible_now) {
+                    int target_idx = ent_index_checked(ecs_find_player());
                     if (target_idx >= 0 && ecs_alive_idx(target_idx) && (ecs_mask[target_idx] & CMP_MASK(CMP_VEL))) {
                         float dx = cmp_pos[target_idx].x - pos->x;
                         float dy = cmp_pos[target_idx].y - pos->y;

@@ -8,7 +8,7 @@
     <property name="type" value="dynamic"/>
     <property name="mass" value="1.0"/>
   </component>
-  <component type="AI_SIGHT" sight_range="70" sight_fov_deg="60" room_chase="false"/>
+  <component type="AI_SIGHT" sight_range="80" sight_fov_deg="80" room_chase="false"/>
   <component type="AI_HEARING" hearing_range="200" hear_doors="false" hear_doors_radius="60"/>
   <component type="AI_PATROL" patrol_hops="3" patrol_pause_min_sec="2.0" patrol_pause_max_sec="5.0"/>
   <component type="AI_STATE"/>

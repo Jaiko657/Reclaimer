@@ -60,7 +60,7 @@ static const char* tool_label(player_tool_id_t tool)
     switch (tool) {
         case PLAYER_TOOL_GRAV_GUN:   return "Grav Gun";
         case PLAYER_TOOL_EMP:        return "EMP";
-        case PLAYER_TOOL_NOISEMAKER: return "Noise";
+        case PLAYER_TOOL_NOISEMAKER: return "Thumper";
         case PLAYER_TOOL_COUNT:      break;
     }
     return "Unknown";
@@ -71,7 +71,7 @@ static const char* tool_short_label(player_tool_id_t tool)
     switch (tool) {
         case PLAYER_TOOL_GRAV_GUN:   return "GRAV";
         case PLAYER_TOOL_EMP:        return "EMP";
-        case PLAYER_TOOL_NOISEMAKER: return "NOISE";
+        case PLAYER_TOOL_NOISEMAKER: return "THUMP";
         case PLAYER_TOOL_COUNT:      break;
     }
     return "?";
@@ -246,7 +246,7 @@ void player_tools_noisemaker_cycle_delay(void)
     g_player_tools.noisemaker_delay_idx =
         (uint8_t)((g_player_tools.noisemaker_delay_idx + 1u)
                   % (sizeof(NOISEMAKER_DELAY_CHOICES) / sizeof(NOISEMAKER_DELAY_CHOICES[0])));
-    ui_toast(0.8f, "Noise delay: %ds", player_tools_noisemaker_delay_seconds());
+    ui_toast(0.8f, "Thumper delay: %ds", player_tools_noisemaker_delay_seconds());
 }
 
 void player_tools_noisemaker_cycle_room_hops(void)
@@ -255,7 +255,7 @@ void player_tools_noisemaker_cycle_room_hops(void)
     g_player_tools.noisemaker_room_hops_idx =
         (uint8_t)((g_player_tools.noisemaker_room_hops_idx + 1u)
                   % (sizeof(NOISEMAKER_ROOM_HOPS_CHOICES) / sizeof(NOISEMAKER_ROOM_HOPS_CHOICES[0])));
-    ui_toast(0.8f, "Noise range: %d door%s",
+    ui_toast(0.8f, "Thumper range: %d door%s",
              player_tools_noisemaker_room_hops(),
              player_tools_noisemaker_room_hops() == 1 ? "" : "s");
 }

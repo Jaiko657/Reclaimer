@@ -29,16 +29,16 @@ static bool debug_str_ai_state(ecs_entity_t e, char* out, size_t cap)
     const cmp_ai_facts_t* facts = (ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS))
                                   ? &cmp_ai_facts[idx] : NULL;
     int last_seen_room = facts
-        ? (int)location_area_room_for_graph(&facts->last_seen_loc.area) : -1;
+        ? (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area) : -1;
     int target_room = facts
-        ? (int)location_area_room_for_graph(&facts->target.area) : -1;
+        ? (int)location_area_room_for_graph(&facts->sight.visible_target_loc.area) : -1;
     return snprintf(out, cap,
         "AI_STATE(%s, prev=%s, timer=%.1fs, home=%d, seen=%d, last=%d, target=%d)",
         ai_state_short(ai->state),
         ai_state_short(ai->prev_state),
         ai->state_timer,
         ai->home_room,
-        (facts && facts->can_see_target) ? 1 : 0,
+        (facts && facts->sight.visible_now) ? 1 : 0,
         last_seen_room,
         target_room) > 0;
 }

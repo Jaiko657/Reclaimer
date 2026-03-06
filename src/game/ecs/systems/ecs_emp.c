@@ -25,25 +25,8 @@ static void emp_reset_ai_post_disable(int idx)
         cmp_nav_intent_clear(handle_from_index(idx));
     }
 
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS)) != 0) {
-        cmp_ai_facts[idx].can_see_target = false;
-        cmp_ai_facts[idx].seen_target = ecs_null();
-        cmp_ai_facts[idx].last_seen_loc = location_point_invalid();
-        cmp_ai_facts[idx].seen_timer = 0.0f;
-        cmp_ai_facts[idx].target = location_point_invalid();
-        cmp_ai_facts[idx].target_valid = false;
-        cmp_ai_facts[idx].sound_interrupt_pending = false;
-        cmp_ai_facts[idx].sound_interrupt_loc = location_point_invalid();
-        cmp_ai_facts[idx].ally_report_pending = false;
-        cmp_ai_facts[idx].ally_report_reporter = ecs_null();
-        cmp_ai_facts[idx].ally_report_subject = ecs_null();
-        cmp_ai_facts[idx].ally_report_loc = location_point_invalid();
-    }
-
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK_META)) != 0) {
-        cmp_ai_task_meta[idx].policy.active = false;
         cmp_ai_task_meta[idx].status = AI_TASK_STATUS_IDLE;
-        cmp_ai_task_meta[idx].resume_requested = false;
         cmp_ai_task_meta[idx].next_task = AI_TASK_NONE;
         cmp_ai_task_meta[idx].next_task_valid = false;
     }

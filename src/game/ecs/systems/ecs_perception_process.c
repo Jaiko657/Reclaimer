@@ -82,8 +82,9 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
         ty = door->rect_y + door->rect_h * 0.5f;
     }
 
-    facts->target       = location_point_room(far_room, tx, ty);
-    facts->target_valid = true;
+    facts->sight.has_last_seen = true;
+    facts->sight.last_seen_loc = location_point_room(far_room, tx, ty);
+    facts->sight.time_since_last_seen_sec = 0.0f;
 
     PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
                    "perception/processor: [%d] inferred traversal via door %d -> room %d "
@@ -99,27 +100,24 @@ static void apply_sight_seen(int idx, cmp_ai_facts_t* facts,
 #if !DEBUG_BUILD
     (void)idx;
 #endif
-    bool changed = !facts->can_see_target;
-    facts->can_see_target = true;
-    facts->seen_target    = ev->subject;
-    facts->last_seen_loc  = ev->location;
+    bool changed = !facts->sight.visible_now;
+    facts->sight.visible_now = true;
+    facts->sight.visible_target_loc = ev->location;
+    facts->sight.has_last_seen = true;
+    facts->sight.last_seen_loc = ev->location;
+    facts->sight.time_since_last_seen_sec = 0.0f;
 
     if (changed) {
         AI_LOG(AI_LOG_FACT_CHANGES, "[%d] can_see_target=true", idx);
     }
 
-    int target_room = (int)location_area_room_for_graph(&ev->location.area);
-    if (target_room >= 0) {
-        facts->target       = ev->location;
-        facts->target_valid = location_point_strategic_valid(&ev->location);
-    }
 }
 
 static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
                              const perception_sight_lost_event_t* ev)
 {
-    bool changed = facts->can_see_target;
-    facts->can_see_target = false;
+    bool changed = facts->sight.visible_now;
+    facts->sight.visible_now = false;
 
     if (changed) {
         AI_LOG(AI_LOG_FACT_CHANGES, "[%d] can_see_target=false", idx);
@@ -127,10 +125,15 @@ static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
 
     float last_x = ev->last_location.has_position
         ? ev->last_location.x
-        : facts->last_seen_loc.x;
+        : facts->sight.last_seen_loc.x;
     float last_y = ev->last_location.has_position
         ? ev->last_location.y
-        : facts->last_seen_loc.y;
+        : facts->sight.last_seen_loc.y;
+
+    if (location_point_strategic_valid(&ev->last_location)) {
+        facts->sight.has_last_seen = true;
+        facts->sight.last_seen_loc = ev->last_location;
+    }
 
     infer_door_traversal(idx, facts,
                          cmp_pos[idx].x, cmp_pos[idx].y,
@@ -144,20 +147,14 @@ static bool apply_sound(int idx, cmp_ai_facts_t* facts,
 #if !DEBUG_BUILD
     (void)idx;
 #endif
+    (void)idx;
     if (!location_point_strategic_valid(location)) return false;
 
-    bool changed_target = !facts->target_valid;
-    facts->target       = *location;
-    facts->target_valid = true;
-    facts->seen_timer   = 0.0f;
-
-    if (changed_target) {
-        AI_LOG(AI_LOG_FACT_CHANGES, "[%d] target_valid=true (sound)", idx);
-    }
-
-    /* Signal the arbitrator (prio 61) to decide whether this should interrupt. */
-    facts->sound_interrupt_pending = true;
-    facts->sound_interrupt_loc     = *location;
+    facts->hearing.heard_now = true;
+    facts->hearing.heard_loc = *location;
+    facts->hearing.has_last_heard = true;
+    facts->hearing.last_heard_loc = *location;
+    facts->hearing.time_since_last_heard_sec = 0.0f;
     return true;
 }
 
@@ -167,46 +164,15 @@ static bool apply_ally_report(int idx, cmp_ai_facts_t* facts,
 #if !DEBUG_BUILD
     (void)idx;
 #endif
+    (void)idx;
     if (!location_point_strategic_valid(&ev->location)) return false;
 
-    bool changed_target = !facts->target_valid;
-    facts->target       = ev->location;
-    facts->target_valid = true;
-    facts->seen_timer   = 0.0f;
-
-    if (changed_target) {
-        char reporter_ref[128] = {0};
-        char subject_ref[128] = {0};
-        debug_handle_ref_format(ev->reporter, reporter_ref, sizeof(reporter_ref));
-        debug_handle_ref_format(ev->subject, subject_ref, sizeof(subject_ref));
-        AI_LOG(AI_LOG_FACT_CHANGES,
-               "[%d] target_valid=true (ally_report reporter=%s subject=%s)",
-               idx, reporter_ref, subject_ref);
-    }
-
-    facts->ally_report_pending   = true;
-    facts->ally_report_reporter  = ev->reporter;
-    facts->ally_report_subject   = ev->subject;
-    facts->ally_report_loc       = ev->location;
+    facts->report.reported_now = true;
+    facts->report.report_loc = ev->location;
+    facts->report.has_last_report = true;
+    facts->report.last_report_loc = ev->location;
+    facts->report.time_since_last_report_sec = 0.0f;
     return true;
-}
-
-/* Mech already committed to combat / pursuit — ignore redundant drone→base ally pings. */
-static bool mech_discard_ally_report_while_engaged(int idx)
-{
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0)
-        return false;
-    if (cmp_ai_role[idx].role != AI_ROLE_MECH)
-        return false;
-
-    if (cmp_ai_state[idx].state == AI_STATE_ENGAGED)
-        return true;
-
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
-        && cmp_ai_task[idx].type != AI_TASK_IDLE) {
-        return true;
-    }
-    return false;
 }
 
 /* ── System main loop ─────────────────────────────────────────────────── */
@@ -227,10 +193,25 @@ static void sys_perception_process_impl(float dt)
         debug_handle_ref_format(handle_from_index(idx), listener_ref, sizeof(listener_ref));
         perception_event_t ev;
 
-        while (cmp_perception_inbox_pop(idx, &ev)) {
-            if (ev.type == PERCEPT_EVENT_ALLY_REPORT && mech_discard_ally_report_while_engaged(idx))
-                continue;
+        if (facts->sight.visible_now) {
+            facts->sight.time_since_last_seen_sec = 0.0f;
+        } else {
+            facts->sight.time_since_last_seen_sec += dt;
+        }
+        if (facts->hearing.has_last_heard) {
+            facts->hearing.time_since_last_heard_sec += dt;
+        }
+        if (facts->report.has_last_report) {
+            facts->report.time_since_last_report_sec += dt;
+        }
 
+        /* Frame edge signals are recomputed from events consumed this tick. */
+        facts->hearing.heard_now = false;
+        facts->hearing.heard_loc = location_point_invalid();
+        facts->report.reported_now = false;
+        facts->report.report_loc = location_point_invalid();
+
+        while (cmp_perception_inbox_pop(idx, &ev)) {
             if (ev.type == PERCEPT_EVENT_ALLY_REPORT) {
                 char reporter_ref[128] = {0};
                 char subject_ref[128] = {0};
@@ -277,11 +258,11 @@ static void sys_perception_process_impl(float dt)
                     break;
             }
 #if DEBUG_BUILD
-            int target_room = (int)location_area_room_for_graph(&facts->target.area);
+            int target_room = (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area);
             PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                           "perception/processor: listener=%s post_state=%d target_valid=%d target_room=%d\n",
+                           "perception/processor: listener=%s post_state=%d visible_now=%d target_room=%d\n",
                            listener_ref, (int)cmp_ai_state[idx].state,
-                           facts->target_valid ? 1 : 0, target_room);
+                           facts->sight.visible_now ? 1 : 0, target_room);
 #endif
         }
     }
