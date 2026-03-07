@@ -2,7 +2,7 @@
 
 #if DEBUG_BUILD
 
-/* `run test` — one-shot local test setup (visibility off, free cam, nav target, AI log,
+/* `run test` — one-shot local test setup (visibility off, free cam, nav target tool, AI log,
  * nav-plan overlay on). */
 
 static void handle_run_test(const char* args)
@@ -11,7 +11,7 @@ static void handle_run_test(const char* args)
     debug_command("set visibility_culling 0");
     debug_command("set free_cam_zoom 1");
     debug_command("set free_cam 1");
-    debug_command("set nav_target ai_nav");
+    debug_command("set nav_target_tool ai_nav exact point");
     debug_command("set ai_log 1");
     debug_command("set show_nav_plan 1");
 }

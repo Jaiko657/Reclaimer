@@ -8,7 +8,7 @@
 
 static float g_time_scale = 1.0f;
 static bool g_paused = false;
-static uint32_t g_step_ticks = 0;
+static uint32_t g_run_ticks_remaining = 0;
 
 void engine_debug_time_set_scale(float scale)
 {
@@ -31,18 +31,30 @@ bool engine_debug_time_get_paused(void)
     return g_paused;
 }
 
-void engine_debug_time_queue_step_ticks(uint32_t tick_count)
+void engine_debug_time_run_for_ticks(uint32_t tick_count)
 {
     if (tick_count == 0) return;
-    g_paused = true;
-    g_step_ticks += tick_count;
+    g_run_ticks_remaining += tick_count;
+    g_paused = false;
 }
 
-uint32_t engine_debug_time_consume_step_ticks(void)
+bool engine_debug_time_should_tick_when_paused(void)
 {
-    uint32_t tick_count = g_step_ticks;
-    g_step_ticks = 0;
-    return tick_count;
+    return !g_paused || g_run_ticks_remaining > 0;
+}
+
+void engine_debug_time_on_tick_advanced(void)
+{
+    if (g_run_ticks_remaining == 0) return;
+    g_run_ticks_remaining--;
+    if (g_run_ticks_remaining == 0) {
+        g_paused = true;
+    }
+}
+
+uint32_t engine_debug_time_get_run_ticks_remaining(void)
+{
+    return g_run_ticks_remaining;
 }
 
 float engine_debug_time_scale_frame_dt(float frame_dt)
@@ -85,24 +97,24 @@ static void handle_get_engine_pause(const char* args)
     dbgcmd_replyf("engine_pause: %s\n", engine_debug_time_get_paused() ? "true" : "false");
 }
 
-static void handle_run_engine_step_ticks(const char* args)
+static void handle_run_engine_run_ticks(const char* args)
 {
     unsigned int tick_count = 1;
     if (args && *skip_ws(args)) {
         if (sscanf(args, "%u", &tick_count) != 1 || tick_count == 0) {
-            dbgcmd_replyf("usage: run engine_step_ticks [count>0]\n");
+            dbgcmd_replyf("usage: run engine_run_ticks [count>0]\n");
             return;
         }
     }
 
-    engine_debug_time_queue_step_ticks((uint32_t)tick_count);
-    dbgcmd_replyf("engine_step_ticks: queued %u\n", tick_count);
+    engine_debug_time_run_for_ticks((uint32_t)tick_count);
+    dbgcmd_replyf("engine_run_ticks: queued %u\n", tick_count);
 }
 
-static void handle_get_engine_step_ticks(const char* args)
+static void handle_get_engine_run_ticks(const char* args)
 {
     (void)args;
-    dbgcmd_replyf("engine_step_ticks: %u\n", g_step_ticks);
+    dbgcmd_replyf("engine_run_ticks: %u\n", g_run_ticks_remaining);
 }
 
 void debug_command_register_time_control(void)
@@ -111,8 +123,8 @@ void debug_command_register_time_control(void)
     dbgcmd_register_get("engine_time_scale", handle_get_engine_time_scale);
     dbgcmd_register_set("engine_pause", handle_set_engine_pause);
     dbgcmd_register_get("engine_pause", handle_get_engine_pause);
-    dbgcmd_register_get("engine_step_ticks", handle_get_engine_step_ticks);
-    dbgcmd_register_run("engine_step_ticks", handle_run_engine_step_ticks);
+    dbgcmd_register_get("engine_run_ticks", handle_get_engine_run_ticks);
+    dbgcmd_register_run("engine_run_ticks", handle_run_engine_run_ticks);
 }
 
 #endif

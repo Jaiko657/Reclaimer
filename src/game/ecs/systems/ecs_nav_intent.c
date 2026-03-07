@@ -7,6 +7,7 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/time/time.h"
 #include "engine/core/logger/logger.h"
+#include "engine/debug/profile_trace/profiler_trace.h"
 #include "engine/services/navigation/navigation.h"
 #include "engine/services/navigation/nav_dynamic_occupancy.h"
 #include "engine/world/world_areas.h"
@@ -19,6 +20,11 @@
 
 static nav_dynamic_occupancy_t g_nav_dyn_occ_scratch = {0};
 static bool g_nav_dyn_occ_scratch_init = false;
+
+#if DEBUG_BUILD
+static int g_nav_follow_last_room[ECS_MAX_ENTITIES];
+static bool g_nav_follow_last_room_init = false;
+#endif
 
 static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
 {
@@ -62,6 +68,11 @@ static const char* nav_result_str(nav_result_t r)
         case NAV_RESULT_INVALID_QUERY:   return "INVALID_QUERY";
         default:                         return "?";
     }
+}
+
+static bool nav_intent_debug_logging_enabled(void)
+{
+    return ai_debug_get_logging() || nav_plan_debug_get_logging();
 }
 #endif
 
@@ -164,6 +175,7 @@ static uint8_t nav_extra_cost_room_scoped(float cx, float cy, float hx, float hy
 
 static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
 {
+    ProfilerSubscopeHandle rebuild_scope = PROFILE_SUB_BEGIN("nav_rebuild_path");
     float hx = 0.0f;
     float hy = 0.0f;
     if (ecs_mask[idx] & CMP_MASK(CMP_COL)) {
@@ -175,8 +187,10 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
         nav_dynamic_occupancy_init(&g_nav_dyn_occ_scratch);
         g_nav_dyn_occ_scratch_init = true;
     }
+    ProfilerSubscopeHandle dyn_occ_scope = PROFILE_SUB_BEGIN("dynamic_occupancy_build");
     const bool dyn_occ_ready = nav_dynamic_occupancy_build(
         &g_nav_dyn_occ_scratch, idx, nav->nav_room_id, nav->nav_exit_room_id);
+    PROFILE_SUB_END(dyn_occ_scope);
 
     nav_walk_ctx_t walk_ctx = {
         .room = { nav->nav_room_id, nav->nav_exit_room_id },
@@ -201,7 +215,9 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
 #if DEBUG_BUILD
     double t0 = time_now();
 #endif
+    ProfilerSubscopeHandle astar_scope = PROFILE_SUB_BEGIN("nav_find_path");
     nav_result_t result = nav_find_path(&query, &nav->path);
+    PROFILE_SUB_END(astar_scope);
 #if DEBUG_BUILD
     double t1 = time_now();
     nav_dynamic_occupancy_stats_t dyn_stats = {0};
@@ -218,7 +234,7 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
     nav->astar_rebuild_bucket += 1u;
 
 #if DEBUG_BUILD
-    if (ai_debug_get_logging()) {
+    if (nav_intent_debug_logging_enabled()) {
         const char* scope = use_room_scope ? "scoped" : "global";
         const double ms = (t1 - t0) * 1000.0;
         char dextra[192] = "";
@@ -288,7 +304,7 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
     if (result == NAV_RESULT_OK) {
         nav->status = NAV_INTENT_ACTIVE;
 #if DEBUG_BUILD
-        if (ai_debug_get_logging()) {
+        if (nav_intent_debug_logging_enabled()) {
             const char* ent_name = "(unnamed)";
             if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
                 ent_name = cmp_name[idx].name;
@@ -312,15 +328,38 @@ static void nav_rebuild_path(int idx, cmp_nav_intent_t* nav)
             }
         }
 #endif
+        PROFILE_SUB_END(rebuild_scope);
         return;
     }
     if (result == NAV_RESULT_ALREADY_THERE) {
         nav->status = NAV_INTENT_REACHED;
+#if DEBUG_BUILD
+        if (nav_intent_debug_logging_enabled()) {
+            LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                 "nav_intent %s reached goal immediately pos=(%.1f,%.1f) goal=(%.1f,%.1f)",
+                 nav_intent_entity_label(idx),
+                 cmp_pos[idx].x, cmp_pos[idx].y,
+                 nav->goal_x, nav->goal_y);
+        }
+#endif
+        PROFILE_SUB_END(rebuild_scope);
         return;
     }
 
     nav->status = NAV_INTENT_FAILED;
     nav->fail_count += 1;
+#if DEBUG_BUILD
+    if (nav_intent_debug_logging_enabled()) {
+        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+             "nav_intent %s rebuild failed result=%s fails=%d goal=(%.1f,%.1f) room=%d exit=%d",
+             nav_intent_entity_label(idx),
+             nav_result_str(result),
+             nav->fail_count,
+             nav->goal_x, nav->goal_y,
+             nav->nav_room_id, nav->nav_exit_room_id);
+    }
+#endif
+    PROFILE_SUB_END(rebuild_scope);
 }
 
 void sys_nav_intent_update(float dt)
@@ -350,6 +389,19 @@ void sys_nav_intent_update(float dt)
         if (nav_reached_goal(idx, nav)) {
             nav->status = NAV_INTENT_REACHED;
             nav_stop(idx);
+#if DEBUG_BUILD
+            if (nav_intent_debug_logging_enabled()) {
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "nav_intent %s reached goal pos=(%.1f,%.1f) goal=(%.1f,%.1f)",
+                     nav_intent_entity_label(idx),
+                     cmp_pos[idx].x, cmp_pos[idx].y,
+                     nav->goal_x, nav->goal_y);
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "nav_intent %s reached_goal_target=(%.1f,%.1f)",
+                     nav_intent_entity_label(idx),
+                     nav->goal_x, nav->goal_y);
+            }
+#endif
             continue;
         }
 
@@ -370,7 +422,7 @@ void sys_nav_intent_update(float dt)
                repath logic instead of forcing a rebuild every frame. */
             if (nav->world_gen != world_map_generation()) {
 #if DEBUG_BUILD
-                if (ai_debug_get_logging()) {
+                if (nav_intent_debug_logging_enabled()) {
                     LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
                          "repath %s reason=map_gen old=%u new=%u",
                          nav_intent_entity_label(idx),
@@ -386,7 +438,7 @@ void sys_nav_intent_update(float dt)
                 nav->status = NAV_INTENT_PENDING;
             } else if (nav->stuck_timer_sec >= nav->stuck_timeout_sec && nav->repath_timer_sec <= 0.0f) {
 #if DEBUG_BUILD
-                if (ai_debug_get_logging()) {
+                if (nav_intent_debug_logging_enabled()) {
                     LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
                          "repath %s reason=stuck timer=%.2f timeout=%.2f cooldown=%.2f",
                          nav_intent_entity_label(idx),
@@ -406,7 +458,9 @@ void sys_nav_intent_update(float dt)
         }
 
         if (nav->status == NAV_INTENT_PENDING) {
+            ProfilerSubscopeHandle pending_scope = PROFILE_SUB_BEGIN("pending_rebuild");
             nav_rebuild_path(idx, nav);
+            PROFILE_SUB_END(pending_scope);
         }
     }
 }
@@ -414,6 +468,15 @@ void sys_nav_intent_update(float dt)
 void sys_nav_follow_path(float dt)
 {
     const float DIRECTION_CHANGE_TIME = 0.04f;  /* 40ms hysteresis like player controller */
+
+#if DEBUG_BUILD
+    if (!g_nav_follow_last_room_init) {
+        for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+            g_nav_follow_last_room[i] = ROOM_ID_INVALID;
+        }
+        g_nav_follow_last_room_init = true;
+    }
+#endif
 
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
@@ -424,6 +487,9 @@ void sys_nav_follow_path(float dt)
         cmp_velocity_t* vel = &cmp_vel[idx];
         if (nav->status != NAV_INTENT_ACTIVE) {
             nav_stop(idx);
+#if DEBUG_BUILD
+            g_nav_follow_last_room[idx] = ROOM_ID_INVALID;
+#endif
             continue;
         }
 
@@ -432,7 +498,24 @@ void sys_nav_follow_path(float dt)
         if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
             ent_name = cmp_name[idx].name;
 
-        bool is_logging = ai_debug_get_logging();
+        bool is_logging = nav_intent_debug_logging_enabled();
+        const int current_room = world_areas_room_id_for_nav_walk(cmp_pos[idx].x, cmp_pos[idx].y);
+        if (is_logging) {
+            const int prev_room = g_nav_follow_last_room[idx];
+            if (prev_room != current_room) {
+                if (prev_room != ROOM_ID_INVALID) {
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                         "follow %s room_transition room%d -> room%d pos=(%.1f,%.1f)",
+                         ent_name, prev_room, current_room, cmp_pos[idx].x, cmp_pos[idx].y);
+                } else {
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                         "follow %s room_start room%d pos=(%.1f,%.1f)",
+                         ent_name, current_room, cmp_pos[idx].x, cmp_pos[idx].y);
+                }
+            }
+        }
+        g_nav_follow_last_room[idx] = current_room;
+
         if (is_logging && nav->waypoint_index == 0) {
             LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
                  "follow %s starting: waypoint_idx=0 point_count=%d pos=(%.1f,%.1f) move_speed=%.1f",
@@ -493,6 +576,23 @@ void sys_nav_follow_path(float dt)
 #endif
             nav->status = nav_reached_goal(idx, nav) ? NAV_INTENT_REACHED : NAV_INTENT_FAILED;
             nav_stop(idx);
+#if DEBUG_BUILD
+            if (is_logging) {
+                LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                     "nav_intent %s %s after waypoint exhaustion pos=(%.1f,%.1f) goal=(%.1f,%.1f) waypoint_idx=%d point_count=%d",
+                     ent_name,
+                     nav->status == NAV_INTENT_REACHED ? "reached goal" : "failed goal",
+                     cmp_pos[idx].x, cmp_pos[idx].y,
+                     nav->goal_x, nav->goal_y,
+                     nav->waypoint_index, nav->path.point_count);
+                if (nav->status == NAV_INTENT_REACHED) {
+                    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+                         "nav_intent %s reached_goal_target=(%.1f,%.1f)",
+                         ent_name,
+                         nav->goal_x, nav->goal_y);
+                }
+            }
+#endif
             continue;
         }
 

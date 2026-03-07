@@ -95,6 +95,39 @@ static void nav_plan_log_replan(int idx, int current_room,
          plan->strategic_route.count,
          plan->route_valid ? 1 : 0);
 }
+
+static void nav_plan_log_route_details(int idx, int current_room, const cmp_nav_plan_t* plan)
+{
+    if (!g_nav_plan_log || !plan) return;
+
+    if (!plan->route_valid || !plan->strategic_route.reachable || plan->strategic_route.count == 0) {
+        LOGC(LOGCAT_NAV, LOG_LVL_DEBUG,
+             "route_steps %s: unreachable room%d -> room%d",
+             nav_plan_entity_label(idx),
+             current_room,
+             (int)location_area_room_for_graph(&plan->strategic_goal.area));
+        return;
+    }
+
+    char route[512];
+    int off = snprintf(route, sizeof(route), "route_steps %s:", nav_plan_entity_label(idx));
+    if (off < 0 || off >= (int)sizeof(route)) return;
+
+    for (int i = 0; i < plan->strategic_route.count && off < (int)sizeof(route); ++i) {
+        const room_graph_step_t* step = &plan->strategic_route.steps[i];
+        off += snprintf(route + off, sizeof(route) - (size_t)off,
+                        "%s room%d", i == 0 ? "" : " ->", step->room_id);
+        if (off < 0 || off >= (int)sizeof(route)) break;
+        if (step->connector_id >= 0) {
+            off += snprintf(route + off, sizeof(route) - (size_t)off,
+                            "(door%d)", step->connector_id);
+            if (off < 0 || off >= (int)sizeof(route)) break;
+        }
+    }
+
+    route[sizeof(route) - 1] = '\0';
+    LOGC(LOGCAT_NAV, LOG_LVL_DEBUG, "%s", route);
+}
 #endif
 
 /* ====================================================================
@@ -230,6 +263,7 @@ void sys_nav_plan_strategic(float dt)
                      plan->strategic_route.count,
                      plan->strategic_step_index,
                      (t1 - t0) * 1000.0);
+                nav_plan_log_route_details(idx, current_room, plan);
             }
 #endif
         }

@@ -22,14 +22,16 @@ struct platform_window {
 
 static platform_window g_window = {0};
 static int g_target_fps = 60;
-static int g_headless_max_ticks = 600;
+static int g_ticks_remaining = 0;
+static bool g_exit_requested = false;
 
 void platform_headless_set_max_ticks(int ticks)
 {
     if (ticks > 0) {
-        g_headless_max_ticks = ticks;
+        g_ticks_remaining = ticks;
     }
 }
+
 static void log_working_dir(void)
 {
     char buf[PATH_MAX];
@@ -40,6 +42,8 @@ static void log_working_dir(void)
 
 void platform_init(void)
 {
+    g_ticks_remaining = 0;
+    g_exit_requested = false;
     // Normalize CWD so relative paths like "assets/..." work when running build/src/game_headless.
     char exe[PATH_MAX];
     ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
@@ -76,21 +80,22 @@ bool platform_window_ready(const platform_window* window)
 
 bool platform_window_should_close(const platform_window* window)
 {
-    static int frames = 0;
-    static int max_frames = -1;
     (void)window;
-
-    if (max_frames < 0) {
-        max_frames = g_headless_max_ticks;
-        if (max_frames <= 0) max_frames = 1;
+    if (g_exit_requested) return true;
+    if (g_ticks_remaining > 0) {
+        if (--g_ticks_remaining == 0) return true;
     }
-
-    return (frames++ >= max_frames);
+    return false;
 }
 
 bool platform_should_close(void)
 {
     return platform_window_should_close(&g_window);
+}
+
+void platform_request_exit(void)
+{
+    g_exit_requested = true;
 }
 
 int platform_window_width(const platform_window* window)
@@ -105,6 +110,7 @@ int platform_window_height(const platform_window* window)
 
 void platform_poll_events(void)
 {
+    // Headless runs event loop as fast as possible - no sleeping
 }
 
 bool platform_dir_exists(const char* path)

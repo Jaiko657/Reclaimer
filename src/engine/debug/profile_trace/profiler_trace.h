@@ -6,6 +6,15 @@
 #define PROF_TRACE_ENABLE_JSON  (1 << 0)
 
 typedef struct render_view_t render_view_t;
+typedef struct {
+    int tid;
+    uint32_t frame_id;
+    uint32_t depth;
+    bool active;
+} ProfilerSubscopeHandle;
+
+#define PROFILE_SUB_BEGIN(name) profiler_subsystem_begin(name)
+#define PROFILE_SUB_END(handle) profiler_subsystem_end((handle))
 
 typedef enum {
     PROF_TRACE_METRIC_TICK = 0,
@@ -34,6 +43,8 @@ void prof_trace_overlay_set(bool v);
 bool prof_trace_overlay_get(void);
 void prof_trace_overlay_draw(void);
 void prof_trace_overlay_layer(const render_view_t* view, void* data);
+void prof_trace_subsystems_set(bool enabled);
+bool prof_trace_subsystems_get(void);
 
 void prof_trace_frame_begin(uint32_t frame_id);
 void prof_trace_frame_end(uint32_t frame_id);
@@ -46,6 +57,8 @@ void prof_trace_phase_begin(int tid, uint32_t frame_id, const char* phase_name);
 void prof_trace_phase_end(int tid, uint32_t frame_id);
 void prof_trace_system_begin(int tid, uint32_t frame_id, const char* system_name);
 void prof_trace_system_end(int tid, uint32_t frame_id);
+ProfilerSubscopeHandle profiler_subsystem_begin(const char* subsystem_name);
+void profiler_subsystem_end(ProfilerSubscopeHandle handle);
 
 #else
 
@@ -79,6 +92,12 @@ static inline void prof_trace_overlay_draw(void)
 static inline void prof_trace_overlay_layer(const render_view_t* view, void* data)
 { (void)view; (void)data; }
 
+static inline void prof_trace_subsystems_set(bool enabled)
+{ (void)enabled; }
+
+static inline bool prof_trace_subsystems_get(void)
+{ return false; }
+
 static inline void prof_trace_frame_begin(uint32_t frame_id)
 { (void)frame_id; }
 
@@ -111,5 +130,19 @@ static inline void prof_trace_system_begin(int tid, uint32_t frame_id, const cha
 
 static inline void prof_trace_system_end(int tid, uint32_t frame_id)
 { (void)tid; (void)frame_id; }
+
+static inline ProfilerSubscopeHandle profiler_subsystem_begin(const char* subsystem_name)
+{
+    (void)subsystem_name;
+    return (ProfilerSubscopeHandle){
+        .tid = 0,
+        .frame_id = 0,
+        .depth = 0,
+        .active = false,
+    };
+}
+
+static inline void profiler_subsystem_end(ProfilerSubscopeHandle handle)
+{ (void)handle; }
 
 #endif

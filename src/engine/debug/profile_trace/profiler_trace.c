@@ -37,6 +37,7 @@ typedef struct {
     uint64_t start_us_abs;
     uint64_t json_start_us;
     uint32_t frame_id;
+    int kind;
     int metric_id;
     bool json_record;
 } prof_trace_stack_entry_t;
@@ -55,7 +56,8 @@ typedef struct {
 typedef enum {
     PROF_TRACE_NODE_ROOT = 0,
     PROF_TRACE_NODE_PHASE,
-    PROF_TRACE_NODE_SYSTEM
+    PROF_TRACE_NODE_SYSTEM,
+    PROF_TRACE_NODE_SUBSYSTEM
 } prof_trace_node_kind_t;
 
 typedef struct {
@@ -82,6 +84,7 @@ static uint64_t g_base_us = 0;
 static int g_flags = 0;
 static int g_auto_index = 0;
 static bool g_show_overlay = false;
+static bool g_enable_subsystems = false;
 static uint32_t g_live_window_samples = 60;
 static prof_trace_metric_node_t g_metric_nodes[PROF_TRACE_METRIC_NODE_CAP];
 static size_t g_metric_node_count = 0;
@@ -256,6 +259,7 @@ static void prof_trace_push(int tid, prof_trace_node_kind_t kind,
         .start_us_abs = now_us,
         .json_start_us = now_us - g_base_us,
         .frame_id = frame_id,
+        .kind = kind,
         .metric_id = metric_id,
         .json_record = prof_trace_json_is_enabled(),
     };
@@ -467,6 +471,16 @@ bool prof_trace_overlay_get(void)
     return g_show_overlay;
 }
 
+void prof_trace_subsystems_set(bool enabled)
+{
+    g_enable_subsystems = enabled;
+}
+
+bool prof_trace_subsystems_get(void)
+{
+    return g_enable_subsystems;
+}
+
 static const char* prof_trace_metric_display_name(const prof_trace_metric_node_t* node)
 {
     if (!node) return "(unknown)";
@@ -489,7 +503,8 @@ static void prof_trace_overlay_reset_config(void)
     }
 
     for (size_t i = 0; i < g_metric_node_count; ++i) {
-        if (g_metric_nodes[i].kind == PROF_TRACE_NODE_PHASE) {
+        if (g_metric_nodes[i].kind == PROF_TRACE_NODE_PHASE ||
+            g_metric_nodes[i].kind == PROF_TRACE_NODE_SYSTEM) {
             g_metric_nodes[i].overlay_show_children = false;
         }
     }
@@ -557,7 +572,7 @@ static size_t prof_trace_overlay_collect_rows_for_parent(int parent_id, int inde
         if (row_count >= row_cap) return row_count;
         if (prof_trace_overlay_append_row((int)i, indent, rows, row_cap, &row_count)) {
         }
-        if (parent->overlay_show_children && node->kind == PROF_TRACE_NODE_PHASE && node->overlay_show_children) {
+        if (parent->overlay_show_children && node->overlay_show_children) {
             row_count = prof_trace_overlay_collect_rows_for_parent((int)i, indent + 1, rows, row_cap, row_count);
         }
     }
@@ -727,6 +742,51 @@ void prof_trace_system_end(int tid, uint32_t frame_id)
     prof_trace_pop(tid);
 }
 
+ProfilerSubscopeHandle profiler_subsystem_begin(const char* subsystem_name)
+{
+    if (!g_enable_subsystems) return (ProfilerSubscopeHandle){0};
+
+    const int stack_search_order[2] = {1, 2};
+    for (size_t i = 0; i < 2; ++i) {
+        int tid = stack_search_order[i];
+        size_t* count = prof_trace_stack_count_for_tid(tid);
+        if (!count || *count == 0) continue;
+
+        prof_trace_stack_entry_t* stack = prof_trace_stack_for_tid(tid);
+        prof_trace_stack_entry_t top = stack[*count - 1];
+        if (top.kind != PROF_TRACE_NODE_SYSTEM && top.kind != PROF_TRACE_NODE_SUBSYSTEM) continue;
+
+        prof_trace_push(tid, PROF_TRACE_NODE_SUBSYSTEM, "subsystem", subsystem_name, top.frame_id);
+        size_t* new_count = prof_trace_stack_count_for_tid(tid);
+        if (!new_count || *new_count == 0) return (ProfilerSubscopeHandle){0};
+
+        return (ProfilerSubscopeHandle){
+            .tid = tid,
+            .frame_id = top.frame_id,
+            .depth = (uint32_t)(*new_count),
+            .active = true,
+        };
+    }
+
+    return (ProfilerSubscopeHandle){0};
+}
+
+void profiler_subsystem_end(ProfilerSubscopeHandle handle)
+{
+    if (!handle.active) return;
+
+    size_t* count = prof_trace_stack_count_for_tid(handle.tid);
+    if (!count || *count == 0) return;
+
+    prof_trace_stack_entry_t* stack = prof_trace_stack_for_tid(handle.tid);
+    prof_trace_stack_entry_t top = stack[*count - 1];
+    if (top.kind != PROF_TRACE_NODE_SUBSYSTEM) return;
+    if (top.frame_id != handle.frame_id) return;
+    if ((uint32_t)(*count) != handle.depth) return;
+
+    prof_trace_pop(handle.tid);
+}
+
 #include "engine/debug/debug_commands/debug_command_registry.h"
 
 static bool trace_next_prefix(char* out_prefix, size_t cap)
@@ -809,6 +869,19 @@ static void handle_get_show_profiler_overlay(const char* args)
     dbgcmd_replyf("show_profiler_overlay: %s\n", prof_trace_overlay_get() ? "true" : "false");
 }
 
+static void handle_set_profiler_subsystems(const char* args)
+{
+    int v = 0;
+    sscanf(args, "%d", &v);
+    prof_trace_subsystems_set(v != 0);
+}
+
+static void handle_get_profiler_subsystems(const char* args)
+{
+    (void)args;
+    dbgcmd_replyf("profiler_subsystems: %s\n", prof_trace_subsystems_get() ? "true" : "false");
+}
+
 static void handle_set_profiler_overlay_roots(const char* args)
 {
     char mode[32] = {0};
@@ -881,6 +954,46 @@ static void handle_set_profiler_overlay_systems(const char* args)
     g_metric_nodes[phase_id].overlay_show_children = enabled != 0;
 }
 
+static int prof_trace_overlay_system_id_from_name(int phase_id, const char* system_name)
+{
+    if (phase_id < 0 || !system_name || !*system_name) return -1;
+    int tid = g_metric_nodes[phase_id].tid;
+    return prof_trace_metric_node_find(system_name, PROF_TRACE_NODE_SYSTEM, tid, phase_id);
+}
+
+static void handle_set_profiler_overlay_subsystems(const char* args)
+{
+    char root_name[32] = {0};
+    char phase_name[64] = {0};
+    char system_name[64] = {0};
+    int enabled = 0;
+    if (sscanf(args, "%31s %63s %63s %d", root_name, phase_name, system_name, &enabled) != 4) {
+        dbgcmd_replyf("usage: set profiler_overlay_subsystems <tick|present> <PHASE_NAME> <SYSTEM_NAME> <0|1>\n");
+        return;
+    }
+
+    int root_id = prof_trace_overlay_root_id_from_token(root_name);
+    if (root_id < 0) {
+        dbgcmd_replyf("unknown profiler root: %s\n", root_name);
+        return;
+    }
+    int phase_id = prof_trace_overlay_phase_id_from_name(root_id, phase_name);
+    if (phase_id < 0) {
+        dbgcmd_replyf("unknown profiler phase under %s: %s\n", root_name, phase_name);
+        return;
+    }
+    int system_id = prof_trace_overlay_system_id_from_name(phase_id, system_name);
+    if (system_id < 0) {
+        dbgcmd_replyf("unknown profiler system under %s/%s: %s\n", root_name, phase_name, system_name);
+        return;
+    }
+
+    g_metric_nodes[root_id].overlay_visible = true;
+    g_metric_nodes[root_id].overlay_show_children = true;
+    g_metric_nodes[phase_id].overlay_show_children = true;
+    g_metric_nodes[system_id].overlay_show_children = enabled != 0;
+}
+
 static void handle_get_profiler_overlay_config(const char* args)
 {
     (void)args;
@@ -904,8 +1017,16 @@ static void handle_get_profiler_overlay_config(const char* args)
             dbgcmd_replyf("  %s systems=%s\n",
                           node->name,
                           node->overlay_show_children ? "true" : "false");
+            for (size_t j = 0; j < g_metric_node_count; ++j) {
+                prof_trace_metric_node_t* sys = &g_metric_nodes[j];
+                if (sys->parent_id != (int)i || sys->kind != PROF_TRACE_NODE_SYSTEM) continue;
+                dbgcmd_replyf("    %s subsystems=%s\n",
+                              sys->name,
+                              sys->overlay_show_children ? "true" : "false");
+            }
         }
     }
+    dbgcmd_replyf("subsystems_enabled=%s\n", prof_trace_subsystems_get() ? "true" : "false");
 }
 
 static void handle_run_profiler_overlay_reset(const char* args)
@@ -935,11 +1056,14 @@ void debug_command_register_profiler(void)
 {
     dbgcmd_register_set("show_profiler_overlay", handle_set_show_profiler_overlay);
     dbgcmd_register_get("show_profiler_overlay", handle_get_show_profiler_overlay);
+    dbgcmd_register_set("profiler_subsystems", handle_set_profiler_subsystems);
+    dbgcmd_register_get("profiler_subsystems", handle_get_profiler_subsystems);
     dbgcmd_register_set("profiler_window_samples", handle_set_profiler_window_samples);
     dbgcmd_register_get("profiler_window_samples", handle_get_profiler_window_samples);
     dbgcmd_register_set("profiler_overlay_roots", handle_set_profiler_overlay_roots);
     dbgcmd_register_set("profiler_overlay_phases", handle_set_profiler_overlay_phases);
     dbgcmd_register_set("profiler_overlay_systems", handle_set_profiler_overlay_systems);
+    dbgcmd_register_set("profiler_overlay_subsystems", handle_set_profiler_overlay_subsystems);
     dbgcmd_register_get("profiler_overlay_config", handle_get_profiler_overlay_config);
     dbgcmd_register_run("profiler_overlay_reset", handle_run_profiler_overlay_reset);
     dbgcmd_register_run("trace_start", handle_run_trace_start);

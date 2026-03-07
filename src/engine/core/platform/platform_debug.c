@@ -23,10 +23,18 @@ static void handle_get_platform_fps(const char* args)
     dbgcmd_replyf("platform_fps: %d\n", fps);
 }
 
+static void handle_run_platform_exit(const char* args)
+{
+    (void)args;
+    platform_request_exit();
+    dbgcmd_replyf("platform_exit: requested\n");
+}
+
 void debug_command_register_platform(void)
 {
     dbgcmd_register_set("platform_fps", handle_set_platform_fps);
     dbgcmd_register_get("platform_fps", handle_get_platform_fps);
+    dbgcmd_register_run("platform_exit", handle_run_platform_exit);
 }
 
 #endif

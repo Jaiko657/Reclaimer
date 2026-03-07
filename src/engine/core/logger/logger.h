@@ -18,6 +18,9 @@ typedef struct {
 } log_cat_t;
 
 typedef void (*log_sink_fn)(log_level_t lvl, const log_cat_t* cat, const char* fmt, va_list ap);
+#if DEBUG_BUILD
+typedef void (*log_debug_tap_fn)(log_level_t lvl, const log_cat_t* cat, const char* msg);
+#endif
 
 // Core API
 void log_set_sink(log_sink_fn sink);
@@ -37,6 +40,12 @@ void log_clear_category_deny(void);
 void log_clear_category_filters(void);
 void log_get_category_allow_csv(char* out, size_t out_cap);
 void log_get_category_deny_csv(char* out, size_t out_cap);
+
+#if DEBUG_BUILD
+void log_set_debug_tap(log_debug_tap_fn tap);
+#else
+static inline void log_set_debug_tap(void* tap) { (void)tap; }
+#endif
 
 // Convenience
 #define LOGC(cat, lvl, fmt, ...) do { if (log_would_log(lvl)) { log_cat_t _cat_tmp_ = (cat); log_msg((lvl), &_cat_tmp_, fmt, ##__VA_ARGS__); } } while (0)

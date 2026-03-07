@@ -7,6 +7,38 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <strings.h>
+#include <string.h>
+
+#define LOGGER_DEBUG_RECENT_CAP 32768
+
+static char s_recent_log[LOGGER_DEBUG_RECENT_CAP];
+static size_t s_recent_log_len = 0;
+
+static void logger_debug_recent_append(log_level_t lvl, const log_cat_t* cat, const char* msg)
+{
+    (void)lvl;
+    (void)cat;
+    if (!msg || msg[0] == '\0') return;
+
+    size_t msg_len = strlen(msg);
+    if (msg_len + 1 >= LOGGER_DEBUG_RECENT_CAP) {
+        msg += (msg_len + 1) - LOGGER_DEBUG_RECENT_CAP;
+        msg_len = strlen(msg);
+    }
+
+    if (s_recent_log_len + msg_len + 1 >= LOGGER_DEBUG_RECENT_CAP) {
+        size_t drop = (s_recent_log_len + msg_len + 1) - LOGGER_DEBUG_RECENT_CAP;
+        if (drop > s_recent_log_len) drop = s_recent_log_len;
+        memmove(s_recent_log, s_recent_log + drop, s_recent_log_len - drop);
+        s_recent_log_len -= drop;
+        s_recent_log[s_recent_log_len] = '\0';
+    }
+
+    memcpy(s_recent_log + s_recent_log_len, msg, msg_len);
+    s_recent_log_len += msg_len;
+    s_recent_log[s_recent_log_len++] = '\n';
+    s_recent_log[s_recent_log_len] = '\0';
+}
 
 static const char* level_to_string(log_level_t lvl)
 {
@@ -113,6 +145,29 @@ void logger_debug_clear_log_cat_filters_arg(void)
     log_clear_category_filters();
 }
 
+void logger_debug_recent_clear(void)
+{
+    s_recent_log_len = 0;
+    s_recent_log[0] = '\0';
+}
+
+bool logger_debug_recent_contains(const char* pattern)
+{
+    if (!pattern || pattern[0] == '\0') return false;
+    return strstr(s_recent_log, pattern) != NULL;
+}
+
+bool logger_debug_recent_contains_after(const char* pattern, size_t* inout_pos)
+{
+    if (!pattern || pattern[0] == '\0' || !inout_pos) return false;
+    size_t from = *inout_pos;
+    if (from > s_recent_log_len) from = 0;  // clamp if buffer was evicted/cleared
+    const char* found = strstr(s_recent_log + from, pattern);
+    if (!found) return false;
+    *inout_pos = (size_t)(found - s_recent_log) + strlen(pattern);
+    return true;
+}
+
 static void print_log_cat_filters(void)
 {
     char allow[512] = {0};
@@ -210,6 +265,7 @@ static void handle_get_log_cat_filter(const char* args)
 
 void debug_command_register_logger(void)
 {
+    log_set_debug_tap(logger_debug_recent_append);
     dbgcmd_register_set("log_level", handle_set_log_level);
     dbgcmd_register_get("log_level", handle_get_log_level);
     dbgcmd_register_set("debug_level", handle_set_log_level);

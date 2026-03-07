@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="6" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="11">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="6" height="18" tilewidth="32" tileheight="32" nextlayerid="5" nextobjectid="11">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="6" height="18">
@@ -97,7 +97,7 @@
     <property name="room_b" value="1"/>
    </properties>
   </object>
-  <object id="9" name="door_entity_1_2-a" gid="1309" x="64" y="192" width="64" height="32" visible="0">
+  <object id="9" name="door_entity_1_2-a" gid="1309" x="64" y="192" width="64" height="32">
    <properties>
     <property name="animationtype" value="proximity-door"/>
     <property name="door_tiles" value="2,5;3,5"/>
@@ -105,7 +105,7 @@
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
-  <object id="10" name="door_entity_0_1-a" gid="1309" x="64" y="352" width="64" height="32" visible="0">
+  <object id="10" name="door_entity_0_1-a" gid="1309" x="64" y="352" width="64" height="32">
    <properties>
     <property name="animationtype" value="proximity-door"/>
     <property name="door_tiles" value="2,10;3,10"/>
@@ -115,17 +115,17 @@
   </object>
  </objectgroup>
  <objectgroup id="4" name="entities">
-  <object id="2" name="thief" x="127.666" y="79.6666" width="16" height="16">
+  <object id="2" name="thief" x="154.333" y="46.3333" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/enemy_thief.ent"/>
    </properties>
   </object>
-  <object id="3" name="player" x="142.499" y="426" width="16" height="16">
+  <object id="3" name="player" x="149.166" y="124.667" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/player.ent"/>
    </properties>
   </object>
-  <object id="4" name="tardas" x="88.1668" y="260.666" width="30" height="14">
+  <object id="4" name="tardas" x="48.1668" y="95.9997" width="30" height="14">
    <properties>
     <property name="STORAGE.initial_metal" type="int" value="1"/>
     <property name="entityprefab" value="../prefabs/tardas.ent"/>

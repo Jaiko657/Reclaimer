@@ -25,9 +25,13 @@ struct platform_window {
 
 static platform_window *g_window_ptr = NULL;
 static int g_target_fps = 60;
+static int g_ticks_remaining = 0;
+static bool g_exit_requested = false;
 
 void platform_init(void)
 {
+    g_ticks_remaining = 0;
+    g_exit_requested = false;
     if (!glfwInit()) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "platform: glfwInit failed");
         return;
@@ -107,6 +111,10 @@ bool platform_window_ready(const platform_window *window)
 bool platform_window_should_close(const platform_window *window)
 {
     if (!window || !window->handle) return true;
+    if (g_exit_requested) return true;
+    if (g_ticks_remaining > 0) {
+        if (--g_ticks_remaining == 0) return true;
+    }
     return glfwWindowShouldClose(window->handle) != 0;
 }
 
@@ -134,6 +142,11 @@ void platform_poll_events(void)
 bool platform_should_close(void)
 {
     return g_window_ptr ? platform_window_should_close(g_window_ptr) : true;
+}
+
+void platform_request_exit(void)
+{
+    g_exit_requested = true;
 }
 
 bool platform_dir_exists(const char *path)
@@ -186,5 +199,7 @@ int platform_get_target_fps(void)
 
 void platform_headless_set_max_ticks(int ticks)
 {
-    (void)ticks;
+    if (ticks > 0) {
+        g_ticks_remaining = ticks;
+    }
 }

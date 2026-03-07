@@ -387,7 +387,6 @@ static bool handle_input_replay_arg(const char* value)
     return handle_cmd_arg(cmd);
 }
 
-#if defined(BACKEND_HEADLESS)
 static bool handle_ticks_arg(const char* value)
 {
     if (!value || !*value) {
@@ -401,7 +400,7 @@ static bool handle_ticks_arg(const char* value)
         return false;
     }
     platform_headless_set_max_ticks((int)ticks);
-    LOGC(LOGCAT(DBG_CMD), LOG_LVL_INFO, "engine_debug_args: headless max ticks=%ld", ticks);
+    LOGC(LOGCAT(DBG_CMD), LOG_LVL_INFO, "engine_debug_args: max ticks=%ld", ticks);
     return true;
 }
 
@@ -425,10 +424,9 @@ static bool handle_seconds_arg(const char* value)
 
     platform_headless_set_max_ticks((int)ticks);
     LOGC(LOGCAT(DBG_CMD), LOG_LVL_INFO,
-         "engine_debug_args: --seconds %.3f -> headless max ticks=%ld (60Hz)", seconds, ticks);
+         "engine_debug_args: --seconds %.3f -> max ticks=%ld (60Hz)", seconds, ticks);
     return true;
 }
-#endif
 
 static void apply_pending_debug_commands(engine_phase_t phase, void* data)
 {
@@ -451,10 +449,8 @@ static void register_all_args(void)
     engine_arg_register("input-record", handle_input_record_arg);
 #endif
     engine_arg_register("input-replay", handle_input_replay_arg);
-#if defined(BACKEND_HEADLESS)
     engine_arg_register("ticks", handle_ticks_arg);
     engine_arg_register("seconds", handle_seconds_arg);
-#endif
 }
 
 static void parse_engine_argv(int argc, char** argv)

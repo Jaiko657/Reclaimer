@@ -1,5 +1,6 @@
 #include "engine/services/navigation/navigation.h"
 
+#include "engine/debug/profile_trace/profiler_trace.h"
 #include "engine/world/world_query.h"
 #include "engine/world/world_areas.h"
 
@@ -22,9 +23,16 @@ typedef struct {
     float g;
     float f;
     int parent;
+    int heap_index;
     unsigned char open;
     unsigned char closed;
 } nav_node_t;
+
+typedef struct {
+    int* items;
+    int count;
+    int capacity;
+} nav_open_heap_t;
 
 static void nav_cell_center(int sx, int sy, int ss, float* out_x, float* out_y)
 {
@@ -281,18 +289,112 @@ static void nav_cost_grid_ensure(int grid_w, int grid_h, int ss)
     g_cost_gen = cur_gen;
 }
 
-static int nav_find_open_min(const nav_node_t* nodes, int count)
+static void nav_open_heap_swap(nav_open_heap_t* heap, nav_node_t* nodes, int a, int b)
 {
-    float best_f = FLT_MAX;
-    int best_idx = -1;
-    for (int i = 0; i < count; ++i) {
-        if (!nodes[i].open || nodes[i].closed) continue;
-        if (nodes[i].f < best_f) {
-            best_f = nodes[i].f;
-            best_idx = i;
-        }
+    int tmp = heap->items[a];
+    heap->items[a] = heap->items[b];
+    heap->items[b] = tmp;
+    nodes[heap->items[a]].heap_index = a;
+    nodes[heap->items[b]].heap_index = b;
+}
+
+static bool nav_open_heap_less(const nav_node_t* nodes, int lhs_idx, int rhs_idx)
+{
+    const nav_node_t* lhs = &nodes[lhs_idx];
+    const nav_node_t* rhs = &nodes[rhs_idx];
+    if (lhs->f < rhs->f) return true;
+    if (lhs->f > rhs->f) return false;
+    return lhs->g < rhs->g;
+}
+
+static void nav_open_heap_sift_up(nav_open_heap_t* heap, nav_node_t* nodes, int idx)
+{
+    while (idx > 0) {
+        int parent = (idx - 1) / 2;
+        if (!nav_open_heap_less(nodes, heap->items[idx], heap->items[parent])) break;
+        nav_open_heap_swap(heap, nodes, idx, parent);
+        idx = parent;
     }
-    return best_idx;
+}
+
+static void nav_open_heap_sift_down(nav_open_heap_t* heap, nav_node_t* nodes, int idx)
+{
+    while (1) {
+        int left = idx * 2 + 1;
+        int right = left + 1;
+        int smallest = idx;
+
+        if (left < heap->count
+            && nav_open_heap_less(nodes, heap->items[left], heap->items[smallest])) {
+            smallest = left;
+        }
+        if (right < heap->count
+            && nav_open_heap_less(nodes, heap->items[right], heap->items[smallest])) {
+            smallest = right;
+        }
+        if (smallest == idx) break;
+
+        nav_open_heap_swap(heap, nodes, idx, smallest);
+        idx = smallest;
+    }
+}
+
+static bool nav_open_heap_init(nav_open_heap_t* heap, int capacity)
+{
+    if (!heap || capacity <= 0) return false;
+    heap->items = (int*)malloc((size_t)capacity * sizeof(int));
+    if (!heap->items) {
+        heap->count = 0;
+        heap->capacity = 0;
+        return false;
+    }
+    heap->count = 0;
+    heap->capacity = capacity;
+    return true;
+}
+
+static void nav_open_heap_shutdown(nav_open_heap_t* heap)
+{
+    if (!heap) return;
+    free(heap->items);
+    heap->items = NULL;
+    heap->count = 0;
+    heap->capacity = 0;
+}
+
+static bool nav_open_heap_push(nav_open_heap_t* heap, nav_node_t* nodes, int node_idx)
+{
+    if (!heap || !nodes || node_idx < 0) return false;
+    if (heap->count >= heap->capacity) return false;
+
+    int idx = heap->count++;
+    heap->items[idx] = node_idx;
+    nodes[node_idx].heap_index = idx;
+    nav_open_heap_sift_up(heap, nodes, idx);
+    return true;
+}
+
+static void nav_open_heap_update(nav_open_heap_t* heap, nav_node_t* nodes, int node_idx)
+{
+    if (!heap || !nodes || node_idx < 0) return;
+    int idx = nodes[node_idx].heap_index;
+    if (idx < 0 || idx >= heap->count) return;
+    nav_open_heap_sift_up(heap, nodes, idx);
+}
+
+static int nav_open_heap_pop(nav_open_heap_t* heap, nav_node_t* nodes)
+{
+    if (!heap || !nodes || heap->count <= 0) return -1;
+
+    int result = heap->items[0];
+    nodes[result].heap_index = -1;
+    heap->count--;
+    if (heap->count > 0) {
+        heap->items[0] = heap->items[heap->count];
+        nodes[heap->items[0]].heap_index = 0;
+        nav_open_heap_sift_down(heap, nodes, 0);
+    }
+    return result;
 }
 
 static nav_result_t nav_reconstruct_path(const nav_query_t* query,
@@ -346,6 +448,7 @@ void nav_path_reset(nav_path_t* path)
 
 nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
 {
+    ProfilerSubscopeHandle scope = PROFILE_SUB_BEGIN("nav_find_path_total");
     if (!query || !out_path) return NAV_RESULT_INVALID_QUERY;
     nav_path_reset(out_path);
 
@@ -353,42 +456,60 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
     int tiles_h = 0;
     int ss = world_subtile_size();
     int tile_px = world_tile_size();
-    if (ss <= 0 || tile_px <= 0 || tile_px % ss != 0) return NAV_RESULT_INVALID_QUERY;
-    if (!world_size_tiles(&tiles_w, &tiles_h)) return NAV_RESULT_INVALID_QUERY;
+    if (ss <= 0 || tile_px <= 0 || tile_px % ss != 0) {
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_INVALID_QUERY;
+    }
+    if (!world_size_tiles(&tiles_w, &tiles_h)) {
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_INVALID_QUERY;
+    }
 
     int subtiles_per_tile = tile_px / ss;
     int grid_w = tiles_w * subtiles_per_tile;
     int grid_h = tiles_h * subtiles_per_tile;
-    if (grid_w <= 0 || grid_h <= 0) return NAV_RESULT_INVALID_QUERY;
+    if (grid_w <= 0 || grid_h <= 0) {
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_INVALID_QUERY;
+    }
 
     // Ensure cost grid is built/rebuilt if world changed
     nav_cost_grid_ensure(grid_w, grid_h, ss);
 
     if (!nav_query_walkable(query, query->start_x, query->start_y)) {
+        PROFILE_SUB_END(scope);
         return NAV_RESULT_INVALID_QUERY;
     }
     if (!nav_query_walkable(query, query->goal_x, query->goal_y)) {
+        PROFILE_SUB_END(scope);
         return NAV_RESULT_UNREACHABLE;
     }
 
     int start_sx = 0, start_sy = 0;
     int goal_sx = 0, goal_sy = 0;
     if (!nav_world_to_subtile(query->start_x, query->start_y, ss, grid_w, grid_h, &start_sx, &start_sy)) {
+        PROFILE_SUB_END(scope);
         return NAV_RESULT_INVALID_QUERY;
     }
     if (!nav_world_to_subtile(query->goal_x, query->goal_y, ss, grid_w, grid_h, &goal_sx, &goal_sy)) {
+        PROFILE_SUB_END(scope);
         return NAV_RESULT_UNREACHABLE;
     }
 
     if (fabsf(query->goal_x - query->start_x) <= 0.5f && fabsf(query->goal_y - query->start_y) <= 0.5f) {
         out_path->result = NAV_RESULT_ALREADY_THERE;
+        PROFILE_SUB_END(scope);
         return out_path->result;
     }
 
-    if (nav_query_has_direct_path(query)) {
+    ProfilerSubscopeHandle direct_path_scope = PROFILE_SUB_BEGIN("direct_path_check");
+    bool has_direct_path = nav_query_has_direct_path(query);
+    PROFILE_SUB_END(direct_path_scope);
+    if (has_direct_path) {
         out_path->point_count = 1;
         out_path->points[0] = (nav_point_t){ .x = query->goal_x, .y = query->goal_y };
         out_path->result = NAV_RESULT_OK;
+        PROFILE_SUB_END(scope);
         return out_path->result;
     }
 
@@ -398,16 +519,42 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
     const int goal_idx = goal_sy * grid_w + goal_sx;
     const int budget = query->max_nodes > 0 ? query->max_nodes : node_count;
 
+    ProfilerSubscopeHandle alloc_scope = PROFILE_SUB_BEGIN("node_alloc_init");
     nav_node_t* nodes = (nav_node_t*)malloc((size_t)node_count * sizeof(nav_node_t));
-    if (!nodes) return NAV_RESULT_BUDGET_EXCEEDED;
+    if (!nodes) {
+        PROFILE_SUB_END(alloc_scope);
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_BUDGET_EXCEEDED;
+    }
+    nav_open_heap_t open_heap = {0};
+    if (!nav_open_heap_init(&open_heap, node_count)) {
+        free(nodes);
+        PROFILE_SUB_END(alloc_scope);
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_BUDGET_EXCEEDED;
+    }
 
     for (int i = 0; i < node_count; ++i) {
-        nodes[i] = (nav_node_t){ .g = FLT_MAX, .f = FLT_MAX, .parent = -1, .open = 0, .closed = 0 };
+        nodes[i] = (nav_node_t){
+            .g = FLT_MAX,
+            .f = FLT_MAX,
+            .parent = -1,
+            .heap_index = -1,
+            .open = 0,
+            .closed = 0
+        };
     }
+    PROFILE_SUB_END(alloc_scope);
 
     nodes[start_idx].g = 0.0f;
     nodes[start_idx].f = nav_heuristic(start_sx, start_sy, goal_sx, goal_sy, allow_diag);
     nodes[start_idx].open = 1;
+    if (!nav_open_heap_push(&open_heap, nodes, start_idx)) {
+        nav_open_heap_shutdown(&open_heap);
+        free(nodes);
+        PROFILE_SUB_END(scope);
+        return NAV_RESULT_BUDGET_EXCEEDED;
+    }
 
     static const int dirs8[8][2] = {
         { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
@@ -420,8 +567,9 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
     int explored = 0;
     nav_result_t result = NAV_RESULT_UNREACHABLE;
 
+    ProfilerSubscopeHandle search_scope = PROFILE_SUB_BEGIN("astar_search");
     while (1) {
-        int current = nav_find_open_min(nodes, node_count);
+        int current = nav_open_heap_pop(&open_heap, nodes);
         if (current < 0) break;
         if (explored >= budget) {
             result = NAV_RESULT_BUDGET_EXCEEDED;
@@ -471,14 +619,26 @@ nav_result_t nav_find_path(const nav_query_t* query, nav_path_t* out_path)
                 nodes[next_idx].parent = current;
                 nodes[next_idx].g = tentative_g;
                 nodes[next_idx].f = tentative_g + nav_heuristic(nx, ny, goal_sx, goal_sy, allow_diag);
-                nodes[next_idx].open = 1;
+                if (!nodes[next_idx].open) {
+                    nodes[next_idx].open = 1;
+                    if (!nav_open_heap_push(&open_heap, nodes, next_idx)) {
+                        result = NAV_RESULT_BUDGET_EXCEEDED;
+                        goto nav_search_done;
+                    }
+                } else {
+                    nav_open_heap_update(&open_heap, nodes, next_idx);
+                }
             }
         }
     }
+nav_search_done:
 
     out_path->explored_nodes = explored;
     out_path->result = result;
+    PROFILE_SUB_END(search_scope);
+    nav_open_heap_shutdown(&open_heap);
     free(nodes);
+    PROFILE_SUB_END(scope);
     return out_path->result;
 }
 

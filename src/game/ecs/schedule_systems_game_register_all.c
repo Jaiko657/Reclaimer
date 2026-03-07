@@ -35,7 +35,7 @@ void sys_room_tracker_adapt(float dt, const input_t* in);
 void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
-    void sys_nav_target_input_adapt(float dt, const input_t* in);
+    void sys_nav_target_tool_input_adapt(float dt, const input_t* in);
     void sys_game_debug_hotkeys_adapt(float dt, const input_t* in);
 #endif
 
@@ -46,7 +46,7 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_INPUT, -89, sys_emp_tool_adapt, "emp_tool");
     engine_scheduler_register(PHASE_INPUT, -89, sys_noise_maker_input_adapt, "noise_maker_input");
 #if DEBUG_BUILD
-    engine_scheduler_register(PHASE_INPUT, -85, sys_nav_target_input_adapt, "nav_target_input");
+    engine_scheduler_register(PHASE_INPUT, -85, sys_nav_target_tool_input_adapt, "nav_target_tool_input");
 #endif
 
     /* AI flow each tick:

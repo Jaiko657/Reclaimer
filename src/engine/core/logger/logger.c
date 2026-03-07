@@ -6,6 +6,9 @@
 
 static log_sink_fn g_sink = NULL;
 static log_level_t g_min  = LOG_LVL_TRACE;
+#if DEBUG_BUILD
+static log_debug_tap_fn g_debug_tap = NULL;
+#endif
 
 #define LOG_CAT_FILTER_MAX 64
 #define LOG_CAT_NAME_MAX   32
@@ -138,6 +141,9 @@ void log_set_sink(log_sink_fn sink){ g_sink = sink; }
 void log_set_min_level(log_level_t lvl){ g_min = lvl; }
 log_level_t log_get_min_level(void){ return g_min; }
 bool log_would_log(log_level_t lvl){ return lvl >= g_min; }
+#if DEBUG_BUILD
+void log_set_debug_tap(log_debug_tap_fn tap){ g_debug_tap = tap; }
+#endif
 
 bool log_set_category_allow_csv(const char* csv)
 {
@@ -192,7 +198,20 @@ void log_get_category_deny_csv(char* out, size_t out_cap)
 void log_msg(log_level_t lvl, const log_cat_t* cat, const char* fmt, ...){
     if (!log_would_log(lvl)) return;
     if (!category_is_allowed(cat)) return;
-    va_list ap; va_start(ap, fmt);
+    va_list ap;
+    va_start(ap, fmt);
+#if DEBUG_BUILD
+    va_list ap_copy;
+    va_copy(ap_copy, ap);
+#endif
     (g_sink ? g_sink : default_sink)(lvl, cat, fmt, ap);
+#if DEBUG_BUILD
+    if (g_debug_tap) {
+        char msg[1024];
+        vsnprintf(msg, sizeof(msg), fmt, ap_copy);
+        g_debug_tap(lvl, cat, msg);
+    }
+    va_end(ap_copy);
+#endif
     va_end(ap);
 }

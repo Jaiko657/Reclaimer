@@ -14,6 +14,14 @@ typedef struct {
     int blocker_count;
     int stamped_subtiles;
     unsigned char* extra_cost_subtiles;
+    const void* room_cache;
+    const void* exit_room_cache;
+    bool self_blocks_nav_room;
+    bool self_blocks_exit_room;
+    int self_sx0;
+    int self_sx1;
+    int self_sy0;
+    int self_sy1;
 } nav_dynamic_occupancy_t;
 
 typedef struct {

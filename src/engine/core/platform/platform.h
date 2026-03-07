@@ -15,6 +15,7 @@ int platform_window_width(const platform_window* window);
 int platform_window_height(const platform_window* window);
 void platform_poll_events(void);
 bool platform_should_close(void);
+void platform_request_exit(void);
 
 // Filesystem helpers.
 bool platform_dir_exists(const char* path);
@@ -28,5 +29,7 @@ bool platform_take_screenshot(const char* path);
 void platform_set_target_fps(int fps);
 int platform_get_target_fps(void);
 
-/* Headless: max simulation ticks before exit (default 600). No-op on windowed backends. */
+/* Exit after this many game ticks (counted per outer loop frame). Works on all backends.
+   Headless time_frame_dt() is fixed at 1/60 so 1 frame == 1 tick exactly.
+   Windowed backends at 60 fps vsync are also ~1 tick per frame. */
 void platform_headless_set_max_ticks(int ticks);

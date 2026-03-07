@@ -9,10 +9,14 @@ struct platform_window {
 };
 
 static platform_window g_window = {0};
+static int g_ticks_remaining = 0;
+static bool g_exit_requested = false;
 
 void platform_init(void)
 {
     ChangeDirectory(GetApplicationDirectory());
+    g_ticks_remaining = 0;
+    g_exit_requested = false;
 }
 
 platform_window* platform_window_create(int width, int height, const char* title, int target_fps)
@@ -45,6 +49,11 @@ bool platform_window_ready(const platform_window* window)
 bool platform_window_should_close(const platform_window* window)
 {
     (void)window;
+    if (g_exit_requested) return true;
+    if (g_ticks_remaining > 0) {
+        if (--g_ticks_remaining == 0) return true;
+    }
+    if (!IsWindowReady()) return true;
     return WindowShouldClose();
 }
 
@@ -67,7 +76,12 @@ void platform_poll_events(void)
 
 bool platform_should_close(void)
 {
-    return WindowShouldClose();
+    return platform_window_should_close(&g_window);
+}
+
+void platform_request_exit(void)
+{
+    g_exit_requested = true;
 }
 
 bool platform_dir_exists(const char* path)
@@ -104,5 +118,7 @@ int platform_get_target_fps(void)
 
 void platform_headless_set_max_ticks(int ticks)
 {
-    (void)ticks;
+    if (ticks > 0) {
+        g_ticks_remaining = ticks;
+    }
 }
