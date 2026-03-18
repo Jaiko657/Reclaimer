@@ -2,7 +2,7 @@
 
 #if DEBUG_BUILD
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include <inttypes.h>
 #include <stdio.h>

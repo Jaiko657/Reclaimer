@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="10" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="20">
+ <tileset firstgid="1" source="../tilesets/textures.tsx"/>
+ <tileset firstgid="852" source="../tilesets/props.tsx"/>
+ <layer id="1" name="background" width="10" height="18">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,72,72,72,72,
+0,0,0,0,0,0,72,72,72,72,
+0,0,0,0,0,0,72,72,72,72,
+0,0,0,0,0,0,72,72,72,72,
+0,0,0,0,0,0,0,0,71,0,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="walls" width="10" height="18">
+  <properties>
+   <property name="collision" value="true"/>
+  </properties>
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,3,6,6,9,
+0,0,0,0,0,0,76,0,0,84,
+0,0,0,0,0,0,76,0,0,84,
+0,0,0,0,0,0,76,0,0,84,
+0,0,0,0,0,0,76,0,0,84,
+3,6,6,6,377,376,261,6,1332,232,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+373,6,6,6,6,6,6,6,6,379,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="Areas">
+  <object id="1" x="0" y="352" width="320" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="2" x="192" y="192" width="128" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="1"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="deadend"/>
+   </properties>
+  </object>
+  <object id="8" x="256" y="320" width="32" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="0"/>
+    <property name="room_b" value="1"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="entities">
+  <object id="12" name="door_entity_0_1-a" x="256" y="320" width="32" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="8,10"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="14" name="player" x="12.749" y="358.75" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/player.ent"/>
+   </properties>
+  </object>
+  <object id="17" name="drone" x="166.584" y="376.996" width="16" height="16">
+   <properties>
+    <property name="base_name" value="base"/>
+    <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
+   </properties>
+  </object>
+  <object id="18" name="base" x="254.918" y="255.663" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/base_station.ent"/>
+    <property name="mech_name" value="none"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

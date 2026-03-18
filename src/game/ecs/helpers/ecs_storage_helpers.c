@@ -1,7 +1,7 @@
 #include "game/ecs/helpers/ecs_storage_helpers.h"
 
 #include "game/ecs/helpers/ecs_player_helpers.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/core/time/time.h" //for random seed
 
 #include <stdint.h>

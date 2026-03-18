@@ -2,8 +2,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "engine/core/gfx/gfx.h"
-#include "engine/ecs/ecs_registry.h"
-#include "engine/ecs/ecs_engine_components.h"
+#include "engine/ecs/core/ecs_registry.h"
+#include "engine/ecs/core/ecs_engine_components.h"
 #include "engine/ecs/ecs_physics_types.h"
 // TODO: ANIMATION SYSTEM IMPROVMENTS: locality bad, and fixed size bugs
 #define MAX_ANIMS     32

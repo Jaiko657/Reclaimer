@@ -10,8 +10,10 @@ screenshots/
 /nob
 /nob_test
 /nob_test.*
-/nob_tests
-/nob_tests.*
+/nob_unit_tests
+/nob_unit_tests.*
+/nob_integration_tests
+/nob_integration_tests.*
 /Doxyfile
 
 # Ignore everything in the build folder
@@ -26,7 +28,8 @@ screenshots/
 count_lines.sh
 
 # Test build helper
-/tests/nob_tests
+/tests/nob_unit_tests
+/tests/nob_integration_tests
 
 # Coverage artifacts (when running tests with --coverage)
 *.gcda

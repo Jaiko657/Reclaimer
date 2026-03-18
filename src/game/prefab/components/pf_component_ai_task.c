@@ -30,7 +30,7 @@ static pf_post_spawn_job_result_t ai_drone_link_base_job(void* raw_ctx)
     const ComponentMask req = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
     if ((ecs_mask[bidx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
 
-    cmp_ai_task[didx].drone.base = base;
+    cmp_ai_task[didx].patrol.base = base;
     return PF_POST_SPAWN_JOB_DONE;
 }
 

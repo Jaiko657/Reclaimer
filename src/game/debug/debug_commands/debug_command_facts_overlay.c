@@ -3,7 +3,7 @@
 #include "game/debug/overlays/game_debug_facts_overlay.h"
 #include "game/ecs/ecs_game.h"
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 
 #include <stdio.h>
 #include <string.h>

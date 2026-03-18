@@ -40,19 +40,27 @@ static void log_working_dir(void)
     }
 }
 
-void platform_init(void)
+void platform_init(const platform_init_opts_t* opts)
 {
     g_ticks_remaining = 0;
     g_exit_requested = false;
-    // Normalize CWD so relative paths like "assets/..." work when running build/src/game_headless.
-    char exe[PATH_MAX];
-    ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-    if (n > 0) {
-        exe[n] = '\0';
-        char* last_slash = strrchr(exe, '/');
-        if (last_slash) {
-            *last_slash = '\0';
-            (void)chdir(exe);
+    if (opts && opts->work_dir && opts->work_dir[0]) {
+        if (chdir(opts->work_dir) != 0) {
+            LOGC(LOGCAT_MAIN, LOG_LVL_FATAL,
+                 "platform: failed to set working directory to '%s': %s",
+                 opts->work_dir, strerror(errno));
+        }
+    } else {
+        // Normalize CWD so relative paths like "assets/..." work when running build/src/game_headless.
+        char exe[PATH_MAX];
+        ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+        if (n > 0) {
+            exe[n] = '\0';
+            char* last_slash = strrchr(exe, '/');
+            if (last_slash) {
+                *last_slash = '\0';
+                (void)chdir(exe);
+            }
         }
     }
 

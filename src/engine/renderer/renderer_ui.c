@@ -2,7 +2,7 @@
 #include "engine/services/toast/toast.h"
 #include "engine/renderer/renderer.h"
 #include "engine/utils/dynarray.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #if DEBUG_BUILD
 #include "engine/core/asset/asset_debug_overlay.h"

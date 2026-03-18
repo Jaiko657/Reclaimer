@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 #include "engine/world/world_map.h"
 #include "engine/core/logger/logger.h"
 

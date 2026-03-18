@@ -22,6 +22,14 @@ void cmp_add_ai_role(ecs_entity_t e, ai_role_t role)
 
     cmp_ai_role[idx] = (cmp_ai_role_t){
         .role = role,
+        .runtime = {
+            .home_initialized = false,
+            .rng_state = (uint32_t)(0xA511E9B3u ^ (uint32_t)idx * 747796405u),
+            .mech_mission_active = false,
+            .mech_origin_report_loc = location_point_invalid(),
+            .mech_origin_room_id = -1,
+            .mech_origin_room_visited = false,
+        },
     };
     ecs_mask[idx] |= CMP_MASK(CMP_AI_ROLE);
 }

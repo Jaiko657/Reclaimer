@@ -1,0 +1,140 @@
+#include "unity.h"
+
+#include <string.h>
+
+#include "engine/app/engine_manager/engine_manager.h"
+#include "engine_stubs.h"
+
+void setUp(void)
+{
+    engine_stub_reset();
+    TEST_ASSERT_TRUE(engine_set_world_tmx_path("assets/maps/start.tmx"));
+}
+
+void tearDown(void)
+{
+}
+
+void test_engine_init_success_calls_subsystems(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_init_result = true;
+    g_renderer_bind_result = true;
+    g_init_entities_result = true;
+
+    g_world_px_w = 320;
+    g_world_px_h = 240;
+    g_camera_view.center = (gfx_vec2){ 5.0f, 6.0f };
+
+    (void)engine_init("UnitTest", 0, NULL);
+
+    TEST_ASSERT_EQUAL_INT(1, g_platform_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_log_set_min_level_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_ui_toast_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_input_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_asset_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_ecs_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_ecs_engine_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_systems_registration_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_world_load_from_tmx_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_camera_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_bind_calls);
+
+    TEST_ASSERT_EQUAL_INT(1280, g_renderer_init_width);
+    TEST_ASSERT_EQUAL_INT(720, g_renderer_init_height);
+    TEST_ASSERT_EQUAL_INT(0, g_renderer_init_fps);
+    TEST_ASSERT_EQUAL_STRING("UnitTest", g_renderer_init_title);
+
+}
+
+void test_engine_init_failure_cleans_up(void)
+{
+    g_world_load_results[0] = false;
+    g_world_load_result_count = 1;
+
+    TEST_ASSERT_FALSE(engine_init("Fail", 0, NULL));
+
+    TEST_ASSERT_EQUAL_INT(1, g_ecs_engine_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_ecs_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_asset_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_camera_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_world_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_ecs_game_shutdown_calls);
+}
+
+void test_engine_load_world_returns_false_on_bind_failure(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_bind_result = false;
+
+    TEST_ASSERT_FALSE(engine_load_world("custom.tmx"));
+    TEST_ASSERT_EQUAL_INT(1, g_world_load_from_tmx_calls);
+}
+
+void test_engine_init_renderer_init_failure_cleans_up(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_init_result = false;
+
+    TEST_ASSERT_FALSE(engine_init("FailRendererInit", 0, NULL));
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_init_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_camera_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_world_shutdown_calls);
+}
+
+void test_engine_init_renderer_bind_failure_cleans_up(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_init_result = true;
+    g_renderer_bind_result = false;
+
+    TEST_ASSERT_FALSE(engine_init("FailBind", 0, NULL));
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_bind_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_camera_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_world_shutdown_calls);
+}
+
+void test_engine_init_entities_failure_cleans_up(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_init_result = true;
+    g_renderer_bind_result = true;
+    g_pf_spawn_from_map_ok = false;
+
+    TEST_ASSERT_FALSE(engine_init("FailEntities", 0, NULL));
+    TEST_ASSERT_EQUAL_INT(1, g_world_load_from_tmx_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_renderer_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_camera_shutdown_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_world_shutdown_calls);
+}
+
+void test_engine_load_world_success(void)
+{
+    g_world_load_results[0] = true;
+    g_world_load_result_count = 1;
+    g_renderer_bind_result = true;
+
+    TEST_ASSERT_TRUE(engine_load_world("custom.tmx"));
+    TEST_ASSERT_EQUAL_STRING("custom.tmx", g_world_load_last_path);
+}
+
+void test_engine_run_processes_one_frame(void)
+{
+    g_platform_should_close_after = 1;
+    g_time_frame_dt = 0.5f;
+
+    TEST_ASSERT_EQUAL_INT(0, engine_run());
+    TEST_ASSERT_EQUAL_INT(1, g_input_begin_frame_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_systems_tick_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_input_for_tick_calls);
+    TEST_ASSERT_EQUAL_INT(1, g_systems_present_calls);
+}

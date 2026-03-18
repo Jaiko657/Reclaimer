@@ -29,6 +29,7 @@ void (*glLinkProgram)(unsigned int program) = NULL;
 void (*glGetProgramiv)(unsigned int program, unsigned int pname, int *params) = NULL;
 void (*glGetProgramInfoLog)(unsigned int program, int bufSize, int *length, char *infoLog) = NULL;
 void (*glDeleteShader)(unsigned int shader) = NULL;
+void (*glDeleteProgram)(unsigned int program) = NULL;
 void (*glActiveTexture)(unsigned int texture) = NULL;
 void (*glBindTexture)(unsigned int target, unsigned int texture) = NULL;
 void (*glGenTextures)(int n, unsigned int *textures) = NULL;
@@ -80,6 +81,7 @@ bool gl_loader_init(void *get_proc(const char *name))
     if (!load_one(get_proc, "glGetProgramiv", (void **)&glGetProgramiv)) return false;
     if (!load_one(get_proc, "glGetProgramInfoLog", (void **)&glGetProgramInfoLog)) return false;
     if (!load_one(get_proc, "glDeleteShader", (void **)&glDeleteShader)) return false;
+    if (!load_one(get_proc, "glDeleteProgram", (void **)&glDeleteProgram)) return false;
     if (!load_one(get_proc, "glActiveTexture", (void **)&glActiveTexture)) return false;
     if (!load_one(get_proc, "glBindTexture", (void **)&glBindTexture)) return false;
     if (!load_one(get_proc, "glGenTextures", (void **)&glGenTextures)) return false;

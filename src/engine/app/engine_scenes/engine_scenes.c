@@ -1,7 +1,7 @@
 #include "engine/app/engine_scenes/engine_scenes.h"
 
 #include "engine/core/logger/logger.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/app/engine_phases/engine_phase.h"

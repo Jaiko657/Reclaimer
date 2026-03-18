@@ -31,9 +31,7 @@
 #include "engine/debug/debug_commands/debug_command_exec_file.h"
 #include "engine/debug/time_control/time_control.h"
 #include "engine/debug/stdin_commands/stdin_commands.h"
-#if DEBUG_BUILD
 #include "engine/debug/engine_debug_args/engine_debug_args.h"
-#endif
 
 #include <string.h>
 
@@ -131,12 +129,12 @@ static bool engine_scene_bootstrap_load(const char* tmx_path)
 
 static bool engine_init_subsystems(const char *title, int argc, char** argv)
 {
-#if !DEBUG_BUILD
-    (void)argc;
-    (void)argv;
-#endif
     // Core infrastructure
-    platform_init();
+    char startup_work_dir[512] = {0};
+    platform_init_opts_t platform_opts = {0};
+    platform_opts.work_dir = engine_debug_args_find_work_dir_override(
+        argc, argv, startup_work_dir, sizeof(startup_work_dir));
+    platform_init(&platform_opts);
     log_set_min_level(ENGINE_DEFAULT_LOG_LEVEL);
 
     // Engine framework

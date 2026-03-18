@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/services/name_entity_map/name_entity_map.h"
 

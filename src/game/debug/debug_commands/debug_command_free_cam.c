@@ -3,7 +3,7 @@
 #include "game/debug/debug_commands/debug_command_free_cam.h"
 #include "game/game_actions.h"
 #include "engine/ecs/ecs.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/services/camera/camera.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"

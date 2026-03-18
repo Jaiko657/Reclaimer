@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 ecs_component_t CMP_NAV_PLAN;
 cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];

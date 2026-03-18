@@ -98,6 +98,8 @@ float visibility_get_room_alpha(int room_id)
 {
     if (room_id < 0) return 0.0f;
     if (g_culling_disabled) return 1.0f;
+    // Startup safety: map visible to start with
+    if (!g_in_doorway && g_current_room < 0 && g_previous_room < 0) return 1.0f;
     if (g_in_doorway) {
         if (room_id == g_doorway_old) return 1.0f;
         if (room_id == g_doorway_new) return g_doorway_t;

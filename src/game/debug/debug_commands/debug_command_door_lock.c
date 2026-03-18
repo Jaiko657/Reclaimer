@@ -1,7 +1,7 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "game/ecs/ecs_game.h"
-#include "game/doors/door_registry.h"
-#include "engine/ecs/ecs_core.h"
+#include "game/services/doors/door_registry.h"
+#include "engine/ecs/core/ecs_core.h"
 
 #include <stdio.h>
 #include <string.h>

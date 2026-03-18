@@ -33,6 +33,7 @@ extern void (*glLinkProgram)(unsigned int program);
 extern void (*glGetProgramiv)(unsigned int program, unsigned int pname, int *params);
 extern void (*glGetProgramInfoLog)(unsigned int program, int bufSize, int *length, char *infoLog);
 extern void (*glDeleteShader)(unsigned int shader);
+extern void (*glDeleteProgram)(unsigned int program);
 extern void (*glActiveTexture)(unsigned int texture);
 extern void (*glBindTexture)(unsigned int target, unsigned int texture);
 extern void (*glGenTextures)(int n, unsigned int *textures);
@@ -62,8 +63,11 @@ extern void (*glDisable)(unsigned int cap);
 #define GL_UNSIGNED_BYTE             0x1401
 #define GL_TEXTURE_MIN_FILTER        0x2801
 #define GL_TEXTURE_MAG_FILTER        0x2800
+#define GL_TEXTURE_WRAP_S            0x2802
+#define GL_TEXTURE_WRAP_T            0x2803
 #define GL_LINEAR                    0x2601
 #define GL_NEAREST                   0x2600
+#define GL_CLAMP_TO_EDGE             0x812F
 #define GL_BLEND                    0x0BE2
 #define GL_ONE                      1
 #define GL_ONE_MINUS_SRC_ALPHA       0x0303

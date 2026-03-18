@@ -11,7 +11,6 @@
   <component type="AI_SIGHT" sight_range="80" sight_fov_deg="80" room_chase="false"/>
   <component type="AI_HEARING" hearing_range="200" hear_doors="false" hear_doors_radius="60"/>
   <component type="AI_PATROL" patrol_hops="3" patrol_pause_min_sec="2.0" patrol_pause_max_sec="5.0"/>
-  <component type="AI_STATE"/>
   <component type="AI_ROLE" role="drone"/>
   <component type="AI_TASK"/>
   <component type="NAV_INTENT"/>

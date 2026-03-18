@@ -11,6 +11,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+/*
+ * Simple immediate-mode style 2D renderer: each draw call uploads a tiny quad
+ * and submits immediately. There is intentionally no draw batching here yet.
+ */
+
 extern void time_backend_tick(void);
 extern void input_backend_frame_sync(void);
 extern void input_backend_scroll_callback(double xoffset, double yoffset);
@@ -31,10 +36,17 @@ static int s_screen_w = 0;
 static int s_screen_h = 0;
 static unsigned int s_vao_quad = 0;
 static unsigned int s_vbo_quad = 0;
-static unsigned int s_prog_tex = 0;
-static unsigned int s_prog_solid = 0;
 static unsigned int s_white_tex = 0;
 static const gfx_camera2d *s_current_cam = NULL;
+
+typedef struct gfx_gl_program {
+    unsigned int id;
+    int loc_mvp;
+    int loc_tex;
+} gfx_gl_program;
+
+static gfx_gl_program s_prog_tex = {0};
+static gfx_gl_program s_prog_solid = {0};
 
 static float clamp01(float v)
 {
@@ -45,6 +57,7 @@ static float clamp01(float v)
 
 static void ortho_matrix(float *out, float left, float right, float bottom, float top)
 {
+    /* Column-major orthographic projection with top-left origin and +Y down. */
     memset(out, 0, 16 * sizeof(float));
     out[0] = 2.0f / (right - left);
     out[5] = 2.0f / (top - bottom);
@@ -128,9 +141,50 @@ static unsigned int create_program(const char *vs_src, const char *fs_src)
         char log[512];
         glGetProgramInfoLog(prog, sizeof(log), NULL, log);
         LOGC(LOGCAT_REND, LOG_LVL_ERROR, "program link: %s", log);
+        glDeleteProgram(prog);
         return 0;
     }
     return prog;
+}
+
+static bool init_program(gfx_gl_program *prog, const char *vs_src, const char *fs_src, bool textured)
+{
+    prog->id = create_program(vs_src, fs_src);
+    if (!prog->id) return false;
+    prog->loc_mvp = glGetUniformLocation(prog->id, "u_mvp");
+    if (prog->loc_mvp < 0) {
+        LOGC(LOGCAT_REND, LOG_LVL_ERROR, "program missing uniform: u_mvp");
+        glDeleteProgram(prog->id);
+        *prog = (gfx_gl_program){0};
+        return false;
+    }
+    prog->loc_tex = textured ? glGetUniformLocation(prog->id, "u_tex") : -1;
+    if (textured && prog->loc_tex < 0) {
+        LOGC(LOGCAT_REND, LOG_LVL_ERROR, "program missing uniform: u_tex");
+        glDeleteProgram(prog->id);
+        *prog = (gfx_gl_program){0};
+        return false;
+    }
+    return true;
+}
+
+static void bind_draw_state(const gfx_gl_program *prog, unsigned int tex_id, const float *mvp)
+{
+    glUseProgram(prog->id);
+    glUniformMatrix4fv(prog->loc_mvp, 1, GL_FALSE, mvp);
+    if (prog->loc_tex >= 0) {
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, tex_id);
+        glUniform1i(prog->loc_tex, 0);
+    }
+}
+
+static void set_texture_params(void)
+{
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 
 static const char *VS_SOURCE =
@@ -181,9 +235,8 @@ bool gfx_init_renderer(platform_window *window)
     s_screen_h = platform_window_height(s_window);
     glfwSetScrollCallback(opengl_ctx_get_window(), scroll_cb);
 
-    s_prog_tex = create_program(VS_SOURCE, FS_TEX_SOURCE);
-    s_prog_solid = create_program(VS_SOURCE, FS_SOLID_SOURCE);
-    if (!s_prog_tex || !s_prog_solid) return false;
+    if (!init_program(&s_prog_tex, VS_SOURCE, FS_TEX_SOURCE, true)) return false;
+    if (!init_program(&s_prog_solid, VS_SOURCE, FS_SOLID_SOURCE, false)) return false;
 
     glGenVertexArrays(1, &s_vao_quad);
     glGenBuffers(1, &s_vbo_quad);
@@ -201,8 +254,7 @@ bool gfx_init_renderer(platform_window *window)
     glBindTexture(GL_TEXTURE_2D, s_white_tex);
     unsigned char white[4] = { 255, 255, 255, 255 };
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    set_texture_params();
     glBindTexture(GL_TEXTURE_2D, 0);
 
     glEnable(GL_BLEND);
@@ -212,6 +264,14 @@ bool gfx_init_renderer(platform_window *window)
 
 void gfx_shutdown(void)
 {
+    if (s_prog_tex.id) {
+        glDeleteProgram(s_prog_tex.id);
+        s_prog_tex = (gfx_gl_program){0};
+    }
+    if (s_prog_solid.id) {
+        glDeleteProgram(s_prog_solid.id);
+        s_prog_solid = (gfx_gl_program){0};
+    }
     if (s_white_tex) {
         glDeleteTextures(1, &s_white_tex);
         s_white_tex = 0;
@@ -224,7 +284,6 @@ void gfx_shutdown(void)
         glDeleteBuffers(1, &s_vbo_quad);
         s_vbo_quad = 0;
     }
-    s_vao_quad = s_vbo_quad = 0;
     s_window = NULL;
 }
 
@@ -323,6 +382,7 @@ static void get_mvp(float *mvp)
 
 gfx_vec2 gfx_world_to_screen(gfx_vec2 world, const gfx_camera2d *cam)
 {
+    /* No camera means world units are already screen-space pixels. */
     if (!cam) {
         return world;
     }
@@ -340,6 +400,7 @@ gfx_vec2 gfx_world_to_screen(gfx_vec2 world, const gfx_camera2d *cam)
 
 gfx_vec2 gfx_screen_to_world(gfx_vec2 screen, const gfx_camera2d *cam)
 {
+    /* Inverse of gfx_world_to_screen(), matching build_camera_matrix() semantics. */
     if (!cam) {
         return screen;
     }
@@ -360,11 +421,7 @@ void gfx_draw_texture_pro(const gfx_texture *tex, gfx_rect src, gfx_rect dst, gf
     if (!tex || tex->id == 0) return;
     float mvp[16];
     get_mvp(mvp);
-    glUseProgram(s_prog_tex);
-    glUniform1i(glGetUniformLocation(s_prog_tex, "u_tex"), 0);
-    glUniformMatrix4fv(glGetUniformLocation(s_prog_tex, "u_mvp"), 1, GL_FALSE, mvp);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex->id);
+    bind_draw_state(&s_prog_tex, tex->id, mvp);
     float tw = (float)tex->width;
     float th = (float)tex->height;
     /* Texel-center sampling to avoid gaps between adjacent tiles. */
@@ -398,10 +455,7 @@ void gfx_draw_rect(gfx_rect r, gfx_color color)
 {
     float mvp[16];
     get_mvp(mvp);
-    glUseProgram(s_prog_tex);
-    glUniform1i(glGetUniformLocation(s_prog_tex, "u_tex"), 0);
-    glUniformMatrix4fv(glGetUniformLocation(s_prog_tex, "u_mvp"), 1, GL_FALSE, mvp);
-    glBindTexture(GL_TEXTURE_2D, s_white_tex);
+    bind_draw_state(&s_prog_solid, 0, mvp);
     float r_ = clamp01(color.r), g_ = clamp01(color.g), b_ = clamp01(color.b), a_ = clamp01(color.a);
     draw_quad(r.x, r.y, r.x + r.w, r.y + r.h, 0, 0, 1, 1, r_, g_, b_, a_);
 }
@@ -412,10 +466,7 @@ void gfx_draw_rect_lines(gfx_rect r, gfx_color color)
     float r_ = clamp01(color.r), g_ = clamp01(color.g), b_ = clamp01(color.b), a_ = clamp01(color.a);
     float mvp[16];
     get_mvp(mvp);
-    glUseProgram(s_prog_tex);
-    glUniform1i(glGetUniformLocation(s_prog_tex, "u_tex"), 0);
-    glUniformMatrix4fv(glGetUniformLocation(s_prog_tex, "u_mvp"), 1, GL_FALSE, mvp);
-    glBindTexture(GL_TEXTURE_2D, s_white_tex);
+    bind_draw_state(&s_prog_solid, 0, mvp);
     draw_quad(r.x, r.y, r.x + r.w, r.y + t, 0, 0, 1, 1, r_, g_, b_, a_);
     draw_quad(r.x + r.w - t, r.y, r.x + r.w, r.y + r.h, 0, 0, 1, 1, r_, g_, b_, a_);
     draw_quad(r.x, r.y + r.h - t, r.x + r.w, r.y + r.h, 0, 0, 1, 1, r_, g_, b_, a_);
@@ -433,10 +484,7 @@ void gfx_draw_line(gfx_vec2 a, gfx_vec2 b, float thickness, gfx_color color)
     float r_ = clamp01(color.r), g_ = clamp01(color.g), b_ = clamp01(color.b), a_ = clamp01(color.a);
     float mvp[16];
     get_mvp(mvp);
-    glUseProgram(s_prog_tex);
-    glUniform1i(glGetUniformLocation(s_prog_tex, "u_tex"), 0);
-    glUniformMatrix4fv(glGetUniformLocation(s_prog_tex, "u_mvp"), 1, GL_FALSE, mvp);
-    glBindTexture(GL_TEXTURE_2D, s_white_tex);
+    bind_draw_state(&s_prog_solid, 0, mvp);
     /* Quad corners (a+n), (b+n), (b-n), (a-n). */
     draw_quad4(
         a.x + nx, a.y + ny,
@@ -487,10 +535,7 @@ void gfx_draw_text(const char *text, int x, int y, int font_size, gfx_color colo
     float r = clamp01(color.r), g = clamp01(color.g), b = clamp01(color.b), a = clamp01(color.a);
     float mvp[16];
     get_mvp(mvp);
-    glUseProgram(s_prog_tex);
-    glUniform1i(glGetUniformLocation(s_prog_tex, "u_tex"), 0);
-    glUniformMatrix4fv(glGetUniformLocation(s_prog_tex, "u_mvp"), 1, GL_FALSE, mvp);
-    glBindTexture(GL_TEXTURE_2D, s_white_tex);
+    bind_draw_state(&s_prog_solid, 0, mvp);
     for (const char *p = text; *p; p++) {
         int px = x + (int)(p - text) * cw;
         draw_quad((float)px, (float)y, (float)(px + cw), (float)(y + font_size), 0, 0, 1, 1, r, g, b, a);
@@ -542,8 +587,7 @@ gfx_texture *gfx_texture_create_rgba8(int width, int height, const unsigned char
     glGenTextures(1, &tex->id);
     glBindTexture(GL_TEXTURE_2D, tex->id);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    set_texture_params();
     glBindTexture(GL_TEXTURE_2D, 0);
     tex->width = width;
     tex->height = height;

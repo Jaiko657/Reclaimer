@@ -1,14 +1,13 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 #include "game/debug/overlays/game_debug_ai_hearing_overlay.h"
-#include "game/perception/perception_debug.h"
 
 #include <math.h>
 
@@ -41,17 +40,6 @@ typedef union {
 
 static hearing_event_t g_hearing_events[AI_HEARING_EVENT_MAX];
 static int g_hearing_event_count = 0;
-
-#if DEBUG_BUILD
-static const char* hearing_event_kind_name(hearing_event_kind_t kind)
-{
-    switch (kind) {
-        case HEARING_EVENT_NOISE: return "noise";
-        case HEARING_EVENT_DOOR:  return "door";
-        default:                  return "none";
-    }
-}
-#endif
 
 static room_id_t resolve_room_from_area(location_area_t loc)
 {
@@ -108,10 +96,7 @@ void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
         }
     };
 #if DEBUG_BUILD
-    int source_room = (int)location_area_room_for_graph(&source_area);
-    PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                   "perception/global_queue/hearing: enqueue noise at (%.0f,%.0f) source_room=%d hops=%d global_count=%d\n",
-                   x, y, source_room, noise_room_hops, g_hearing_event_count);
+    (void)source_area;
 #endif
 }
 
@@ -124,9 +109,6 @@ void ai_hearing_emit_door_event(int connector_id)
             .connector_id = connector_id,
         }
     };
-    PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                   "perception/global_queue/hearing: enqueue door connector=%d global_count=%d\n",
-                   connector_id, g_hearing_event_count);
 }
 
 static bool door_center_for_connector(int connector_id, float* out_x, float* out_y)
@@ -219,10 +201,7 @@ static void process_door_event(const hearing_door_event_t* door_ev)
                 .y = door_y,
             };
 #if DEBUG_BUILD
-            bool pushed = cmp_perception_inbox_push(idx, &ev);
-            PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                           "perception/global_queue/hearing: dispatch door connector=%d -> entity_inbox listener=%d pushed=%d\n",
-                           door_ev->connector_id, idx, pushed ? 1 : 0);
+            cmp_perception_inbox_push(idx, &ev);
 #else
             cmp_perception_inbox_push(idx, &ev);
 #endif
@@ -243,8 +222,7 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                 int idx = list->entity_idx[i];
                 if (!ecs_alive_idx(idx)) continue;
                 const ComponentMask req =
-                    CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_AI_STATE) |
-                    CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
+                    CMP_MASK(CMP_AI_HEARING) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
                 if ((ecs_mask[idx] & req) != req) continue;
                 if (ecs_empable_is_disabled_idx(idx)) continue;
 
@@ -263,10 +241,7 @@ static void process_noise_event(const hearing_noise_event_t* noise)
                 ev.sound_noise.location      = location_point_room_only(source_room);
                 ev.sound_noise.source_entity = ecs_null();
 #if DEBUG_BUILD
-                bool pushed = cmp_perception_inbox_push(idx, &ev);
-                PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                               "perception/global_queue/hearing: dispatch noise room=%d -> entity_inbox listener=%d pushed=%d\n",
-                               (int)source_room, idx, pushed ? 1 : 0);
+                cmp_perception_inbox_push(idx, &ev);
 #else
                 cmp_perception_inbox_push(idx, &ev);
 #endif
@@ -332,10 +307,7 @@ static void process_noise_event(const hearing_noise_event_t* noise)
             ev.sound_noise.location      = location_point_room_only(target_room);
             ev.sound_noise.source_entity = ecs_null();
 #if DEBUG_BUILD
-            bool pushed = cmp_perception_inbox_push(idx, &ev);
-            PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                           "perception/global_queue/hearing: dispatch noise target_room=%d -> entity_inbox listener=%d pushed=%d\n",
-                           (int)target_room, idx, pushed ? 1 : 0);
+            cmp_perception_inbox_push(idx, &ev);
 #else
             cmp_perception_inbox_push(idx, &ev);
 #endif
@@ -351,9 +323,6 @@ static void sys_ai_hearing_impl(float dt)
     for (int n = 0; n < g_hearing_event_count; ++n) {
         const hearing_event_t* ev = &g_hearing_events[n];
         if (ev->kind == HEARING_EVENT_NONE) continue;
-        PERCEPTION_LOG(PERCEPTION_LOG_HEARING_QUEUE,
-                       "perception/global_queue/hearing: handle event %d/%d kind=%s\n",
-                       n + 1, g_hearing_event_count, hearing_event_kind_name(ev->kind));
 
         if (ev->kind == HEARING_EVENT_NOISE) {
             process_noise_event(&ev->noise);

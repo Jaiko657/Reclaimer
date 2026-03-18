@@ -4,7 +4,7 @@
 
 #if DEBUG_BUILD
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "game/ecs/ecs_game.h"
 #include <stdio.h>
 

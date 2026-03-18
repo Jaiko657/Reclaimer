@@ -4,9 +4,9 @@
 #include "game/ecs/ecs_game.h"
 
 #include "engine/core/gfx/gfx.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/renderer/renderer_internal.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #include <stdio.h>
 

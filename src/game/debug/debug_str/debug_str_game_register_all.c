@@ -15,7 +15,12 @@ void debug_str_register_gun_charger(void);
 void debug_str_register_unpacker(void);
 void debug_str_register_unloader(void);
 void debug_str_register_nav_plan(void);
-void debug_str_register_ai_state(void);
+void debug_str_register_ai_sight(void);
+void debug_str_register_ai_hearing(void);
+void debug_str_register_ai_patrol(void);
+void debug_str_register_ai_facts(void);
+void debug_str_register_ai_task(void);
+void debug_str_register_perception_inbox(void);
 
 void debug_str_game_register_all(void)
 {
@@ -32,8 +37,12 @@ void debug_str_game_register_all(void)
     debug_str_register_unpacker();
     debug_str_register_unloader();
     debug_str_register_nav_plan();
-    debug_str_register_ai_state();
+    debug_str_register_ai_sight();
+    debug_str_register_ai_hearing();
+    debug_str_register_ai_patrol();
+    debug_str_register_ai_facts();
+    debug_str_register_ai_task();
+    debug_str_register_perception_inbox();
 }
 
 #endif
-

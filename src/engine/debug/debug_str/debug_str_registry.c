@@ -2,7 +2,7 @@
 
 #if DEBUG_BUILD
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 
 static debug_str_fn g_debug_fns[ECS_MAX_COMPONENTS];
 

@@ -38,7 +38,7 @@ static inline void engine_debug_time_run_for_ticks(uint32_t tick_count)
 { (void)tick_count; }
 
 static inline bool engine_debug_time_should_tick_when_paused(void)
-{ return false; }
+{ return true; }
 
 static inline void engine_debug_time_on_tick_advanced(void)
 {}

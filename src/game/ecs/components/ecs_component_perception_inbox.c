@@ -1,19 +1,4 @@
 #include "game/ecs/ecs_game.h"
-#include "game/perception/perception_debug.h"
-
-#if DEBUG_BUILD
-static const char* perception_event_name(perception_event_type_t type)
-{
-    switch (type) {
-        case PERCEPT_EVENT_SOUND_NOISE:       return "sound_noise";
-        case PERCEPT_EVENT_SOUND_DOOR:        return "sound_door";
-        case PERCEPT_EVENT_SIGHT_TARGET_SEEN: return "sight_seen";
-        case PERCEPT_EVENT_SIGHT_TARGET_LOST: return "sight_lost";
-        case PERCEPT_EVENT_ALLY_REPORT:       return "ally_report";
-        default:                              return "none";
-    }
-}
-#endif
 
 ecs_component_t CMP_PERCEPTION_INBOX;
 cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
@@ -82,9 +67,6 @@ bool cmp_perception_inbox_push(int idx, const perception_event_t* ev)
     cmp_perception_inbox_t* inbox = &cmp_perception_inbox[idx];
     if (inbox->has_last_pushed_event &&
         perception_events_identical(&inbox->last_pushed_event, ev)) {
-        PERCEPTION_LOG(PERCEPTION_LOG_INBOX,
-                       "perception/entity_inbox: dedupe listener=%d type=%s size=%u\n",
-                       idx, perception_event_name(ev->type), (unsigned)inbox->count);
         return false;
     }
 
@@ -93,9 +75,6 @@ bool cmp_perception_inbox_push(int idx, const perception_event_t* ev)
         inbox->head = (inbox->head + 1) % PERCEPTION_INBOX_CAP;
         inbox->count--;
         inbox->dropped++;
-        PERCEPTION_LOG(PERCEPTION_LOG_INBOX,
-                       "perception/entity_inbox: overflow listener=%d dropped_total=%u\n",
-                       idx, (unsigned)inbox->dropped);
     }
 
     inbox->events[inbox->tail] = *ev;
@@ -103,9 +82,6 @@ bool cmp_perception_inbox_push(int idx, const perception_event_t* ev)
     inbox->count++;
     inbox->last_pushed_event = *ev;
     inbox->has_last_pushed_event = true;
-    PERCEPTION_LOG(PERCEPTION_LOG_INBOX,
-                   "perception/entity_inbox: push listener=%d type=%s size=%u\n",
-                   idx, perception_event_name(ev->type), (unsigned)inbox->count);
     return true;
 }
 
@@ -120,10 +96,5 @@ bool cmp_perception_inbox_pop(int idx, perception_event_t* out_ev)
     if (out_ev) *out_ev = inbox->events[inbox->head];
     inbox->head = (inbox->head + 1) % PERCEPTION_INBOX_CAP;
     inbox->count--;
-    if (out_ev) {
-        PERCEPTION_LOG(PERCEPTION_LOG_INBOX,
-                       "perception/entity_inbox: pop listener=%d type=%s size=%u\n",
-                       idx, perception_event_name(out_ev->type), (unsigned)inbox->count);
-    }
     return true;
 }

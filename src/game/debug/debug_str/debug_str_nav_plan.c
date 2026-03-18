@@ -1,10 +1,10 @@
 #include "engine/debug/debug_str/debug_str_registry.h"
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #if DEBUG_BUILD
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include <stdio.h>
 
 static bool debug_str_nav_plan(ecs_entity_t e, char* out, size_t cap)

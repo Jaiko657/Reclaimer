@@ -12,7 +12,6 @@
   <component type="AI_HEARING" hearing_range="150" hear_doors="false"/>
   <component type="AI_PATROL" patrol_hops="2" patrol_pause_min_sec="1.0" patrol_pause_max_sec="3.0"/>
   <component type="STORAGE" capacity="5"/>
-  <component type="AI_STATE"/>
   <component type="AI_ROLE" role="thief"/>
   <component type="AI_TASK"/>
   <component type="NAV_INTENT"/>

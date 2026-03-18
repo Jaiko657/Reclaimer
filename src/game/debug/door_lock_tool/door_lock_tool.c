@@ -3,10 +3,10 @@
 #if DEBUG_BUILD
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/services/toast/toast.h"
 #include "engine/world/world_areas.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 #include "game/ecs/ecs_game.h"
 
 #include <stdio.h>

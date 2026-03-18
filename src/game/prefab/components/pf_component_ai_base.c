@@ -11,6 +11,12 @@ typedef struct {
     char mech_name[64];
 } ai_base_link_job_ctx_t;
 
+static bool ai_base_mech_name_is_none(const char* mech_name)
+{
+    if (!mech_name) return false;
+    return strcmp(mech_name, "none") == 0;
+}
+
 static pf_post_spawn_job_result_t ai_base_link_mech_job(void* raw_ctx)
 {
     ai_base_link_job_ctx_t* ctx = (ai_base_link_job_ctx_t*)raw_ctx;
@@ -28,8 +34,7 @@ static pf_post_spawn_job_result_t ai_base_link_mech_job(void* raw_ctx)
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
-    const ComponentMask req = CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_ROLE)
-                            | CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
+    const ComponentMask req = CMP_MASK(CMP_AI_ROLE) | CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
     if ((ecs_mask[midx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
     if (cmp_ai_role[midx].role != AI_ROLE_MECH) return PF_POST_SPAWN_JOB_FAILED;
 
@@ -64,6 +69,11 @@ static void pf_component_ai_base_apply(ecs_entity_t e, const void* component)
         LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
              "AI_BASE: base entity missing required 'mech_name' property");
         ecs_destroy(e);
+        return;
+    }
+    if (ai_base_mech_name_is_none(mech_name)) {
+        /* Explicitly allow maps with a base that has no mech handoff target. */
+        cmp_ai_base[idx].mech_handle = ecs_null();
         return;
     }
     ai_base_link_job_ctx_t ctx = {

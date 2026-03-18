@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/ecs/ecs.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 typedef enum {
     PERCEPT_EVENT_NONE = 0,

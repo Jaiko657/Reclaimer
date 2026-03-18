@@ -1,6 +1,6 @@
 #include "game/debug/debug_handle_ref.h"
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 
 #include <stdio.h>

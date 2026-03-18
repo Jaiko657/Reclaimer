@@ -9,11 +9,11 @@
 #include "engine/core/logger/logger.h"
 #include "engine/debug/profile_trace/profiler_trace.h"
 #include "engine/services/navigation/navigation.h"
-#include "engine/services/navigation/nav_dynamic_occupancy.h"
+#include "game/services/navigation/nav_dynamic_occupancy.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 
 #include <math.h>
 #include <stdio.h>

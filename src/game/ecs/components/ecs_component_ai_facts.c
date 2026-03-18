@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 ecs_component_t CMP_AI_FACTS;
 cmp_ai_facts_t cmp_ai_facts[ECS_MAX_ENTITIES];

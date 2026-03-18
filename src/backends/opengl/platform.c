@@ -28,12 +28,21 @@ static int g_target_fps = 60;
 static int g_ticks_remaining = 0;
 static bool g_exit_requested = false;
 
-void platform_init(void)
+void platform_init(const platform_init_opts_t *opts)
 {
     g_ticks_remaining = 0;
     g_exit_requested = false;
     if (!glfwInit()) {
         LOGC(LOGCAT_MAIN, LOG_LVL_FATAL, "platform: glfwInit failed");
+        return;
+    }
+
+    if (opts && opts->work_dir && opts->work_dir[0]) {
+        if (chdir(opts->work_dir) != 0) {
+            LOGC(LOGCAT_MAIN, LOG_LVL_FATAL,
+                 "platform: failed to set working directory to '%s': %s",
+                 opts->work_dir, strerror(errno));
+        }
         return;
     }
 #if defined(__linux__)

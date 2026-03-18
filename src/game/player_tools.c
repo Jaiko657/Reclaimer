@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/services/toast/toast.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 #include "game/game_actions.h"

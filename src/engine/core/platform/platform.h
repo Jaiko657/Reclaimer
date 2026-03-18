@@ -3,8 +3,13 @@
 
 typedef struct platform_window platform_window;
 
+typedef struct platform_init_opts {
+    // Optional working directory override. If NULL/empty, backend default is used.
+    const char* work_dir;
+} platform_init_opts_t;
+
 // Headless builds may need to normalize the working directory for relative asset paths.
-void platform_init(void);
+void platform_init(const platform_init_opts_t* opts);
 
 // Window lifecycle.
 platform_window* platform_window_create(int width, int height, const char* title, int target_fps);

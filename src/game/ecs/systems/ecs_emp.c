@@ -6,6 +6,7 @@
 #include "engine/core/gfx/gfx.h"
 #include "engine/services/effects/fx_anim_library.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
+#include "game/ecs/systems/ecs_ai_task_internal.h"
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
 #include "game/player_tools.h"
@@ -25,58 +26,64 @@ static void emp_reset_ai_post_disable(int idx)
         cmp_nav_intent_clear(handle_from_index(idx));
     }
 
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK_META)) != 0) {
-        cmp_ai_task_meta[idx].status = AI_TASK_STATUS_IDLE;
-        cmp_ai_task_meta[idx].next_task = AI_TASK_NONE;
-        cmp_ai_task_meta[idx].next_task_valid = false;
-    }
-
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) != 0) {
-        cmp_ai_state[idx].state_timer = 0.0f;
+    ecs_entity_t drone_base = ecs_null();
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
+        switch (cmp_ai_task[idx].type) {
+            case AI_TASK_DRONE_SPOT:
+                drone_base = cmp_ai_task[idx].spot_pause.base;
+                break;
+            case AI_TASK_DRONE_RADIO:
+                drone_base = cmp_ai_task[idx].go_to_base.base;
+                break;
+            case AI_TASK_DRONE_WAIT:
+                drone_base = cmp_ai_task[idx].wait_at_base.base;
+                break;
+            case AI_TASK_DRONE_RETURN:
+                drone_base = cmp_ai_task[idx].return_home.base;
+                break;
+            case AI_TASK_PATROL:
+            case AI_TASK_DRONE_PATROL:
+                drone_base = cmp_ai_task[idx].patrol.base;
+                break;
+            default:
+                break;
+        }
     }
 
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
-        (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 &&
-        (ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) != 0) {
+        (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
         switch (cmp_ai_role[idx].role) {
             case AI_ROLE_THIEF:
-                cmp_ai_task[idx] = (cmp_ai_task_t){
-                    .thief = {
+                {
+                    ai_task_patrol_t patrol = {
                         .type = AI_TASK_PATROL,
-                        .target = ecs_null(),
-                    }
+                        .goal_room = ROOM_ID_INVALID,
+                        .prev_room = ROOM_ID_INVALID,
+                        .scan_room = ROOM_ID_INVALID,
+                    };
+                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
+                                       AI_TASK_PATROL, &patrol);
                 };
-                cmp_ai_state[idx].prev_state = cmp_ai_state[idx].state;
-                cmp_ai_state[idx].state = AI_STATE_PATROL;
                 break;
             case AI_ROLE_DRONE:
-                cmp_ai_task[idx] = (cmp_ai_task_t){
-                    .drone = {
+                {
+                    ai_task_patrol_t patrol = {
                         .type = AI_TASK_PATROL,
-                        .sighted = ecs_null(),
-                        .base = cmp_ai_task[idx].drone.base,
-                        .report_latched = false,
-                        .report_cooldown_sec = 0.0f,
-                        .wait_timer_sec = 0.0f,
-                        .spot_timer_sec = 0.0f,
-                        .return_loc = location_point_invalid(),
-                        .return_loc_valid = false,
-                    }
+                        .base = drone_base,
+                        .goal_room = ROOM_ID_INVALID,
+                        .prev_room = ROOM_ID_INVALID,
+                        .scan_room = ROOM_ID_INVALID,
+                    };
+                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
+                                       AI_TASK_PATROL, &patrol);
                 };
-                cmp_ai_state[idx].prev_state = cmp_ai_state[idx].state;
-                cmp_ai_state[idx].state = AI_STATE_PATROL;
                 break;
             case AI_ROLE_MECH:
-                cmp_ai_task[idx] = (cmp_ai_task_t){
-                    .type = AI_TASK_IDLE,
-                };
-                cmp_ai_state[idx].prev_state = cmp_ai_state[idx].state;
-                cmp_ai_state[idx].state = AI_STATE_IDLE;
+                ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
+                                   AI_TASK_IDLE, NULL);
                 break;
-            case AI_ROLE_GUARD:
+            case AI_ROLE_NONE:
             default:
-                cmp_ai_state[idx].prev_state = cmp_ai_state[idx].state;
-                cmp_ai_state[idx].state = AI_STATE_PATROL;
                 break;
         }
     }

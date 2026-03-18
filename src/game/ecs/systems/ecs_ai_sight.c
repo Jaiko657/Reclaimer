@@ -1,14 +1,13 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 
 #include "engine/world/world_query.h"
 #include "engine/world/world_areas.h"
-#include "game/doors/door_registry.h"
-#include "game/perception/perception_debug.h"
+#include "game/services/doors/door_registry.h"
 
 #include <math.h>
 
@@ -56,15 +55,6 @@ static bool sight_in_fov(int idx, float target_x, float target_y)
     float cos_half = cosf((fov * 0.5f) * (3.14159265358979323846f / 180.0f));
     return dot >= cos_half;
 }
-
-#if DEBUG_BUILD
-static const char* ai_sight_label(int idx)
-{
-    if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
-        return cmp_name[idx].name;
-    return "(unnamed)";
-}
-#endif
 
 /* ── Line-segment vs AABB (Liang-Barsky) ─────────────────────────────── */
 
@@ -121,9 +111,6 @@ static bool closed_door_blocks_sight(int idx,
         const area_door_t* d = &areas->doors[i];
         if (line_crosses_rect(x0, y0, x1, y1,
                               d->rect_x, d->rect_y, d->rect_w, d->rect_h)) {
-            PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                           "perception/sight: %s door %d (rooms %d<->%d) blocks sight\n",
-                           ai_sight_label(idx), i, d->room_a, d->room_b);
             return true;
         }
     }
@@ -138,8 +125,7 @@ void sys_ai_sight_impl(float dt)
 
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
-        const ComponentMask req = CMP_MASK(CMP_AI_SIGHT) | CMP_MASK(CMP_AI_STATE)
-                                | CMP_MASK(CMP_AI_FACTS)
+        const ComponentMask req = CMP_MASK(CMP_AI_SIGHT) | CMP_MASK(CMP_AI_FACTS)
                                 | CMP_MASK(CMP_POS) | CMP_MASK(CMP_PERCEPTION_INBOX);
         if ((ecs_mask[idx] & req) != req) continue;
         if (ecs_empable_is_disabled_idx(idx)) continue;
@@ -236,20 +222,7 @@ void sys_ai_sight_impl(float dt)
             ev.sight_seen.subject  = target_ent;
             ev.sight_seen.location = target_loc_pt;
 #if DEBUG_BUILD
-            bool pushed = cmp_perception_inbox_push(idx, &ev);
-            int target_room_for_log = (int)location_area_room_for_graph(&target_loc_pt.area);
-            PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                           "perception/sight: emit seen listener=%d (%s) target_room=%d pushed=%d\n",
-                           idx, ai_sight_label(idx), target_room_for_log, pushed ? 1 : 0);
-
-            if (!was_visible) {
-                int target_room = (int)location_area_room_for_graph(&target_loc_pt.area);
-                PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                               "perception/sight: %s LOS gained, target_room=%d "
-                               "target=(%.0f,%.0f)\n",
-                               ai_sight_label(idx), target_room,
-                               target_x, target_y);
-            }
+            cmp_perception_inbox_push(idx, &ev);
 #else
             cmp_perception_inbox_push(idx, &ev);
 #endif
@@ -260,18 +233,7 @@ void sys_ai_sight_impl(float dt)
             ev.sight_lost.subject       = ecs_null();
             ev.sight_lost.last_location = facts->sight.last_seen_loc;
 #if DEBUG_BUILD
-            bool pushed = cmp_perception_inbox_push(idx, &ev);
-            int last_room = (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area);
-            PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                           "perception/sight: emit lost listener=%d (%s) last_room=%d pushed=%d\n",
-                           idx, ai_sight_label(idx), last_room, pushed ? 1 : 0);
-
-            PERCEPTION_LOG(PERCEPTION_LOG_SIGHT_EMIT,
-                           "perception/sight: %s LOS lost, last_seen=(%.0f,%.0f) "
-                           "last_room=%d\n",
-                           ai_sight_label(idx),
-                           facts->sight.last_seen_loc.x, facts->sight.last_seen_loc.y,
-                           last_room);
+            cmp_perception_inbox_push(idx, &ev);
 #else
             cmp_perception_inbox_push(idx, &ev);
 #endif

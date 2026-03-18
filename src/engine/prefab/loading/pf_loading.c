@@ -1,7 +1,7 @@
 #include "engine/prefab/loading/pf_loading.h"
 
 #include "engine/core/logger/logger.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/prefab/components/pf_component_helpers.h"
 #include "engine/prefab/registry/pf_registry.h"
 

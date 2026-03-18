@@ -1,5 +1,54 @@
 #include "engine/debug/engine_debug_args/engine_debug_args.h"
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+static bool has_dashdash_prefix(const char* s)
+{
+    return s && s[0] == '-' && s[1] == '-';
+}
+
+#if DEBUG_BUILD
+static bool is_cli_key_token(const char* s)
+{
+    return has_dashdash_prefix(s) && s[2] != '\0';
+}
+#endif
+
+const char* engine_debug_args_find_work_dir_override(int argc, char** argv,
+                                                     char* out_buf, size_t out_buf_size)
+{
+    if (!out_buf || out_buf_size == 0) return NULL;
+
+    out_buf[0] = '\0';
+    for (int i = 1; i < argc; ++i) {
+        const char* arg = argv[i];
+        if (!arg) continue;
+
+        bool is_set_work_dir = false;
+        if (strcmp(arg, "--set-work-dir") == 0) {
+            is_set_work_dir = true;
+        } else if (strcmp(arg, "--") == 0 && i + 1 < argc && argv[i + 1]
+                   && strcmp(argv[i + 1], "set-work-dir") == 0) {
+            is_set_work_dir = true;
+            ++i;
+        }
+
+        if (!is_set_work_dir) continue;
+        if (i + 1 >= argc || !argv[i + 1] || has_dashdash_prefix(argv[i + 1])) continue;
+
+        const char* value = argv[i + 1];
+        size_t n = strlen(value);
+        if (n >= out_buf_size) n = out_buf_size - 1;
+        memcpy(out_buf, value, n);
+        out_buf[n] = '\0';
+        ++i;
+    }
+
+    return out_buf[0] ? out_buf : NULL;
+}
+
 #if DEBUG_BUILD
 
 #include "engine/app/engine_manager/engine_manager.h"
@@ -10,10 +59,8 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 
 #include <math.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #define ENGINE_ARG_MAX_REGISTRY 16
 #define ENGINE_ARG_MAX_CMDS     64
@@ -38,11 +85,6 @@ static char s_pending_debug_level[32] = {0};
 static bool s_has_pending_debug_level = false;
 static char s_pending_debug_cat_off[ENGINE_ARG_MAX_VALUE] = {0};
 static char s_pending_debug_cat_on[ENGINE_ARG_MAX_VALUE] = {0};
-
-static bool starts_with_dashdash(const char* s)
-{
-    return s && s[0] == '-' && s[1] == '-';
-}
 
 static void trim_in_place(char* s)
 {
@@ -428,6 +470,17 @@ static bool handle_seconds_arg(const char* value)
     return true;
 }
 
+static bool handle_set_work_dir_arg(const char* value)
+{
+    if (!value || !*value) {
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --set-work-dir requires path");
+        return false;
+    }
+    LOGC(LOGCAT(DBG_CMD), LOG_LVL_INFO,
+         "engine_debug_args: --set-work-dir '%s' already handled during early init", value);
+    return true;
+}
+
 static void apply_pending_debug_commands(engine_phase_t phase, void* data)
 {
     (void)phase;
@@ -451,6 +504,7 @@ static void register_all_args(void)
     engine_arg_register("input-replay", handle_input_replay_arg);
     engine_arg_register("ticks", handle_ticks_arg);
     engine_arg_register("seconds", handle_seconds_arg);
+    engine_arg_register("set-work-dir", handle_set_work_dir_arg);
 }
 
 static void parse_engine_argv(int argc, char** argv)
@@ -465,10 +519,10 @@ static void parse_engine_argv(int argc, char** argv)
             if (i + 1 >= argc) continue;
             key = argv[i + 1];
             value_start = i + 2;
-            if (starts_with_dashdash(key)) key += 2;
+            if (has_dashdash_prefix(key)) key += 2;
             if (!key || !*key) continue;
         } else {
-            if (!starts_with_dashdash(arg) || strlen(arg) <= 2) continue;
+            if (!is_cli_key_token(arg) || strlen(arg) <= 2) continue;
             key = arg + 2;
             value_start = i + 1;
         }
@@ -476,7 +530,7 @@ static void parse_engine_argv(int argc, char** argv)
         char value[ENGINE_ARG_MAX_VALUE] = {0};
 
         int j = value_start;
-        while (j < argc && !starts_with_dashdash(argv[j])) {
+        while (j < argc && !has_dashdash_prefix(argv[j])) {
             append_token(value, sizeof(value), argv[j]);
             ++j;
         }

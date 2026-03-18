@@ -1,5 +1,5 @@
 #include "game/ecs/ecs_game.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/world/world_areas.h"
 #include "engine/services/visibility/visibility.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"

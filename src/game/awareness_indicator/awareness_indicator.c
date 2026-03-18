@@ -9,7 +9,7 @@
 #include "engine/core/asset/tex_handle.h"
 #include "engine/core/gfx/gfx.h"
 #include "engine/ecs/ecs.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/renderer/renderer.h"
 #include "engine/renderer/renderer_internal.h"
 #include "engine/services/camera/camera.h"
@@ -91,11 +91,7 @@ static bool mech_report_still_active(int idx)
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0 || cmp_ai_role[idx].role != AI_ROLE_MECH) {
         return false;
     }
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 && cmp_ai_task[idx].type != AI_TASK_IDLE) {
-        return true;
-    }
-    ai_state_t s = cmp_ai_state[idx].state;
-    return s == AI_STATE_SUSPICIOUS || s == AI_STATE_INVESTIGATING || s == AI_STATE_SEARCHING;
+    return (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 && cmp_ai_task[idx].type != AI_TASK_IDLE;
 }
 
 static void refresh_anchor_pos(awareness_slot_t* s)

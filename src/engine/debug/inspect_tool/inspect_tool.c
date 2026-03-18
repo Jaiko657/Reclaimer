@@ -3,7 +3,7 @@
 #if DEBUG_BUILD
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/debug/debug_str/debug_str_registry.h"
 #include "engine/core/logger/logger.h"

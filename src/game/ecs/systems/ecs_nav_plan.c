@@ -1,16 +1,16 @@
 #include "game/ecs/systems/ecs_nav_plan.h"
 
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/time/time.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/core/logger/logger.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_query.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 
 #include <math.h>
 #include <stdio.h>

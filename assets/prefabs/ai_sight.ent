@@ -10,7 +10,6 @@
   </component>
   <component type="AI_SIGHT" sight_range="160" sight_fov_deg="100" room_chase="true"/>
   <component type="AI_PATROL" patrol_hops="0" patrol_pause_min_sec="2.5" patrol_pause_max_sec="6"/>
-  <component type="AI_STATE"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="0"/>
   <component type="OPENS_DOOR"/>

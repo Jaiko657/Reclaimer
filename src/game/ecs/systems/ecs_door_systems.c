@@ -5,7 +5,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/world/world_map.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 
 static void sys_doors_tick(float dt);
 

@@ -1,19 +1,19 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/systems/ecs_nav_plan.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/world_areas.h"
 #include "engine/world/world_map.h"
 #include "engine/world/world_query.h"
-#include "engine/services/navigation/nav_dynamic_occupancy.h"
+#include "game/services/navigation/nav_dynamic_occupancy.h"
 #include "game/debug/overlays/game_debug_nav_plan_overlay.h"
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/renderer/renderer.h"
 #include "engine/services/toast/toast.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -185,19 +185,24 @@ static bool nav_target_mode_parse_token(const char* token, nav_target_mode_t* ou
     return false;
 }
 
-/* Print all alive entities that have NAV_PLAN (+ optionally AI_STATE). */
+static bool nav_target_entity_ready(int idx)
+{
+    const ComponentMask req = CMP_MASK(CMP_NAV_PLAN) | CMP_MASK(CMP_NAV_INTENT);
+    return (ecs_mask[idx] & req) == req;
+}
+
+/* Print all alive entities that can accept manual nav goals. */
 static void nav_target_list_candidates(void)
 {
-    dbgcmd_replyf("nav_target_tool: entities with NAV_PLAN:\n");
+    dbgcmd_replyf("nav_target_tool: entities with NAV_PLAN + NAV_INTENT:\n");
     int found = 0;
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if (!(ecs_mask[i] & CMP_MASK(CMP_NAV_PLAN))) continue;
+        if (!nav_target_entity_ready(i)) continue;
         const char* label = "(unnamed)";
         if ((ecs_mask[i] & CMP_MASK(CMP_NAME)) && cmp_name[i].name[0])
             label = cmp_name[i].name;
-        const char* has_ai = (ecs_mask[i] & CMP_MASK(CMP_AI_STATE)) ? " [AI]" : "";
-        dbgcmd_replyf("  %u:%u  %s%s\n", handle_from_index(i).idx, handle_from_index(i).gen, label, has_ai);
+        dbgcmd_replyf("  %u:%u  %s\n", handle_from_index(i).idx, handle_from_index(i).gen, label);
         found++;
     }
     if (!found) dbgcmd_replyf("  (none)\n");
@@ -207,7 +212,7 @@ static ecs_entity_t nav_target_resolve_default_entity(void)
 {
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if (!(ecs_mask[i] & CMP_MASK(CMP_NAV_PLAN))) continue;
+        if (!nav_target_entity_ready(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_NAME)) && strcmp(cmp_name[i].name, "ai_nav") == 0) {
             return handle_from_index(i);
         }
@@ -217,7 +222,7 @@ static ecs_entity_t nav_target_resolve_default_entity(void)
     int found = 0;
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if (!(ecs_mask[i] & CMP_MASK(CMP_NAV_PLAN))) continue;
+        if (!nav_target_entity_ready(i)) continue;
         only = handle_from_index(i);
         found++;
         if (found > 1) break;
@@ -237,8 +242,8 @@ static bool nav_target_try_apply(ecs_entity_t e,
         dbgcmd_replyf("nav_target: entity not found\n");
         return false;
     }
-    if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_PLAN)) == 0) {
-        dbgcmd_replyf("nav_target: entity has no NAV_PLAN component\n");
+    if (!nav_target_entity_ready(idx)) {
+        dbgcmd_replyf("nav_target: entity needs NAV_PLAN and NAV_INTENT components\n");
         return false;
     }
 
@@ -267,31 +272,6 @@ static bool nav_target_try_apply(ecs_entity_t e,
 
     float rx = 0.0f, ry = 0.0f;
     (void)location_point_resolve_for_nav(&loc, &rx, &ry);
-
-    if ((ecs_mask[idx] & (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
-                          CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) ==
-                         (CMP_MASK(CMP_AI_STATE) | CMP_MASK(CMP_AI_FACTS) |
-                          CMP_MASK(CMP_AI_TASK) | CMP_MASK(CMP_AI_TASK_META))) {
-        cmp_ai_task_meta_t* meta = &cmp_ai_task_meta[idx];
-
-        cmp_ai_task[idx].basic.type = AI_TASK_INVESTIGATE;
-        cmp_ai_task[idx].basic.goal = loc;
-        cmp_ai_task[idx].basic.goal_valid = true;
-        meta->status = AI_TASK_STATUS_IDLE;
-        meta->next_task = AI_TASK_NONE;
-        meta->next_task_valid = false;
-
-        cmp_nav_plan_set_goal_with_rule(e, loc, goal_rule);
-
-        dbgcmd_replyf("nav_target: set AI task of '%s' to INVESTIGATE room %d (%s resolved %.0f,%.0f) rule=%s\n",
-               label, goal_room,
-               target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point",
-               rx, ry, nav_goal_rule_str(goal_rule));
-        ui_toast(2.0f, "nav_target '%s' -> room %d (%s)",
-                 label, goal_room,
-                 target_mode == NAV_TARGET_MODE_ROOM ? "room" : "point");
-        return true;
-    }
 
     cmp_nav_plan_set_goal_with_rule(e, loc, goal_rule);
     dbgcmd_replyf("nav_target: set goal for '%s' to room %d (%s resolved %.0f, %.0f) rule=%s\n",

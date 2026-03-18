@@ -1,4 +1,5 @@
 #include "engine/core/platform/platform.h"
+#include "engine/core/logger/logger.h"
 
 #include "raylib.h"
 #include <stddef.h>
@@ -12,9 +13,15 @@ static platform_window g_window = {0};
 static int g_ticks_remaining = 0;
 static bool g_exit_requested = false;
 
-void platform_init(void)
+void platform_init(const platform_init_opts_t* opts)
 {
-    ChangeDirectory(GetApplicationDirectory());
+    const char* work_dir = (opts && opts->work_dir && opts->work_dir[0])
+        ? opts->work_dir
+        : GetApplicationDirectory();
+    if (!ChangeDirectory(work_dir)) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_FATAL,
+             "platform: failed to set working directory to '%s'", work_dir);
+    }
     g_ticks_remaining = 0;
     g_exit_requested = false;
 }

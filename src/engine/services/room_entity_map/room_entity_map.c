@@ -1,7 +1,7 @@
 #include "engine/services/room_entity_map/room_entity_map.h"
 
 #include <string.h>
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/world/world_areas.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"

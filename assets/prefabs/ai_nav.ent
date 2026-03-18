@@ -8,7 +8,6 @@
     <property name="type" value="dynamic"/>
     <property name="mass" value="1.0"/>
   </component>
-  <component type="AI_STATE"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="1"/>
   <component type="OPENS_DOOR"/>

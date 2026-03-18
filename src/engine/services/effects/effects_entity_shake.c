@@ -1,5 +1,5 @@
 #include "engine/services/effects/effects_internal.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 
 #include <math.h>
 

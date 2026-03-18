@@ -1,5 +1,5 @@
 #include "game/prefab/pf_components_game.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "game/ecs/ecs_game.h"
 
 bool pf_component_grav_gun_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_grav_gun_t* out_grav_gun)

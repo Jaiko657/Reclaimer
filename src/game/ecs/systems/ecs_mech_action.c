@@ -1,14 +1,14 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ai/ai_debug.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/toast/toast.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include <math.h>
 
-/* Mech action system: runs AFTER FSM to override nav based on action state.
+/* Mech action system: runs AFTER task execution to override nav based on action state.
    Owned by: mech_action component (action state, attack phase)
-   Reads: ai_state (FSM state), ai_facts (distance/target), pos (freeze position)
+   Reads: ai_task + ai_facts (distance/target), pos (freeze position)
    Writes: mech_action (action state), nav_intent (freeze goal if acting), target velocity (knockback)
 */
 
@@ -21,7 +21,7 @@
 #define MECH_STANDOFF_DISTANCE        50.0f   /* preferred distance to maintain */
 
 /* Knockback attack state machine */
-static void sys_mech_action_impl(void)
+static void sys_mech_action_impl(float dt)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; idx++) {
         if (!ecs_alive_idx(idx)) continue;
@@ -29,16 +29,14 @@ static void sys_mech_action_impl(void)
         if (ecs_empable_is_disabled_idx(idx)) continue;
 
         cmp_mech_action_t* action = &cmp_mech_action[idx];
-        cmp_ai_state_t* state = &cmp_ai_state[idx];
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         cmp_position_t* pos = &cmp_pos[idx];
         ecs_entity_t e = handle_from_index(idx);
 
-        const float dt = 0.016f;  /* ~60fps */
-
         /* Calculate distance to target if engaged and can see */
         float target_dist = -1.0f;
-        if (state->state == AI_STATE_ENGAGED
+        if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
+            && cmp_ai_task[idx].type == AI_TASK_ENGAGE
             && facts->sight.visible_now
             && facts->sight.visible_target_loc.has_position) {
             float dx = facts->sight.visible_target_loc.x - pos->x;
@@ -127,4 +125,4 @@ static void sys_mech_action_impl(void)
     }
 }
 
-SYSTEMS_ADAPT_VOID(sys_mech_action_adapt, sys_mech_action_impl)
+SYSTEMS_ADAPT_DT(sys_mech_action_adapt, sys_mech_action_impl)

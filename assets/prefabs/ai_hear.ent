@@ -10,7 +10,6 @@
   </component>
   <component type="AI_HEARING" hearing_range="200"/>
   <component type="AI_PATROL" patrol_hops="0" patrol_pause_min_sec="2.5" patrol_pause_max_sec="6"/>
-  <component type="AI_STATE"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="0"/>
   <component type="OPENS_DOOR"/>

@@ -1,6 +1,6 @@
 #include "game/ecs/helpers/ecs_player_helpers.h"
 
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/services/name_entity_map/name_entity_map.h"

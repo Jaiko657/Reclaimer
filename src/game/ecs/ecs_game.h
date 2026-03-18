@@ -4,12 +4,12 @@
 #include <stdint.h>
 
 #include "engine/ecs/ecs_engine.h"
-#include "engine/ecs/ecs_registry.h"
+#include "engine/ecs/core/ecs_registry.h"
 #include "engine/services/navigation/navigation.h"
 #include "engine/services/room_graph/room_graph.h"
 #include "engine/world/door_tiles.h"
 #include "engine/world/world_areas.h"
-#include "game/navigation/location_point.h"
+#include "game/services/navigation/location_point.h"
 #include "game/perception/perception_events.h"
 
 typedef enum {
@@ -24,17 +24,6 @@ typedef enum {
 } resource_type_t;
 
 typedef enum {
-    AI_STATE_IDLE = 0,
-    AI_STATE_PATROL,
-    AI_STATE_SUSPICIOUS,
-    AI_STATE_INVESTIGATING,
-    AI_STATE_SEARCHING,
-    AI_STATE_ENGAGED,
-    AI_STATE_RETURNING,
-    AI_STATE_COUNT
-} ai_state_t;
-
-typedef enum {
     NAV_INTENT_NONE = 0,
     NAV_INTENT_PENDING,
     NAV_INTENT_ACTIVE,
@@ -43,7 +32,7 @@ typedef enum {
 } nav_intent_status_t;
 
 typedef enum {
-    AI_ROLE_GUARD = 0,
+    AI_ROLE_NONE = 0,
     AI_ROLE_THIEF,
     AI_ROLE_DRONE,
     AI_ROLE_MECH,
@@ -179,53 +168,19 @@ typedef struct {
     ai_facts_report_t  report;
 } cmp_ai_facts_t;
 
-/* ── Task lifecycle status ───────────────────────────────────────────── */
-typedef enum {
-    AI_TASK_STATUS_IDLE      = 0, /* no task active */
-    AI_TASK_STATUS_RUNNING   = 1,
-    AI_TASK_STATUS_SUSPENDED = 2, /* paused by higher-priority interrupt */
-    AI_TASK_STATUS_COMPLETED = 3,
-    AI_TASK_STATUS_FAILED    = 4,
-} ai_task_status_t;
-
-/* ── Task meta component: shared generic lifecycle state ────────────────── */
 typedef struct {
-    ai_task_status_t status;
-    ai_task_type_t   next_task;
-    bool             next_task_valid;
-} cmp_ai_task_meta_t;
-
-typedef struct {
-    ai_state_t state;
-    ai_state_t prev_state;
-    float state_timer;
-
     /* Cross-task controller memory. This is not "facts": it is runtime policy/
        execution state that survives task switches where needed. */
-    float home_x;
-    float home_y;
-    room_id_t home_room;
-    bool  home_initialized;
-
-    float search_goal_x;
-    float search_goal_y;
-    bool  search_goal_active;
-    int   search_point_index;
-
-    room_id_t patrol_goal_room;
-    float patrol_goal_x;
-    float patrol_goal_y;
-    bool  patrol_goal_active;
-    room_id_t patrol_prev_room;
-    float patrol_pause_timer;
+    location_point_t home;
+    bool home_initialized;
 
     uint32_t rng_state;
 
-    float spot_delay_sec;
-    float suspicious_timeout;
-    float investigate_timeout;
-    float search_timeout;
-} cmp_ai_state_t;
+    bool mech_mission_active;
+    location_point_t mech_origin_report_loc;
+    int mech_origin_room_id;
+    bool mech_origin_room_visited;
+} ai_role_runtime_t;
 
 typedef struct {
     /* Sight detection parameters */
@@ -252,6 +207,7 @@ typedef struct {
 
 typedef struct {
     ai_role_t role;
+    ai_role_runtime_t runtime;
 } cmp_ai_role_t;
 
 typedef struct {
@@ -268,12 +224,29 @@ typedef struct {
 
 /* Task variants — tagged union for the currently selected objective.
    Switching task type discards the previous variant payload. Shared controller
-   state that should survive a switch belongs in cmp_ai_state_t, not here. */
+   runtime that survives a switch belongs in cmp_ai_role_t.runtime, not here. */
 typedef struct {
     ai_task_type_t type; /* must be first */
     location_point_t goal;
     bool goal_valid;
+    float timer_sec;
+    float duration_sec;
 } ai_task_basic_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_PATROL */
+    ecs_entity_t base;
+    room_id_t goal_room;
+    float goal_x;
+    float goal_y;
+    bool goal_active;
+    room_id_t prev_room;
+    float pause_timer;
+    room_id_t scan_room;
+    int scan_point_index;
+    int scan_point_count;
+    bool scan_active;
+} ai_task_patrol_t;
 
 typedef struct {
     ai_task_type_t type; /* must be first */
@@ -287,17 +260,54 @@ typedef struct {
 } ai_task_thief_t;
 
 typedef struct {
-    ai_task_type_t type; /* must be first */
-    ecs_entity_t sighted;
-    location_point_t sighted_loc;
+    ai_task_type_t type; /* AI_TASK_DRONE_RETURN */
     ecs_entity_t base;
-    bool report_latched; /* true after reporting current continuous sighting */
-    float report_cooldown_sec; /* minimum delay before another report cycle */
-    float wait_timer_sec;
-    float spot_timer_sec; /* countdown for the DRONE_SPOT pause phase */
     location_point_t return_loc;
     bool return_loc_valid;
-} ai_task_drone_t;
+} ai_task_drone_return_home_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_SEARCH */
+    location_point_t goal;
+    bool goal_valid;
+    float timer_sec;
+    float duration_sec;
+    float search_goal_x;
+    float search_goal_y;
+    bool search_goal_active;
+    int search_point_index;
+} ai_task_search_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_DRONE_SPOT */
+    ecs_entity_t base;
+    ecs_entity_t sighted;
+    location_point_t sighted_loc;
+    location_point_t return_loc;
+    bool return_loc_valid;
+    float timer_sec;
+    float duration_sec;
+} ai_task_drone_spot_pause_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_DRONE_RADIO */
+    ecs_entity_t base;
+    ecs_entity_t sighted;
+    location_point_t sighted_loc;
+    location_point_t return_loc;
+    bool return_loc_valid;
+} ai_task_drone_go_to_base_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_DRONE_WAIT */
+    ecs_entity_t base;
+    ecs_entity_t sighted;
+    location_point_t sighted_loc;
+    float timer_sec;
+    float duration_sec;
+    location_point_t return_loc;
+    bool return_loc_valid;
+} ai_task_drone_wait_at_base_t;
 
 typedef struct {
     ai_task_type_t type; /* must be first */
@@ -312,8 +322,13 @@ typedef struct {
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
     ai_task_basic_t basic;
+    ai_task_patrol_t patrol;
+    ai_task_search_t search;
     ai_task_thief_t thief;
-    ai_task_drone_t drone;
+    ai_task_drone_return_home_t return_home;
+    ai_task_drone_spot_pause_t spot_pause;
+    ai_task_drone_go_to_base_t go_to_base;
+    ai_task_drone_wait_at_base_t wait_at_base;
     ai_task_mech_t mech;
 } cmp_ai_task_t;
 
@@ -445,14 +460,6 @@ typedef struct {
 } cmp_recycle_bin_t;
 
 typedef enum {
-    PERCEPTION_LOG_HEARING_QUEUE = 1u << 0,
-    PERCEPTION_LOG_SIGHT_EMIT    = 1u << 1,
-    PERCEPTION_LOG_INBOX         = 1u << 2,
-    PERCEPTION_LOG_PROCESS       = 1u << 3,
-    PERCEPTION_LOG_ALL           = (1u << 4) - 1u,
-} perception_log_flags_t;
-
-typedef enum {
     AI_LOG_FACT_CHANGES   = 1u << 0, /* can_see_target, target changes, etc. */
     AI_LOG_TRANSITION     = 1u << 1, /* FSM state/timer changes */
     AI_LOG_INTERRUPT      = 1u << 2, /* arbitration decisions */
@@ -466,9 +473,7 @@ typedef enum {
 extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_NAV_INTENT;
 extern ecs_component_t CMP_NAV_PLAN;
-extern ecs_component_t CMP_AI_STATE;
 extern ecs_component_t CMP_AI_FACTS;
-extern ecs_component_t CMP_AI_TASK_META;
 extern ecs_component_t CMP_AI_SIGHT;
 extern ecs_component_t CMP_AI_HEARING;
 extern ecs_component_t CMP_AI_PATROL;
@@ -497,9 +502,7 @@ extern ecs_component_t CMP_PERCEPTION_INBOX;
 extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 extern cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
 extern cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
-extern cmp_ai_state_t cmp_ai_state[ECS_MAX_ENTITIES];
 extern cmp_ai_facts_t cmp_ai_facts[ECS_MAX_ENTITIES];
-extern cmp_ai_task_meta_t cmp_ai_task_meta[ECS_MAX_ENTITIES];
 extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
 extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
@@ -532,11 +535,7 @@ void cmp_add_nav_plan(ecs_entity_t e, float move_speed);
 void cmp_nav_plan_set_goal(ecs_entity_t e, location_point_t goal);
 void cmp_nav_plan_set_goal_with_rule(ecs_entity_t e, location_point_t goal, nav_goal_rule_t rule);
 void cmp_nav_plan_clear(ecs_entity_t e);
-void cmp_add_ai_state(ecs_entity_t e, float spot_delay_sec,
-                      float suspicious_timeout, float investigate_timeout, float search_timeout);
-void cmp_ai_state_set_target(ecs_entity_t e, location_point_t point);
 void cmp_add_ai_facts(ecs_entity_t e);
-void cmp_add_ai_task_meta(ecs_entity_t e);
 void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase, ComponentMask target_mask);
 void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, float hear_doors_radius);
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);

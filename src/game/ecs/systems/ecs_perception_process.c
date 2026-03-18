@@ -1,16 +1,18 @@
 #include "game/ecs/ecs_game.h"
-#include "game/navigation/location_point.h"
-#include "game/ai/ai_debug.h"
+#include "game/services/navigation/location_point.h"
 #include "game/debug/debug_handle_ref.h"
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/core/logger/logger.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/world/world_areas.h"
-#include "game/doors/door_registry.h"
+#include "game/services/doors/door_registry.h"
 #include "game/perception/perception_debug.h"
 #include "game/awareness_indicator/awareness_indicator.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 #if DEBUG_BUILD
 static const char* perception_event_name(perception_event_type_t type)
@@ -24,6 +26,194 @@ static const char* perception_event_name(perception_event_type_t type)
         default:                              return "none";
     }
 }
+
+static int location_room_id(const location_point_t* loc)
+{
+    if (!loc) return -1;
+    return (int)location_area_room_for_graph(&loc->area);
+}
+
+static void perception_log_event_detail(int idx, int event_ordinal, int event_total,
+                                        const perception_event_t* ev)
+{
+    if (!ev) return;
+
+    switch (ev->type) {
+        case PERCEPT_EVENT_SOUND_NOISE: {
+            char source_ref[128] = {0};
+            debug_handle_ref_format(ev->sound_noise.source_entity, source_ref, sizeof(source_ref));
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%d event=%d/%d type=%s room=%d hops=%d source=%s",
+                 idx,
+                 event_ordinal, event_total,
+                 perception_event_name(ev->type),
+                 location_room_id(&ev->sound_noise.location),
+                 ev->sound_noise.room_hops,
+                 source_ref);
+            break;
+        }
+        case PERCEPT_EVENT_SOUND_DOOR:
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%d event=%d/%d type=%s connector=%d room=%d",
+                 idx,
+                 event_ordinal, event_total,
+                 perception_event_name(ev->type),
+                 ev->sound_door.connector_id,
+                 location_room_id(&ev->sound_door.location));
+            break;
+        case PERCEPT_EVENT_SIGHT_TARGET_SEEN: {
+            char subject_ref[128] = {0};
+            debug_handle_ref_format(ev->sight_seen.subject, subject_ref, sizeof(subject_ref));
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%d event=%d/%d type=%s subject=%s room=%d pos=(%.0f,%.0f)",
+                 idx,
+                 event_ordinal, event_total,
+                 perception_event_name(ev->type),
+                 subject_ref,
+                 location_room_id(&ev->sight_seen.location),
+                 ev->sight_seen.location.x,
+                 ev->sight_seen.location.y);
+            break;
+        }
+        case PERCEPT_EVENT_SIGHT_TARGET_LOST: {
+            char subject_ref[128] = {0};
+            debug_handle_ref_format(ev->sight_lost.subject, subject_ref, sizeof(subject_ref));
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%d event=%d/%d type=%s subject=%s room=%d pos=(%.0f,%.0f)",
+                 idx,
+                 event_ordinal, event_total,
+                 perception_event_name(ev->type),
+                 subject_ref,
+                 location_room_id(&ev->sight_lost.last_location),
+                 ev->sight_lost.last_location.x,
+                 ev->sight_lost.last_location.y);
+            break;
+        }
+        case PERCEPT_EVENT_ALLY_REPORT: {
+            char reporter_ref[128] = {0};
+            char subject_ref[128] = {0};
+            debug_handle_ref_format(ev->ally_report.reporter, reporter_ref, sizeof(reporter_ref));
+            debug_handle_ref_format(ev->ally_report.subject, subject_ref, sizeof(subject_ref));
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%d event=%d/%d type=%s reporter=%s subject=%s room=%d pos=(%.0f,%.0f)",
+                 idx,
+                 event_ordinal, event_total,
+                 perception_event_name(ev->type),
+                 reporter_ref,
+                 subject_ref,
+                 location_room_id(&ev->ally_report.location),
+                 ev->ally_report.location.x,
+                 ev->ally_report.location.y);
+            break;
+        }
+        case PERCEPT_EVENT_NONE:
+        default:
+            break;
+    }
+}
+
+static void perception_log_inbox_events(int idx, const char* listener_ref)
+{
+    if (!listener_ref) return;
+    cmp_perception_inbox_t* inbox = &cmp_perception_inbox[idx];
+    if (inbox->count == 0) return;
+    if (perception_process_events_log_get_mask() == 0u) return;
+
+    bool header_logged = false;
+    for (int n = 0; n < inbox->count; ++n) {
+        const int at = (int)((inbox->head + (uint16_t)n) % PERCEPTION_INBOX_CAP);
+        const perception_event_t* ev = &inbox->events[at];
+        if (!perception_process_events_log_enabled_for_type(ev->type)) continue;
+
+        if (!header_logged) {
+            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                 "perception/process/events: listener=%s inbox_count=%u",
+                 listener_ref,
+                 (unsigned)inbox->count);
+            header_logged = true;
+        }
+        perception_log_event_detail(idx, n + 1, inbox->count, ev);
+    }
+}
+
+static bool ai_facts_equal_for_log(const cmp_ai_facts_t* a, const cmp_ai_facts_t* b)
+{
+    if (!a || !b) return false;
+
+    return a->sight.visible_now == b->sight.visible_now
+        && location_point_equals(&a->sight.visible_target_loc, &b->sight.visible_target_loc)
+        && a->sight.has_last_seen == b->sight.has_last_seen
+        && location_point_equals(&a->sight.last_seen_loc, &b->sight.last_seen_loc)
+        && a->hearing.heard_now == b->hearing.heard_now
+        && location_point_equals(&a->hearing.heard_loc, &b->hearing.heard_loc)
+        && a->hearing.has_last_heard == b->hearing.has_last_heard
+        && location_point_equals(&a->hearing.last_heard_loc, &b->hearing.last_heard_loc)
+        && a->report.reported_now == b->report.reported_now
+        && location_point_equals(&a->report.report_loc, &b->report.report_loc)
+        && a->report.has_last_report == b->report.has_last_report
+        && location_point_equals(&a->report.last_report_loc, &b->report.last_report_loc);
+}
+
+static void perception_log_facts_diff(const char* listener_ref,
+                                      const cmp_ai_facts_t* before,
+                                      const cmp_ai_facts_t* after)
+{
+    if (!listener_ref || !before || !after) return;
+    if (ai_facts_equal_for_log(before, after)) return;
+
+    const bool sight_changed =
+        before->sight.visible_now != after->sight.visible_now
+        || !location_point_equals(&before->sight.visible_target_loc, &after->sight.visible_target_loc)
+        || before->sight.has_last_seen != after->sight.has_last_seen
+        || !location_point_equals(&before->sight.last_seen_loc, &after->sight.last_seen_loc);
+    const bool hearing_changed =
+        before->hearing.heard_now != after->hearing.heard_now
+        || !location_point_equals(&before->hearing.heard_loc, &after->hearing.heard_loc)
+        || before->hearing.has_last_heard != after->hearing.has_last_heard
+        || !location_point_equals(&before->hearing.last_heard_loc, &after->hearing.last_heard_loc);
+    const bool report_changed =
+        before->report.reported_now != after->report.reported_now
+        || !location_point_equals(&before->report.report_loc, &after->report.report_loc)
+        || before->report.has_last_report != after->report.has_last_report
+        || !location_point_equals(&before->report.last_report_loc, &after->report.last_report_loc);
+
+    LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+         "perception/process/facts: listener=%s changed sight=%d hearing=%d report=%d",
+         listener_ref,
+         sight_changed ? 1 : 0,
+         hearing_changed ? 1 : 0,
+         report_changed ? 1 : 0);
+
+    if (sight_changed) {
+        LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+             "perception/process/facts: listener=%s sight visible %d->%d target_room %d->%d last_seen_room %d->%d",
+             listener_ref,
+             before->sight.visible_now ? 1 : 0,
+             after->sight.visible_now ? 1 : 0,
+             location_room_id(&before->sight.visible_target_loc),
+             location_room_id(&after->sight.visible_target_loc),
+             location_room_id(&before->sight.last_seen_loc),
+             location_room_id(&after->sight.last_seen_loc));
+    }
+    if (hearing_changed) {
+        LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+             "perception/process/facts: listener=%s hearing heard_now %d->%d heard_room %d->%d",
+             listener_ref,
+             before->hearing.heard_now ? 1 : 0,
+             after->hearing.heard_now ? 1 : 0,
+             location_room_id(&before->hearing.heard_loc),
+             location_room_id(&after->hearing.heard_loc));
+    }
+    if (report_changed) {
+        LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+             "perception/process/facts: listener=%s report reported_now %d->%d report_room %d->%d",
+             listener_ref,
+             before->report.reported_now ? 1 : 0,
+             after->report.reported_now ? 1 : 0,
+             location_room_id(&before->report.report_loc),
+             location_room_id(&after->report.report_loc));
+    }
+}
 #endif
 
 /* ── Door traversal inference ─────────────────────────────────────────── */
@@ -32,9 +222,7 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
                                  float ai_x, float ai_y,
                                  float last_seen_x, float last_seen_y)
 {
-#if !DEBUG_BUILD
     (void)idx;
-#endif
     const world_areas_t* areas = world_areas_get();
     if (!areas) return;
 
@@ -62,15 +250,7 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
         if (d2 < best_d2) { best_d2 = d2; best_idx = i; }
     }
 
-    if (best_idx < 0) {
-        PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                       "perception/processor: [%d] LOS lost, no nearby door for inference "
-                       "(last_seen=%.0f,%.0f ai_room=%d ai_loc=%s)\n",
-                       idx,
-                       last_seen_x, last_seen_y, ai_room,
-                       (ai_loc.type == LOCATION_AREA_TYPE_ROOM) ? "room" : "door");
-        return;
-    }
+    if (best_idx < 0) return;
 
     const area_door_t* door = &areas->doors[best_idx];
     int far_room = (door->room_a == ai_room) ? (int)door->room_b : (int)door->room_a;
@@ -86,10 +266,6 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
     facts->sight.last_seen_loc = location_point_room(far_room, tx, ty);
     facts->sight.time_since_last_seen_sec = 0.0f;
 
-    PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                   "perception/processor: [%d] inferred traversal via door %d -> room %d "
-                   "target=(%.0f,%.0f)\n",
-                   idx, best_idx, far_room, tx, ty);
 }
 
 /* ── Process a single perception event for an entity ─────────────────── */
@@ -97,31 +273,18 @@ static void infer_door_traversal(int idx, cmp_ai_facts_t* facts,
 static void apply_sight_seen(int idx, cmp_ai_facts_t* facts,
                              const perception_sight_seen_event_t* ev)
 {
-#if !DEBUG_BUILD
     (void)idx;
-#endif
-    bool changed = !facts->sight.visible_now;
     facts->sight.visible_now = true;
     facts->sight.visible_target_loc = ev->location;
     facts->sight.has_last_seen = true;
     facts->sight.last_seen_loc = ev->location;
     facts->sight.time_since_last_seen_sec = 0.0f;
-
-    if (changed) {
-        AI_LOG(AI_LOG_FACT_CHANGES, "[%d] can_see_target=true", idx);
-    }
-
 }
 
 static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
                              const perception_sight_lost_event_t* ev)
 {
-    bool changed = facts->sight.visible_now;
     facts->sight.visible_now = false;
-
-    if (changed) {
-        AI_LOG(AI_LOG_FACT_CHANGES, "[%d] can_see_target=false", idx);
-    }
 
     float last_x = ev->last_location.has_position
         ? ev->last_location.x
@@ -144,9 +307,6 @@ static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
 static bool apply_sound(int idx, cmp_ai_facts_t* facts,
                         const location_point_t* location)
 {
-#if !DEBUG_BUILD
-    (void)idx;
-#endif
     (void)idx;
     if (!location_point_strategic_valid(location)) return false;
 
@@ -161,9 +321,6 @@ static bool apply_sound(int idx, cmp_ai_facts_t* facts,
 static bool apply_ally_report(int idx, cmp_ai_facts_t* facts,
                               const perception_ally_report_event_t* ev)
 {
-#if !DEBUG_BUILD
-    (void)idx;
-#endif
     (void)idx;
     if (!location_point_strategic_valid(&ev->location)) return false;
 
@@ -183,14 +340,15 @@ static void sys_perception_process_impl(float dt)
 
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
-        const ComponentMask req = CMP_MASK(CMP_PERCEPTION_INBOX)
-                                | CMP_MASK(CMP_AI_STATE)
-                                | CMP_MASK(CMP_AI_FACTS);
+        const ComponentMask req = CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_AI_FACTS);
         if ((ecs_mask[idx] & req) != req) continue;
 
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         char listener_ref[128] = {0};
         debug_handle_ref_format(handle_from_index(idx), listener_ref, sizeof(listener_ref));
+#if DEBUG_BUILD
+        cmp_ai_facts_t facts_before = *facts;
+#endif
         perception_event_t ev;
 
         if (facts->sight.visible_now) {
@@ -211,24 +369,10 @@ static void sys_perception_process_impl(float dt)
         facts->report.reported_now = false;
         facts->report.report_loc = location_point_invalid();
 
+#if DEBUG_BUILD
+        perception_log_inbox_events(idx, listener_ref);
+#endif
         while (cmp_perception_inbox_pop(idx, &ev)) {
-            if (ev.type == PERCEPT_EVENT_ALLY_REPORT) {
-                char reporter_ref[128] = {0};
-                char subject_ref[128] = {0};
-                debug_handle_ref_format(ev.ally_report.reporter, reporter_ref, sizeof(reporter_ref));
-                debug_handle_ref_format(ev.ally_report.subject, subject_ref, sizeof(subject_ref));
-                PERCEPTION_LOG(
-                    PERCEPTION_LOG_PROCESS,
-                    "perception/processor: listener=%s consume entity_inbox event=%s "
-                    "reporter=%s subject=%s pre_state=%d\n",
-                    listener_ref, perception_event_name(ev.type),
-                    reporter_ref, subject_ref, (int)cmp_ai_state[idx].state);
-            } else {
-                PERCEPTION_LOG(
-                    PERCEPTION_LOG_PROCESS,
-                    "perception/processor: listener=%s consume entity_inbox event=%s pre_state=%d\n",
-                    listener_ref, perception_event_name(ev.type), (int)cmp_ai_state[idx].state);
-            }
             switch (ev.type) {
                 case PERCEPT_EVENT_SIGHT_TARGET_SEEN:
                     apply_sight_seen(idx, facts, &ev.sight_seen);
@@ -257,14 +401,12 @@ static void sys_perception_process_impl(float dt)
                 default:
                     break;
             }
-#if DEBUG_BUILD
-            int target_room = (int)location_area_room_for_graph(&facts->sight.last_seen_loc.area);
-            PERCEPTION_LOG(PERCEPTION_LOG_PROCESS,
-                           "perception/processor: listener=%s post_state=%d visible_now=%d target_room=%d\n",
-                           listener_ref, (int)cmp_ai_state[idx].state,
-                           facts->sight.visible_now ? 1 : 0, target_room);
-#endif
         }
+#if DEBUG_BUILD
+        if (perception_process_facts_log_get_enabled()) {
+            perception_log_facts_diff(listener_ref, &facts_before, facts);
+        }
+#endif
     }
 }
 

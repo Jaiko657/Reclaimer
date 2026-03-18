@@ -6,35 +6,29 @@
 #include "game/ecs/ecs_game.h"
 
 #if DEBUG_BUILD
-void perception_debug_set_logging_mask(uint32_t mask);
-uint32_t perception_debug_get_logging_mask(void);
-void perception_debug_set_category(perception_log_flags_t category, bool enabled);
-bool perception_debug_get_category(perception_log_flags_t category);
-void perception_debug_logf(perception_log_flags_t category, const char* fmt, ...);
+typedef enum {
+    PERCEPTION_PROCESS_EVENT_SOUND_NOISE = 1u << 0,
+    PERCEPTION_PROCESS_EVENT_SOUND_DOOR  = 1u << 1,
+    PERCEPTION_PROCESS_EVENT_SIGHT_SEEN  = 1u << 2,
+    PERCEPTION_PROCESS_EVENT_SIGHT_LOST  = 1u << 3,
+    PERCEPTION_PROCESS_EVENT_ALLY_REPORT = 1u << 4,
+    PERCEPTION_PROCESS_EVENT_ALL         = (1u << 5) - 1u,
+} perception_process_event_log_flags_t;
+
+void perception_process_events_log_set_mask(uint32_t mask);
+uint32_t perception_process_events_log_get_mask(void);
+bool perception_process_events_log_enabled_for_type(perception_event_type_t type);
+
+void perception_process_facts_log_set_enabled(bool enabled);
+bool perception_process_facts_log_get_enabled(void);
 #else
-static inline void perception_debug_set_logging_mask(uint32_t mask) { (void)mask; }
-static inline uint32_t perception_debug_get_logging_mask(void) { return 0u; }
-static inline void perception_debug_set_category(perception_log_flags_t category, bool enabled)
+static inline void perception_process_events_log_set_mask(uint32_t mask) { (void)mask; }
+static inline uint32_t perception_process_events_log_get_mask(void) { return 0u; }
+static inline bool perception_process_events_log_enabled_for_type(perception_event_type_t type)
 {
-    (void)category;
-    (void)enabled;
-}
-static inline bool perception_debug_get_category(perception_log_flags_t category)
-{
-    (void)category;
+    (void)type;
     return false;
 }
-static inline void perception_debug_logf(perception_log_flags_t category, const char* fmt, ...)
-{
-    (void)category;
-    (void)fmt;
-}
-#endif
-
-#if DEBUG_BUILD
-#define PERCEPTION_LOG(category, fmt, ...) \
-    perception_debug_logf((category), (fmt), ##__VA_ARGS__)
-#else
-#define PERCEPTION_LOG(category, fmt, ...) \
-    do { (void)(category); } while (0)
+static inline void perception_process_facts_log_set_enabled(bool enabled) { (void)enabled; }
+static inline bool perception_process_facts_log_get_enabled(void) { return false; }
 #endif

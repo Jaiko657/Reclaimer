@@ -337,6 +337,31 @@ static void handle_get_entity_sprite_rotation(const char* args)
     dbgcmd_replyf("entity_sprite_rotation: %u:%u -> %.2f\n", e.idx, e.gen, cmp_spr[i].rotation_deg);
 }
 
+static void handle_get_entity_anim(const char* args)
+{
+    if (!args) return;
+    ecs_entity_t e = ecs_null();
+    if (!get_handle(&args, &e)) return;
+    int i = ent_index_checked(e);
+    if (i < 0 || !(ecs_mask[i] & CMP_MASK(CMP_ANIM))) {
+        dbgcmd_replyf("entity_anim: %u:%u -> none\n", e.idx, e.gen);
+        return;
+    }
+
+    const cmp_anim_t* a = &cmp_anim[i];
+    const char* anim_name = "";
+    if (a->current_anim >= 0 && a->current_anim < a->anim_count) {
+        anim_name = a->anim_names[a->current_anim];
+    }
+
+    dbgcmd_replyf(
+        "entity_anim: %u:%u -> anim=%d/%d name=\"%s\" frame=%d t=%.3f\n",
+        e.idx, e.gen,
+        a->current_anim, a->anim_count,
+        anim_name,
+        a->frame_index, a->current_time);
+}
+
 void debug_command_register_ecs(void)
 {
     dbgcmd_register_run("ecs_details_log", handle_get_ecs_details);
@@ -356,6 +381,7 @@ void debug_command_register_ecs(void)
     dbgcmd_register_get("entity_billboard", handle_get_entity_billboard);
     dbgcmd_register_set("entity_sprite_rotation", handle_set_entity_sprite_rotation);
     dbgcmd_register_get("entity_sprite_rotation", handle_get_entity_sprite_rotation);
+    dbgcmd_register_get("entity_anim", handle_get_entity_anim);
 }
 
 #endif

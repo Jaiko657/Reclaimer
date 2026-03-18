@@ -77,17 +77,55 @@ Backend layout:
 ### Unit tests
 
 ```bash
-# Build the test helper
-cc -O2 -o nob_tests tests/build_tests.c
+# Build the unit test helper
+cc -O2 -o nob_unit_tests tests/framework/unit/build_unit.c
 
 # Build the unit suite into `build/tests`
-./nob_tests
+./nob_unit_tests
 
 # Build + run the unit suite
-./nob_tests --run
+./nob_unit_tests --run
+
+# Build + run the unit suite and emit JUnit XML reports per group
+./nob_unit_tests --run --junit
+
+# Build + run only selected plugin groups
+./nob_unit_tests --group tests_input --group tests_prefab
+
+# (Optional) customize JUnit output directory
+./nob_unit_tests --run --junit --junit-dir build/tests/junit/unit
 
 # (Optional) Build + run with coverage output under `build/tests/coverage`
-./nob_tests --coverage
+./nob_unit_tests --coverage
+```
+
+CI tip:
+- unit reports: `build/tests/junit/unit/*.xml`
+- integration reports: `build/tests/junit/integration/*.xml`
+
+### Integration tests (nav harness)
+
+```bash
+# Build the integration test helper
+cc -O2 -o nob_integration_tests tests/game/integration/build_integration.c
+
+# Build integration runner (build/tests/game/integration_tests)
+./nob_integration_tests
+
+# Build + run integration tests against game_headless (CI/default)
+./nob_integration_tests --run
+
+# Build + run only the door integration group
+./nob_integration_tests --run --group door_tests
+
+# Build + run integration tests against game_debug (local debugging)
+./nob_integration_tests --run --head
+
+# Build + run integration tests and emit JUnit XML per integration group
+./nob_integration_tests --run --junit
+
+# (Optional) customize integration JUnit output directory
+./nob_integration_tests --run --junit --junit-dir build/tests/junit/integration
 ```
 
 ## Controls

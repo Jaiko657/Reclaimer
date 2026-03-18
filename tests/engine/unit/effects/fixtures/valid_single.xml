@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim id="hit_spark" texture="tests/fixtures/tex.png" frame_w="8" frame_h="8" frame_count="3" fps="12"
+    start_col="1" start_row="0" origin_x="0.5" origin_y="1" rotation_deg="5"
+    tint_r="0.9" tint_g="0.8" tint_b="0.7" tint_a="0.6"/>

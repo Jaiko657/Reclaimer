@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<fx_sprite_anim_group name="puff_named">
+  <variation weight="1" texture="tests/n.png" frame_w="8" frame_h="8" frame_count="1" fps="5"/>
+</fx_sprite_anim_group>

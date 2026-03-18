@@ -1,9 +1,7 @@
 #include "game/ecs/ecs_game.h"
-#include "engine/core/logger/logger.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-
-#include <stdio.h>
 #include <string.h>
+#include <stdio.h>
 
 static const char* const k_dir_suffix[8] = {
     "n", "ne", "e", "se", "s", "sw", "w", "nw"
@@ -15,6 +13,19 @@ static const char* player_anim_prefix_for_holding(player_holding_t holding)
         case PLAYER_HOLDING_GRAV_GUN: return "grav_gun_";
         case PLAYER_HOLDING_NOTHING:
         default: return "";
+    }
+}
+
+static bool drone_is_alert_task(ai_task_type_t task)
+{
+    switch (task) {
+        case AI_TASK_DRONE_SPOT:
+        case AI_TASK_DRONE_RADIO:
+        case AI_TASK_DRONE_WAIT:
+        case AI_TASK_ENGAGE:
+            return true;
+        default:
+            return false;
     }
 }
 
@@ -40,11 +51,9 @@ static void sys_anim_controller_impl(void)
         char anim_name[ANIM_NAME_MAX];
         if (is_drone) {
             const char* color = "blue";
-            if (ecs_mask[idx] & CMP_MASK(CMP_AI_STATE)) {
-                ai_state_t s = cmp_ai_state[idx].state;
-                if (s != AI_STATE_IDLE && s != AI_STATE_PATROL) {
-                    color = "red";
-                }
+            if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
+                ai_task_type_t t = cmp_ai_task[idx].type;
+                if (drone_is_alert_task(t)) color = "red";
             }
             snprintf(anim_name, ANIM_NAME_MAX, "hover_%s_%s", color, k_dir_suffix[dir]);
         } else if (is_thief) {

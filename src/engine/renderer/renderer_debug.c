@@ -5,7 +5,7 @@
 #include "engine/services/visibility/visibility.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/services/room_graph/room_graph.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/core/time/time.h"
 

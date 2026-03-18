@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<fx_sprite_anim_group id="dust_puff">
+  <variation weight="60" texture="tests/a.png" frame_w="16" frame_h="16" frame_count="2" fps="10"/>
+  <variation weight="40" texture="tests/b.png" frame_w="32" frame_h="16" frame_count="2" fps="10"/>
+</fx_sprite_anim_group>

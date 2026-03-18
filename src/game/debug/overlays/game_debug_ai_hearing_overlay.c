@@ -4,7 +4,7 @@
 
 #include "engine/core/gfx/gfx.h"
 #include "engine/core/time/time.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 #include "engine/renderer/renderer_internal.h"
 #include "engine/world/world_areas.h"
 

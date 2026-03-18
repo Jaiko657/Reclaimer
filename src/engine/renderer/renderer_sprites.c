@@ -4,7 +4,7 @@
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/services/effects/effects_internal.h"
 #include "engine/ecs/ecs_engine.h"
-#include "engine/ecs/ecs_core.h"
+#include "engine/ecs/core/ecs_core.h"
 
 static const float FRONT_KEY_BIAS = 1000000.0f;
 
