@@ -30,6 +30,7 @@ void sys_world_apply_edits_adapt(float dt, const input_t* in);
 void sys_room_entity_map_adapt(float dt, const input_t* in);
 void sys_visibility_tick_adapt(float dt, const input_t* in);
 void sys_asset_collect_adapt(float dt, const input_t* in);
+void sys_platform_binds_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
 void sys_debug_binds_adapt(float dt, const input_t* in);
 #endif
@@ -66,6 +67,8 @@ void engine_register_systems(void)
     engine_scheduler_register(PHASE_RENDER, 800, sys_render_ui_adapt, "render_ui");
     engine_scheduler_register(PHASE_RENDER, 900, sys_render_end_adapt, "render_end");
     engine_scheduler_register(PHASE_RENDER, 1000, sys_asset_collect_adapt, "asset_collect");
+
+    engine_scheduler_register(PHASE_INPUT, 0, sys_platform_binds_adapt, "platform_binds");
 
 #if DEBUG_BUILD
     engine_scheduler_register(PHASE_DEBUG, 100, sys_debug_binds_adapt, "debug_binds");

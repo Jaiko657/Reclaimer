@@ -167,6 +167,30 @@ void test_world_areas_distance_reachable_center_and_location_queries(void)
     TEST_ASSERT_EQUAL_INT(1, room_loc.room.room_id);
 }
 
+void test_world_areas_room_random_point_returns_valid_in_room_point(void)
+{
+    world_map_t map = make_world_areas_test_map();
+    uint32_t rng = 12345u;
+    float x = 0.0f;
+    float y = 0.0f;
+    room_id_t rid = ROOM_ID_INVALID;
+
+    world_areas_shutdown();
+    TEST_ASSERT_TRUE(world_areas_load(&map));
+
+    TEST_ASSERT_TRUE(world_areas_room_random_point(1, &rng, 4.0f, &x, &y));
+    TEST_ASSERT_EQUAL_INT(WORLD_AREAS_POINT_IN_ROOM, world_areas_room_at_point(x, y, &rid));
+    TEST_ASSERT_EQUAL_INT(1, rid);
+    TEST_ASSERT_NULL(world_areas_door_at_point(x, y));
+    TEST_ASSERT_TRUE(x >= 4.0f);
+    TEST_ASSERT_TRUE(x <= 28.0f);
+    TEST_ASSERT_TRUE(y >= 4.0f);
+    TEST_ASSERT_TRUE(y <= 28.0f);
+
+    TEST_ASSERT_FALSE(world_areas_room_random_point(99, &rng, 4.0f, &x, &y));
+    TEST_ASSERT_FALSE(world_areas_room_random_point(1, NULL, 4.0f, &x, &y));
+}
+
 void test_world_areas_nav_scoped_room_allows_neighbor_logic(void)
 {
     world_map_t map = make_world_areas_test_map();

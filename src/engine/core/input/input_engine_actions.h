@@ -4,6 +4,7 @@
 
 extern input_action ACT_MOUSE_L;
 extern input_action ACT_MOUSE_R;
+extern input_action ACT_PLATFORM_TOGGLE_FULLSCREEN;
 
 #if DEBUG_BUILD
 extern input_action ACT_DEBUG_ASSET_PRINT;

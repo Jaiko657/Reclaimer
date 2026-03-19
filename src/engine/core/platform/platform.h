@@ -34,6 +34,9 @@ bool platform_take_screenshot(const char* path);
 void platform_set_target_fps(int fps);
 int platform_get_target_fps(void);
 
+// Window state.
+void platform_toggle_fullscreen(void);
+
 /* Exit after this many game ticks (counted per outer loop frame). Works on all backends.
    Headless time_frame_dt() is fixed at 1/60 so 1 frame == 1 tick exactly.
    Windowed backends at 60 fps vsync are also ~1 tick per frame. */

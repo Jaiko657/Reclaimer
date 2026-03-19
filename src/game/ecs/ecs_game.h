@@ -33,31 +33,16 @@ typedef enum {
 
 typedef enum {
     AI_ROLE_NONE = 0,
-    AI_ROLE_THIEF,
     AI_ROLE_DRONE,
-    AI_ROLE_MECH,
 } ai_role_t;
 
 typedef enum {
     AI_TASK_NONE = 0,
-    AI_TASK_IDLE,
     AI_TASK_PATROL,
-    AI_TASK_SUSPICIOUS,
-    AI_TASK_INVESTIGATE,
-    AI_TASK_SEARCH,
-    AI_TASK_ENGAGE,
-    AI_TASK_RETURN_HOME,
-    AI_TASK_THIEF_PATROL,
-    AI_TASK_THIEF_APPROACH,
-    AI_TASK_THIEF_STEAL,
-    AI_TASK_THIEF_HIDE,
-    AI_TASK_DRONE_PATROL,
     AI_TASK_DRONE_SPOT,
     AI_TASK_DRONE_RADIO,
     AI_TASK_DRONE_WAIT,
     AI_TASK_DRONE_RETURN,
-    AI_TASK_MECH_WAIT,
-    AI_TASK_MECH_HUNT,
 } ai_task_type_t;
 
 typedef enum {
@@ -168,19 +153,35 @@ typedef struct {
     ai_facts_report_t  report;
 } cmp_ai_facts_t;
 
+/* ── Role "global" — shared shape every role uses ──
+ *    home is lazily initialised from spawn pos by task selection;
+ *    rng_state seeds per-entity from cmp_add_ai_role.
+ *    Global state is read/written by systems regardless of role. */
 typedef struct {
-    /* Cross-task controller memory. This is not "facts": it is runtime policy/
-       execution state that survives task switches where needed. */
+    uint32_t         rng_state;
     location_point_t home;
-    bool home_initialized;
+    bool             home_initialized;
+} ai_role_global_t;
 
-    uint32_t rng_state;
+/* ── Role transient — drone only (for now) ──
+ *    Lifetime: populated when selection enters SPOT, consumed through
+ *    SPOT → RADIO → WAIT → RETURN, cleared when returning to PATROL. */
+typedef struct {
+    /* Set once at prefab link time, never mutated after. */
+    ecs_entity_t     base;
 
-    bool mech_mission_active;
-    location_point_t mech_origin_report_loc;
-    int mech_origin_room_id;
-    bool mech_origin_room_visited;
-} ai_role_runtime_t;
+    /* Mission memory (valid only while mission_active). */
+    bool             mission_active;
+    ecs_entity_t     sighted;
+    location_point_t sighted_loc;
+    location_point_t return_loc;
+    bool             return_loc_valid;
+} ai_role_drone_transient_t;
+
+typedef union {
+    ai_role_drone_transient_t drone;
+    /* thief, etc. later */
+} ai_role_transient_t;
 
 typedef struct {
     /* Sight detection parameters */
@@ -206,8 +207,9 @@ typedef struct {
 } cmp_ai_patrol_t;
 
 typedef struct {
-    ai_role_t role;
-    ai_role_runtime_t runtime;
+    ai_role_t           role;
+    ai_role_global_t    global;
+    ai_role_transient_t transient;
 } cmp_ai_role_t;
 
 typedef struct {
@@ -224,112 +226,54 @@ typedef struct {
 
 /* Task variants — tagged union for the currently selected objective.
    Switching task type discards the previous variant payload. Shared controller
-   runtime that survives a switch belongs in cmp_ai_role_t.runtime, not here. */
-typedef struct {
-    ai_task_type_t type; /* must be first */
-    location_point_t goal;
-    bool goal_valid;
-    float timer_sec;
-    float duration_sec;
-} ai_task_basic_t;
-
+   state that survives a switch belongs in cmp_ai_role_t.transient.<role>, not here. */
 typedef struct {
     ai_task_type_t type; /* AI_TASK_PATROL */
-    ecs_entity_t base;
     room_id_t goal_room;
     float goal_x;
     float goal_y;
     bool goal_active;
     room_id_t prev_room;
     float pause_timer;
-    room_id_t scan_room;
-    int scan_point_index;
-    int scan_point_count;
-    bool scan_active;
+    float search_x;
+    float search_y;
+    bool search_active;
 } ai_task_patrol_t;
 
 typedef struct {
-    ai_task_type_t type; /* must be first */
-    ecs_entity_t target;
-    float seek_timer;
-    float steal_timer_sec;
-    bool steal_shake_started;
-    bool hide_drop_done;
-    location_point_t hide_loc;
-    bool hide_loc_valid;
-} ai_task_thief_t;
-
-typedef struct {
-    ai_task_type_t type; /* AI_TASK_DRONE_RETURN */
-    ecs_entity_t base;
-    location_point_t return_loc;
-    bool return_loc_valid;
-} ai_task_drone_return_home_t;
-
-typedef struct {
-    ai_task_type_t type; /* AI_TASK_SEARCH */
-    location_point_t goal;
-    bool goal_valid;
-    float timer_sec;
-    float duration_sec;
-    float search_goal_x;
-    float search_goal_y;
-    bool search_goal_active;
-    int search_point_index;
-} ai_task_search_t;
-
-typedef struct {
     ai_task_type_t type; /* AI_TASK_DRONE_SPOT */
-    ecs_entity_t base;
-    ecs_entity_t sighted;
-    location_point_t sighted_loc;
-    location_point_t return_loc;
-    bool return_loc_valid;
-    float timer_sec;
-    float duration_sec;
+    float current_time_sec;
+    float max_time_sec;
+    bool done_spot;
 } ai_task_drone_spot_pause_t;
 
 typedef struct {
     ai_task_type_t type; /* AI_TASK_DRONE_RADIO */
-    ecs_entity_t base;
-    ecs_entity_t sighted;
-    location_point_t sighted_loc;
-    location_point_t return_loc;
-    bool return_loc_valid;
+    /* Mission payload (sighted/sighted_loc/return_loc/base) lives on
+       cmp_ai_role.transient.drone. Execution sets these "done" flags;
+       selection reads them to decide the next task. */
+    bool done_radio;   /* arrived at base and ally report pushed */
 } ai_task_drone_go_to_base_t;
 
 typedef struct {
     ai_task_type_t type; /* AI_TASK_DRONE_WAIT */
-    ecs_entity_t base;
-    ecs_entity_t sighted;
-    location_point_t sighted_loc;
-    float timer_sec;
-    float duration_sec;
-    location_point_t return_loc;
-    bool return_loc_valid;
+    float current_time_sec;
+    float max_time_sec;
+    bool done_wait;
 } ai_task_drone_wait_at_base_t;
 
 typedef struct {
-    ai_task_type_t type; /* must be first */
-    location_point_t hunt_loc;
-    ecs_entity_t reporter;
-    location_point_t origin_report_loc;
-    int origin_room_id;
-    bool origin_room_visited;
-    bool mission_active;
-} ai_task_mech_t;
+    ai_task_type_t type; /* AI_TASK_DRONE_RETURN */
+    bool arrived;      /* execution sets true once within the return radius */
+} ai_task_drone_return_home_t;
 
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
-    ai_task_basic_t basic;
     ai_task_patrol_t patrol;
-    ai_task_search_t search;
-    ai_task_thief_t thief;
-    ai_task_drone_return_home_t return_home;
     ai_task_drone_spot_pause_t spot_pause;
     ai_task_drone_go_to_base_t go_to_base;
     ai_task_drone_wait_at_base_t wait_at_base;
-    ai_task_mech_t mech;
+    ai_task_drone_return_home_t return_home;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32

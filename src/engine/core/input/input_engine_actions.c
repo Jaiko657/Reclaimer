@@ -2,6 +2,7 @@
 
 input_action ACT_MOUSE_L;
 input_action ACT_MOUSE_R;
+input_action ACT_PLATFORM_TOGGLE_FULLSCREEN;
 
 #if DEBUG_BUILD
 input_action ACT_DEBUG_ASSET_PRINT;
@@ -27,6 +28,7 @@ void input_engine_register_actions(void)
 {
     ACT_MOUSE_L = input_register_action("ACT_MOUSE_L");
     ACT_MOUSE_R = input_register_action("ACT_MOUSE_R");
+    ACT_PLATFORM_TOGGLE_FULLSCREEN = input_register_action("ACT_PLATFORM_TOGGLE_FULLSCREEN");
 
 #if DEBUG_BUILD
     ACT_DEBUG_ASSET_PRINT = input_register_action("ACT_DEBUG_ASSET_PRINT");
@@ -53,6 +55,7 @@ void input_engine_bind_defaults(void)
 {
     input_bind_default(ACT_MOUSE_L, INPUT_KEY_MOUSE_LEFT_BUTTON);
     input_bind_default(ACT_MOUSE_R, INPUT_KEY_MOUSE_RIGHT_BUTTON);
+    input_bind_default(ACT_PLATFORM_TOGGLE_FULLSCREEN, INPUT_KEY_F11);
 
 #if DEBUG_BUILD
     input_bind_default(ACT_DEBUG_ASSET_PRINT, INPUT_KEY_F11);

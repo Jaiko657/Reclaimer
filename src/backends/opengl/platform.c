@@ -206,6 +206,11 @@ int platform_get_target_fps(void)
     return g_target_fps;
 }
 
+void platform_toggle_fullscreen(void)
+{
+    /* TODO: implement GLFW fullscreen toggle */
+}
+
 void platform_headless_set_max_ticks(int ticks)
 {
     if (ticks > 0) {

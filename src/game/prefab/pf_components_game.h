@@ -12,7 +12,10 @@ typedef struct {
 bool pf_component_resource_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_resource_t* out_resource);
 
 typedef struct {
-    const char* base_name;
+    /* AI_TASK prefab carries no config of its own — task state is seeded by
+       sys_ai_task_selection at runtime. Kept as a separate prefab component
+       so entities can opt into task scheduling without pulling role wiring. */
+    int _reserved;
 } pf_component_ai_task_t;
 bool pf_component_ai_task_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_task_t* out_cfg);
 

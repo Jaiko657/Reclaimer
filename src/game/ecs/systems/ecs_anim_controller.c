@@ -22,7 +22,6 @@ static bool drone_is_alert_task(ai_task_type_t task)
         case AI_TASK_DRONE_SPOT:
         case AI_TASK_DRONE_RADIO:
         case AI_TASK_DRONE_WAIT:
-        case AI_TASK_ENGAGE:
             return true;
         default:
             return false;
@@ -45,8 +44,6 @@ static void sys_anim_controller_impl(void)
            switching between blue (calm) and red (alerted) based on AI state. */
         bool is_drone = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
                         cmp_ai_role[idx].role == AI_ROLE_DRONE;
-        bool is_thief = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
-                        cmp_ai_role[idx].role == AI_ROLE_THIEF;
 
         char anim_name[ANIM_NAME_MAX];
         if (is_drone) {
@@ -56,29 +53,6 @@ static void sys_anim_controller_impl(void)
                 if (drone_is_alert_task(t)) color = "red";
             }
             snprintf(anim_name, ANIM_NAME_MAX, "hover_%s_%s", color, k_dir_suffix[dir]);
-        } else if (is_thief) {
-            /* Thief bot spritesheet is 2-direction only:
-               east-ish facings use row 0, west-ish facings use row 1.
-               North/South keep current animation unchanged. */
-            const float IDLE_SQ = 0.1f * 0.1f;
-            const bool is_idle = (speed2 < IDLE_SQ);
-
-            const char* side = "e";
-            if (dir == DIR_NORTHEAST || dir == DIR_EAST || dir == DIR_SOUTHEAST) {
-                side = "e";
-            } else if (dir == DIR_NORTHWEST || dir == DIR_WEST || dir == DIR_SOUTHWEST) {
-                side = "w";
-            } else if ((ecs_mask[idx] & CMP_MASK(CMP_ANIM)) != 0) {
-                cmp_anim_t* a = &cmp_anim[idx];
-                if (a->current_anim >= 0 && a->current_anim < a->anim_count) {
-                    const char* cur = a->anim_names[a->current_anim];
-                    if (strcmp(cur, "walk_w") == 0 || strcmp(cur, "idle_w") == 0) {
-                        side = "w";
-                    }
-                }
-            }
-
-            snprintf(anim_name, ANIM_NAME_MAX, "%s_%s", is_idle ? "idle" : "walk", side);
         } else {
             const float IDLE_SQ = 0.1f * 0.1f;
             const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";

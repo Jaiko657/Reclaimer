@@ -8,14 +8,6 @@
     <property name="type" value="dynamic"/>
     <property name="mass" value="1.0"/>
   </component>
-  <component type="AI_ROLE" role="mech"/>
-  <component type="AI_FACTS"/>
-  <component type="AI_SIGHT" sight_range="200" sight_fov_deg="360" target_mask="CMP_MASK(CMP_PLAYER)"/>
-  <component type="AI_TASK"/>
-  <component type="PERCEPTION_INBOX"/>
-  <component type="NAV_INTENT"/>
-  <component type="NAV_PLAN" two_phase="0"/>
-  <component type="MECH_ACTION"/>
   <component type="OPENS_DOOR"/>
   <component type="ANIM" frame_w="16" frame_h="16" fps="5">
     <anim name="walk_n">

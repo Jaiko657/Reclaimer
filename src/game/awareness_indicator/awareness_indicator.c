@@ -87,11 +87,8 @@ static void clear_all_slots(void)
 
 static bool mech_report_still_active(int idx)
 {
-    if (!ecs_alive_idx(idx)) return false;
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0 || cmp_ai_role[idx].role != AI_ROLE_MECH) {
-        return false;
-    }
-    return (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0 && cmp_ai_task[idx].type != AI_TASK_IDLE;
+    (void)idx;
+    return false;
 }
 
 static void refresh_anchor_pos(awareness_slot_t* s)

@@ -243,8 +243,12 @@ void test_drone_returning_spot_event_restarts_spot_radio_pipeline(void)
     HarnessRunConfig run_cfg = cfg();
     run_cfg.max_seconds = 150;
     test_script_init(&s);
-
+    
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set show_nav_plan 1"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1.5"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
+    
     TEST_ASSERT_TRUE(
         test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
@@ -335,6 +339,9 @@ void test_drone_pipeline_ignores_redundant_sound_and_sight_events(void)
     run_cfg.max_seconds = 150;
     test_script_init(&s);
 
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set show_nav_plan 1"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1.5"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(
         test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));

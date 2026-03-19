@@ -349,6 +349,72 @@ bool world_areas_room_center(room_id_t room_id, float* out_x, float* out_y)
     return false;
 }
 
+static uint32_t world_areas_rand_next(uint32_t* rng_state)
+{
+    if (!rng_state) return 0u;
+    *rng_state = *rng_state * 1664525u + 1013904223u;
+    return *rng_state;
+}
+
+static float world_areas_rand_unit(uint32_t* rng_state)
+{
+    return (float)(world_areas_rand_next(rng_state) & 0x00ffffffu) / 16777215.0f;
+}
+
+static bool world_areas_room_point_valid(room_id_t room_id, float x, float y)
+{
+    if (world_areas_door_at_point(x, y) != NULL) return false;
+
+    room_id_t rid = ROOM_ID_INVALID;
+    world_areas_point_kind_t kind = world_areas_room_at_point(x, y, &rid);
+    return kind == WORLD_AREAS_POINT_IN_ROOM && rid == room_id;
+}
+
+bool world_areas_room_random_point(room_id_t room_id, uint32_t* rng_state, float inset, float* out_x, float* out_y)
+{
+    if (!g_ready || !rng_state || !out_x || !out_y) return false;
+    if (inset < 0.0f) inset = 0.0f;
+
+    const area_room_t* room = world_areas_room_by_id(room_id);
+    if (!room || room->rect_count <= 0) return false;
+
+    for (int attempt = 0; attempt < 64; ++attempt) {
+        const int rect_idx = (int)(world_areas_rand_next(rng_state) % (uint32_t)room->rect_count);
+        const area_rect_t* rect = &room->rects[rect_idx];
+
+        float min_x = rect->x + inset;
+        float min_y = rect->y + inset;
+        float max_x = rect->x + rect->w - inset;
+        float max_y = rect->y + rect->h - inset;
+        if (max_x <= min_x) {
+            min_x = rect->x;
+            max_x = rect->x + rect->w;
+        }
+        if (max_y <= min_y) {
+            min_y = rect->y;
+            max_y = rect->y + rect->h;
+        }
+        if (max_x <= min_x || max_y <= min_y) continue;
+
+        const float x = min_x + (max_x - min_x) * world_areas_rand_unit(rng_state);
+        const float y = min_y + (max_y - min_y) * world_areas_rand_unit(rng_state);
+        if (!world_areas_room_point_valid(room_id, x, y)) continue;
+
+        *out_x = x;
+        *out_y = y;
+        return true;
+    }
+
+    float cx = 0.0f;
+    float cy = 0.0f;
+    if (!world_areas_room_center(room_id, &cx, &cy)) return false;
+    if (!world_areas_room_point_valid(room_id, cx, cy)) return false;
+
+    *out_x = cx;
+    *out_y = cy;
+    return true;
+}
+
 room_id_t world_areas_room_at_tile(int tx, int ty)
 {
     if (!g_ready || !g_areas.room_grid) return -1;

@@ -14,24 +14,11 @@ const char* task_selection_task_name(ai_task_type_t task)
 {
     switch (task) {
         case AI_TASK_NONE:           return "NONE";
-        case AI_TASK_IDLE:           return "IDLE";
         case AI_TASK_PATROL:         return "PATROL";
-        case AI_TASK_SUSPICIOUS:     return "SUSPICIOUS";
-        case AI_TASK_INVESTIGATE:    return "INVESTIGATE";
-        case AI_TASK_SEARCH:         return "SEARCH";
-        case AI_TASK_ENGAGE:         return "ENGAGE";
-        case AI_TASK_RETURN_HOME:    return "RETURN_HOME";
-        case AI_TASK_THIEF_PATROL:   return "THIEF_PATROL";
-        case AI_TASK_THIEF_APPROACH: return "THIEF_APPROACH";
-        case AI_TASK_THIEF_STEAL:    return "THIEF_STEAL";
-        case AI_TASK_THIEF_HIDE:     return "THIEF_HIDE";
-        case AI_TASK_DRONE_PATROL:   return "DRONE_PATROL";
         case AI_TASK_DRONE_SPOT:     return "DRONE_SPOT";
         case AI_TASK_DRONE_RADIO:    return "DRONE_RADIO";
         case AI_TASK_DRONE_WAIT:     return "DRONE_WAIT";
         case AI_TASK_DRONE_RETURN:   return "DRONE_RETURN";
-        case AI_TASK_MECH_WAIT:      return "MECH_WAIT";
-        case AI_TASK_MECH_HUNT:      return "MECH_HUNT";
         default:                     return "UNKNOWN";
     }
 }

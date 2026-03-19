@@ -12,6 +12,7 @@ struct platform_window {
 static platform_window g_window = {0};
 static int g_ticks_remaining = 0;
 static bool g_exit_requested = false;
+static int g_target_fps = 0;
 
 void platform_init(const platform_init_opts_t* opts)
 {
@@ -28,6 +29,7 @@ void platform_init(const platform_init_opts_t* opts)
 
 platform_window* platform_window_create(int width, int height, const char* title, int target_fps)
 {
+    // SetConfigFlags(FLAG_WINDOW_RESIZABLE);  // TODO: allow manual window resizing
     InitWindow(width, height, title ? title : "Game");
     if (!IsWindowReady()) {
         CloseWindow();
@@ -37,7 +39,8 @@ platform_window* platform_window_create(int width, int height, const char* title
 
     g_window.width = width;
     g_window.height = height;
-    SetTargetFPS(target_fps >= 0 ? target_fps : 60);
+    g_target_fps = target_fps >= 0 ? target_fps : 60;
+    SetTargetFPS(g_target_fps);
     return &g_window;
 }
 
@@ -115,12 +118,20 @@ bool platform_take_screenshot(const char* path)
 
 void platform_set_target_fps(int fps)
 {
-    if (fps > 0) SetTargetFPS(fps);
+    if (fps > 0) {
+        g_target_fps = fps;
+        SetTargetFPS(fps);
+    }
 }
 
 int platform_get_target_fps(void)
 {
-    return GetFPS();
+    return g_target_fps;
+}
+
+void platform_toggle_fullscreen(void)
+{
+    ToggleFullscreen();
 }
 
 void platform_headless_set_max_ticks(int ticks)

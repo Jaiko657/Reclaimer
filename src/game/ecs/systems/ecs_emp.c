@@ -10,6 +10,7 @@
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
 #include "game/player_tools.h"
+#include "game/services/navigation/location_point.h"
 
 static const float EMP_DISABLE_DURATION_SEC = 5.0f;
 static const float EMP_FLASH_DURATION_SEC = 0.35f;
@@ -26,61 +27,26 @@ static void emp_reset_ai_post_disable(int idx)
         cmp_nav_intent_clear(handle_from_index(idx));
     }
 
-    ecs_entity_t drone_base = ecs_null();
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
-        switch (cmp_ai_task[idx].type) {
-            case AI_TASK_DRONE_SPOT:
-                drone_base = cmp_ai_task[idx].spot_pause.base;
-                break;
-            case AI_TASK_DRONE_RADIO:
-                drone_base = cmp_ai_task[idx].go_to_base.base;
-                break;
-            case AI_TASK_DRONE_WAIT:
-                drone_base = cmp_ai_task[idx].wait_at_base.base;
-                break;
-            case AI_TASK_DRONE_RETURN:
-                drone_base = cmp_ai_task[idx].return_home.base;
-                break;
-            case AI_TASK_PATROL:
-            case AI_TASK_DRONE_PATROL:
-                drone_base = cmp_ai_task[idx].patrol.base;
-                break;
-            default:
-                break;
-        }
-    }
-
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
         (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
         switch (cmp_ai_role[idx].role) {
-            case AI_ROLE_THIEF:
-                {
-                    ai_task_patrol_t patrol = {
-                        .type = AI_TASK_PATROL,
-                        .goal_room = ROOM_ID_INVALID,
-                        .prev_room = ROOM_ID_INVALID,
-                        .scan_room = ROOM_ID_INVALID,
-                    };
-                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
-                                       AI_TASK_PATROL, &patrol);
-                };
-                break;
             case AI_ROLE_DRONE:
                 {
-                    ai_task_patrol_t patrol = {
-                        .type = AI_TASK_PATROL,
-                        .base = drone_base,
-                        .goal_room = ROOM_ID_INVALID,
-                        .prev_room = ROOM_ID_INVALID,
-                        .scan_room = ROOM_ID_INVALID,
-                    };
-                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
+                    /* EMP recovery: force PATROL. `base` stays on the role's
+                       transient memory and survives the wipe; clear any
+                       in-flight mission memory so a freshly woken drone
+                       doesn't think it's mid-report. */
+                    ai_role_drone_transient_t* tr = &cmp_ai_role[idx].transient.drone;
+                    tr->mission_active   = false;
+                    tr->sighted          = ecs_null();
+                    tr->sighted_loc      = location_point_invalid();
+                    tr->return_loc       = location_point_invalid();
+                    tr->return_loc_valid = false;
+
+                    ai_task_patrol_t patrol = ai_task_patrol_data();
+                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global,
                                        AI_TASK_PATROL, &patrol);
                 };
-                break;
-            case AI_ROLE_MECH:
-                ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime,
-                                   AI_TASK_IDLE, NULL);
                 break;
             case AI_ROLE_NONE:
             default:

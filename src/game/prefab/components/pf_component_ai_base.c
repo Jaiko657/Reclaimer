@@ -34,9 +34,8 @@ static pf_post_spawn_job_result_t ai_base_link_mech_job(void* raw_ctx)
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
-    const ComponentMask req = CMP_MASK(CMP_AI_ROLE) | CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
+    const ComponentMask req = CMP_MASK(CMP_PERCEPTION_INBOX) | CMP_MASK(CMP_POS);
     if ((ecs_mask[midx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
-    if (cmp_ai_role[midx].role != AI_ROLE_MECH) return PF_POST_SPAWN_JOB_FAILED;
 
     cmp_ai_base[bidx].mech_handle = mech;
     return PF_POST_SPAWN_JOB_DONE;

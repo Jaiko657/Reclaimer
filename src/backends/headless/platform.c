@@ -158,3 +158,8 @@ int platform_get_target_fps(void)
 {
     return g_target_fps;
 }
+
+void platform_toggle_fullscreen(void)
+{
+    /* Headless backend has no window */
+}

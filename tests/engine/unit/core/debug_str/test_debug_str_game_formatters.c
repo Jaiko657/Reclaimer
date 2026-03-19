@@ -259,9 +259,9 @@ void test_debug_str_game_ai_facts_task_and_inbox_formatters(void)
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_FACTS, e, NULL, sizeof(out)));
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_FACTS, e, out, 0));
 
-    cmp_ai_task[6].type = AI_TASK_ENGAGE;
+    cmp_ai_task[6].type = AI_TASK_DRONE_SPOT;
     TEST_ASSERT_TRUE(debug_str_component(CMP_AI_TASK, e, out, sizeof(out)));
-    TEST_ASSERT_EQUAL_STRING("AI_TASK(type=ENGAGE)", out);
+    TEST_ASSERT_EQUAL_STRING("AI_TASK(type=DRONE_SPOT)", out);
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_TASK, e, NULL, sizeof(out)));
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_TASK, e, out, 0));
 

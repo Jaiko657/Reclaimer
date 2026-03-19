@@ -118,15 +118,14 @@ void test_prefab_cmp_game_deferred_ai_base_link_success(void)
     ecs_entity_t base = ecs_create();
     pf_component_ai_base_ops()->apply(base, &cfg);
 
-    ecs_entity_t mech = ecs_create();
-    cmp_add_ai_role(mech, AI_ROLE_MECH);
-    cmp_add_perception_inbox(mech);
-    cmp_add_position(mech, 0.0f, 0.0f);
-    TEST_ASSERT_TRUE(test_name_map_bind("mechGood", mech));
+    ecs_entity_t report_target = ecs_create();
+    cmp_add_perception_inbox(report_target);
+    cmp_add_position(report_target, 0.0f, 0.0f);
+    TEST_ASSERT_TRUE(test_name_map_bind("mechGood", report_target));
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_DONE, test_pf_jobs_run_last());
 
     int bidx = ent_index_checked(base);
-    TEST_ASSERT_EQUAL_UINT32(mech.idx, cmp_ai_base[bidx].mech_handle.idx);
+    TEST_ASSERT_EQUAL_UINT32(report_target.idx, cmp_ai_base[bidx].mech_handle.idx);
 }
 
 void test_prefab_cmp_game_deferred_ai_base_apply_missing_mech_name_destroys_entity(void)
@@ -148,35 +147,41 @@ void test_prefab_cmp_game_deferred_ai_base_queue_failure_destroys_entity(void)
     TEST_ASSERT_FALSE(ecs_alive_handle(e));
 }
 
-void test_prefab_cmp_game_deferred_ai_task_drone_missing_base_destroys_entity(void)
+/* Shadow of the real pf_component_ai_role_cfg_t (private to its TU). We only
+   rely on the leading {ai_role_t, const char*} layout; apply() ignores the
+   rest. */
+typedef struct {
+    ai_role_t   role;
+    const char* base_name;
+    char        _pad[64];
+} test_pf_component_ai_role_cfg_t;
+
+void test_prefab_cmp_game_deferred_ai_role_drone_missing_base_destroys_entity(void)
 {
     reset_deferred_state();
-    pf_component_ai_task_t cfg = {.base_name = NULL};
+    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = NULL};
     ecs_entity_t drone = ecs_create();
-    cmp_add_ai_role(drone, AI_ROLE_DRONE);
-    pf_component_ai_task_ops()->apply(drone, &cfg);
+    pf_component_ai_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(drone));
 }
 
-void test_prefab_cmp_game_deferred_ai_task_queue_failure_destroys_entity(void)
+void test_prefab_cmp_game_deferred_ai_role_drone_queue_failure_destroys_entity(void)
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(false, false);
-    pf_component_ai_task_t cfg = {.base_name = "base1"};
+    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = "base1"};
     ecs_entity_t drone = ecs_create();
-    cmp_add_ai_role(drone, AI_ROLE_DRONE);
-    pf_component_ai_task_ops()->apply(drone, &cfg);
+    pf_component_ai_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(drone));
 }
 
-void test_prefab_cmp_game_deferred_ai_task_not_ready_then_success(void)
+void test_prefab_cmp_game_deferred_ai_role_drone_link_not_ready_then_success(void)
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(true, false);
-    pf_component_ai_task_t cfg = {.base_name = "base_later"};
+    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = "base_later"};
     ecs_entity_t drone = ecs_create();
-    cmp_add_ai_role(drone, AI_ROLE_DRONE);
-    pf_component_ai_task_ops()->apply(drone, &cfg);
+    pf_component_ai_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_NOT_READY, test_pf_jobs_run_last());
 
     ecs_entity_t base = ecs_create();
@@ -187,5 +192,5 @@ void test_prefab_cmp_game_deferred_ai_task_not_ready_then_success(void)
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_DONE, test_pf_jobs_run_last());
 
     int didx = ent_index_checked(drone);
-    TEST_ASSERT_EQUAL_UINT32(base.idx, cmp_ai_task[didx].patrol_active.base.idx);
+    TEST_ASSERT_EQUAL_UINT32(base.idx, cmp_ai_role[didx].transient.drone.base.idx);
 }

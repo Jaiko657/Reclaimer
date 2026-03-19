@@ -606,14 +606,20 @@ void sys_nav_follow_path(float dt)
         }
 
         const float dist = sqrtf(dist2);
-        float move_x = dx / dist;
-        float move_y = dy / dist;
-        snap_axis_to_eight_way(&move_x, &move_y);
+        const float step = nav->move_speed * dt;
+        if (dt > 0.0f && step >= dist) {
+            vel->x = dx / dt;
+            vel->y = dy / dt;
+        } else {
+            float move_x = dx / dist;
+            float move_y = dy / dist;
+            snap_axis_to_eight_way(&move_x, &move_y);
 
-        vel->x = move_x * nav->move_speed;
-        vel->y = move_y * nav->move_speed;
+            vel->x = move_x * nav->move_speed;
+            vel->y = move_y * nav->move_speed;
+        }
 
-        /* Compute raw direction from snapped velocity */
+        /* Compute raw direction from movement velocity. */
         facing_t newRaw = dir_from_axis(vel->x, vel->y, vel->facing.facingDir);
         vel->facing.rawDir = newRaw;
 

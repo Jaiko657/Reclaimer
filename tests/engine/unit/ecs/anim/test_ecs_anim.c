@@ -220,7 +220,7 @@ void test_sys_anim_controller_sets_drone_hover_blue_and_red_variants(void)
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(0, cmp_anim[0].current_anim);
 
-    cmp_ai_task[0].type = AI_TASK_ENGAGE;
+    cmp_ai_task[0].type = AI_TASK_DRONE_SPOT;
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(1, cmp_anim[0].current_anim);
 
@@ -232,16 +232,16 @@ void test_sys_anim_controller_sets_drone_hover_blue_and_red_variants(void)
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(0, cmp_anim[0].current_anim);
 
-    cmp_ai_task[0].type = AI_TASK_IDLE;
+    cmp_ai_task[0].type = AI_TASK_PATROL;
     cmp_vel[0].facing.facingDir = DIR_NORTH;
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(2, cmp_anim[0].current_anim);
 }
 
-void test_sys_anim_controller_sets_thief_side_and_preserves_side_on_vertical_facings(void)
+void test_sys_anim_controller_sets_non_drone_walk_animation(void)
 {
     ecs_gen[0] = 1;
-    ecs_entity_t thief = {0, 1};
+    ecs_entity_t e = {0, 1};
 
     int frames_per_anim[4] = {1, 1, 1, 1};
     anim_frame_coord_t frames[4] = {
@@ -251,14 +251,13 @@ void test_sys_anim_controller_sets_thief_side_and_preserves_side_on_vertical_fac
         { .col = 3, .row = 0 },
     };
 
-    cmp_add_anim(thief, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
-    ecs_anim_set_names(thief, 4, (const char [4][ANIM_NAME_MAX]){
-        "idle_e", "walk_e", "idle_w", "walk_w"
+    cmp_add_anim(e, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
+    ecs_anim_set_names(e, 4, (const char [4][ANIM_NAME_MAX]){
+        "idle_w", "walk_w", "idle_e", "walk_e"
     });
-    ecs_mask[0] |= CMP_MASK(CMP_VEL) | CMP_MASK(CMP_AI_ROLE);
-    cmp_ai_role[0].role = AI_ROLE_THIEF;
+    ecs_mask[0] |= CMP_MASK(CMP_VEL);
 
-    cmp_vel[0].facing.facingDir = DIR_WEST;
+    cmp_vel[0].facing.facingDir = DIR_EAST;
     cmp_vel[0].x = 1.0f;
     cmp_vel[0].y = 0.0f;
     sys_anim_controller_adapt(0.0f, NULL);

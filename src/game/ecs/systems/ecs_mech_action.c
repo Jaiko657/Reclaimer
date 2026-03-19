@@ -31,38 +31,26 @@ static void sys_mech_action_impl(float dt)
         cmp_mech_action_t* action = &cmp_mech_action[idx];
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         cmp_position_t* pos = &cmp_pos[idx];
-        ecs_entity_t e = handle_from_index(idx);
+        // ecs_entity_t e = handle_from_index(idx);
 
-        /* Calculate distance to target if engaged and can see */
-        float target_dist = -1.0f;
-        if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
-            && cmp_ai_task[idx].type == AI_TASK_ENGAGE
-            && facts->sight.visible_now
-            && facts->sight.visible_target_loc.has_position) {
-            float dx = facts->sight.visible_target_loc.x - pos->x;
-            float dy = facts->sight.visible_target_loc.y - pos->y;
-            target_dist = sqrtf(dx * dx + dy * dy);
-        }
-
-        /* If target within standoff distance, freeze nav and attack repeatedly */
-        if (target_dist >= 0.0f && target_dist < MECH_STANDOFF_DISTANCE) {
-            cmp_nav_intent_set_goal_world(e, pos->x, pos->y, 0.0f);
-        }
+        // float target_dist = -1.0f;
+        //
+        // if (target_dist >= 0.0f && target_dist < MECH_STANDOFF_DISTANCE) {
+        //     cmp_nav_intent_set_goal_world(e, pos->x, pos->y, 0.0f);
+        // }
 
         /* Phase state machine */
         switch (action->attack_phase) {
             case MECH_ATTACK_PHASE_NOTHING:
-                /* Check if should start buildup attack */
-                /* Attack if target is within attack range and engaged */
-                if (target_dist >= 0.0f && target_dist < MECH_ATTACK_DISTANCE) {
-                    action->attack_phase = MECH_ATTACK_PHASE_BUILDUP;
-                    action->phase_timer = MECH_KNOCKBACK_BUILDUP_TIME;
-                    action->action_type = MECH_ACTION_KNOCKBACK;
-                    action->is_acting = true;
-
-                    AI_LOG(AI_LOG_ACTION, "[%d] knockback attack BUILDUP started (dist=%.1f)", idx, target_dist);
-                    ui_toast(2.0f, "MECH BUILDUP!");
-                }
+                // if (target_dist >= 0.0f && target_dist < MECH_ATTACK_DISTANCE) {
+                //     action->attack_phase = MECH_ATTACK_PHASE_BUILDUP;
+                //     action->phase_timer = MECH_KNOCKBACK_BUILDUP_TIME;
+                //     action->action_type = MECH_ACTION_KNOCKBACK;
+                //     action->is_acting = true;
+                //
+                //     AI_LOG(AI_LOG_ACTION, "[%d] knockback attack BUILDUP started (dist=%.1f)", idx, target_dist);
+                //     ui_toast(2.0f, "MECH BUILDUP!");
+                // }
                 break;
 
             case MECH_ATTACK_PHASE_BUILDUP:

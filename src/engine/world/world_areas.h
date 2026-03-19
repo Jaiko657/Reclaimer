@@ -129,6 +129,8 @@ const char           *world_areas_room_color_str(area_room_color_t c);
 world_areas_point_kind_t world_areas_room_at_point(float wx, float wy, room_id_t* out_room);
 // Center of the room's bounding box in world pixels (for nav goals without explicit coords).
 bool world_areas_room_center(room_id_t room_id, float* out_x, float* out_y);
+// Random world-pixel point inside one of the room's authored rects, inset from edges when possible.
+bool world_areas_room_random_point(room_id_t room_id, uint32_t* rng_state, float inset, float* out_x, float* out_y);
 // Returns the room_id at the given tile coordinate, or -1 if outside all rooms.
 room_id_t world_areas_room_at_tile(int tx, int ty);
 

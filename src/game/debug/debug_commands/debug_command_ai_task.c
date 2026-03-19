@@ -30,13 +30,11 @@ static int debug_room_at_entity_pos(float x, float y)
 static const char* ai_mode_name_str(ai_task_type_t t)
 {
     switch (t) {
-        case AI_TASK_IDLE: return "IDLE";
         case AI_TASK_PATROL: return "PATROL";
-        case AI_TASK_SUSPICIOUS: return "SUSPICIOUS";
-        case AI_TASK_INVESTIGATE: return "INVESTIGATING";
-        case AI_TASK_SEARCH: return "SEARCHING";
-        case AI_TASK_ENGAGE: return "ENGAGED";
-        case AI_TASK_RETURN_HOME: return "RETURNING";
+        case AI_TASK_DRONE_SPOT: return "DRONE_SPOT";
+        case AI_TASK_DRONE_RADIO: return "DRONE_RADIO";
+        case AI_TASK_DRONE_WAIT: return "DRONE_WAIT";
+        case AI_TASK_DRONE_RETURN: return "DRONE_RETURN";
         default: return task_selection_task_name(t);
     }
 }
@@ -44,13 +42,11 @@ static const char* ai_mode_name_str(ai_task_type_t t)
 static bool parse_ai_task(const char* s, ai_task_type_t* out)
 {
     if (!s || !out) return false;
-    if (strcasecmp(s, "IDLE") == 0)          { *out = AI_TASK_IDLE; return true; }
     if (strcasecmp(s, "PATROL") == 0)        { *out = AI_TASK_PATROL; return true; }
-    if (strcasecmp(s, "SUSPICIOUS") == 0)    { *out = AI_TASK_SUSPICIOUS; return true; }
-    if (strcasecmp(s, "INVESTIGATING") == 0) { *out = AI_TASK_INVESTIGATE; return true; }
-    if (strcasecmp(s, "SEARCHING") == 0)     { *out = AI_TASK_SEARCH; return true; }
-    if (strcasecmp(s, "ENGAGED") == 0)       { *out = AI_TASK_ENGAGE; return true; }
-    if (strcasecmp(s, "RETURNING") == 0)     { *out = AI_TASK_RETURN_HOME; return true; }
+    if (strcasecmp(s, "DRONE_SPOT") == 0)    { *out = AI_TASK_DRONE_SPOT; return true; }
+    if (strcasecmp(s, "DRONE_RADIO") == 0)   { *out = AI_TASK_DRONE_RADIO; return true; }
+    if (strcasecmp(s, "DRONE_WAIT") == 0)    { *out = AI_TASK_DRONE_WAIT; return true; }
+    if (strcasecmp(s, "DRONE_RETURN") == 0)  { *out = AI_TASK_DRONE_RETURN; return true; }
     return false;
 }
 
@@ -58,18 +54,10 @@ static float ai_task_debug_timer(const cmp_ai_task_t* task)
 {
     if (!task) return 0.0f;
     switch (task->type) {
-        case AI_TASK_SUSPICIOUS:
-        case AI_TASK_INVESTIGATE:
-        case AI_TASK_ENGAGE:
-            return task->basic.timer_sec;
-        case AI_TASK_SEARCH:
-            return task->search.timer_sec;
-        case AI_TASK_THIEF_STEAL:
-            return task->thief.steal_timer_sec;
         case AI_TASK_DRONE_SPOT:
-            return task->spot_pause.timer_sec;
+            return task->spot_pause.current_time_sec;
         case AI_TASK_DRONE_WAIT:
-            return task->wait_at_base.timer_sec;
+            return task->wait_at_base.current_time_sec;
         default:
             return 0.0f;
     }
@@ -88,7 +76,7 @@ static void handle_get_ai_task(const char* args)
         dbgcmd_replyf("ai_task: entity has no AI_ROLE component\n");
         return;
     }
-    const ai_role_runtime_t* rt = &cmp_ai_role[idx].runtime;
+    const ai_role_global_t* rt = &cmp_ai_role[idx].global;
     const cmp_ai_facts_t* facts = (ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS))
                                   ? &cmp_ai_facts[idx] : NULL;
     const char* ent_name = "(unnamed)";
@@ -133,19 +121,14 @@ static void handle_set_ai_task(const char* args)
     p = skip_ws(p);
     ai_task_type_t new_task;
     if (!parse_ai_task(p, &new_task)) {
-        dbgcmd_replyf("ai_task: unknown task '%s'. Valid: IDLE PATROL SUSPICIOUS INVESTIGATING SEARCHING ENGAGED RETURNING\n", p);
+        dbgcmd_replyf("ai_task: unknown task '%s'. Valid: PATROL DRONE_SPOT DRONE_RADIO DRONE_WAIT DRONE_RETURN\n", p);
         return;
     }
     if (new_task == AI_TASK_PATROL) {
-        ai_task_patrol_t patrol = {
-            .type = AI_TASK_PATROL,
-            .goal_room = ROOM_ID_INVALID,
-            .prev_room = ROOM_ID_INVALID,
-            .scan_room = ROOM_ID_INVALID,
-        };
-        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime, new_task, &patrol);
+        ai_task_patrol_t patrol = ai_task_patrol_data();
+        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global, new_task, &patrol);
     } else {
-        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].runtime, new_task, NULL);
+        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global, new_task, NULL);
     }
     dbgcmd_replyf("ai_task: forced %u:%u to task=%s\n", e.idx, e.gen, ai_mode_name_str(new_task));
 }
