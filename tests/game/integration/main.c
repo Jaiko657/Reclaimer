@@ -16,6 +16,8 @@ const char *door_tests_group_name(void);
 int run_door_tests_suite(void);
 const char *drone_tests_group_name(void);
 int run_drone_tests_suite(void);
+const char *thief_tests_group_name(void);
+int run_thief_tests_suite(void);
 
 typedef struct {
     const char *group_name;
@@ -23,6 +25,7 @@ typedef struct {
 } IntegrationSuite;
 
 static IntegrationSuite g_suites[] = {
+    {NULL, NULL},
     {NULL, NULL},
     {NULL, NULL},
     {NULL, NULL},
@@ -185,6 +188,8 @@ int main(int argc, char **argv)
     g_suites[1].run_fn = run_door_tests_suite;
     g_suites[2].group_name = drone_tests_group_name();
     g_suites[2].run_fn = run_drone_tests_suite;
+    g_suites[3].group_name = thief_tests_group_name();
+    g_suites[3].run_fn = run_thief_tests_suite;
 
     bool head_mode = false;
     bool no_build = false;

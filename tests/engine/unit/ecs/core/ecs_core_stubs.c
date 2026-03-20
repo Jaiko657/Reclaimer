@@ -496,7 +496,11 @@ void door_registry_debug_set_logging(bool v) { (void)v; }
 bool door_registry_debug_get_logging(void) { return false; }
 #endif
 
-void ai_hearing_emit_door_event(int connector_id) { (void)connector_id; }
+void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity)
+{
+    (void)connector_id;
+    (void)source_entity;
+}
 
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area, int noise_room_hops)
 {

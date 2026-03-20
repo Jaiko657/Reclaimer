@@ -13,6 +13,10 @@ static bool parse_ai_role(const char* role_str, ai_role_t* out_role)
         *out_role = AI_ROLE_DRONE;
         return true;
     }
+    if (strcmp(role_str, "thief") == 0) {
+        *out_role = AI_ROLE_THIEF;
+        return true;
+    }
     return false;
 }
 
@@ -29,7 +33,7 @@ bool pf_component_ai_role_build(const prefab_component_t* comp, const pf_overrid
     const char* role_str = pf_combined_value(comp, ovr, "role");
     if (!parse_ai_role(role_str, &out_role->role)) {
         LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
-             "AI_ROLE: missing or invalid role '%s' (valid: drone)",
+             "AI_ROLE: missing or invalid role '%s' (valid: drone, thief)",
              role_str ? role_str : "");
         return false;
     }

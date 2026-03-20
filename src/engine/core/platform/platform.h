@@ -37,7 +37,10 @@ int platform_get_target_fps(void);
 // Window state.
 void platform_toggle_fullscreen(void);
 
-/* Exit after this many game ticks (counted per outer loop frame). Works on all backends.
-   Headless time_frame_dt() is fixed at 1/60 so 1 frame == 1 tick exactly.
-   Windowed backends at 60 fps vsync are also ~1 tick per frame. */
+/* Exit after this many game ticks. Call platform_on_game_tick() once per simulation
+   tick (not per rendered frame) to count down. Works on all backends. */
 void platform_headless_set_max_ticks(int ticks);
+
+/* Must be called exactly once per simulation tick in the engine tick loop.
+   Counts down the max-ticks limit and calls platform_request_exit() when reached. */
+void platform_on_game_tick(void);

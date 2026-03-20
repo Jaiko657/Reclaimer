@@ -21,7 +21,14 @@ ai_role_t ai_role_for_idx(int idx)
 
 ai_task_type_t ai_default_task_for_role(ai_role_t role)
 {
-    return role == AI_ROLE_DRONE ? AI_TASK_PATROL : AI_TASK_NONE;
+    switch (role) {
+        case AI_ROLE_DRONE:
+            return AI_TASK_PATROL;
+        case AI_ROLE_THIEF:
+            return AI_TASK_THIEF_PATROL;
+        default:
+            return AI_TASK_NONE;
+    }
 }
 
 /* ai_task_patrol_data() is shared with other TUs via ecs_ai_task_internal.h. */
@@ -85,6 +92,30 @@ void ai_task_transition(int idx, cmp_ai_task_t* task,
             case AI_TASK_DRONE_RETURN:
                 next.return_home = *(const ai_task_drone_return_home_t*)task_data;
                 break;
+            case AI_TASK_THIEF_PATROL:
+                next.patrol = *(const ai_task_patrol_t*)task_data;
+                break;
+            case AI_TASK_GO_TO_NOISE:
+                next.go_to_noise = *(const ai_task_go_to_noise_t*)task_data;
+                break;
+            case AI_TASK_INVESTIGATE_NOISE:
+                next.investigate_noise = *(const ai_task_investigate_noise_t*)task_data;
+                break;
+            case AI_TASK_SPOT_TARDAS:
+                next.spot_tardas = *(const ai_task_spot_tardas_t*)task_data;
+                break;
+            case AI_TASK_APPROACH_TARDAS:
+                next.approach_tardas = *(const ai_task_approach_tardas_t*)task_data;
+                break;
+            case AI_TASK_STEAL:
+                next.steal = *(const ai_task_steal_t*)task_data;
+                break;
+            case AI_TASK_RUNAWAY:
+                next.runaway = *(const ai_task_runaway_t*)task_data;
+                break;
+            case AI_TASK_THIEF_HIDEOUT_WAIT:
+                next.thief_hideout_wait = *(const ai_task_thief_hideout_wait_t*)task_data;
+                break;
             case AI_TASK_NONE:
             default:
                 break;
@@ -106,6 +137,9 @@ void sys_ai_task_selection(float dt)
         switch (cmp_ai_role[idx].role) {
             case AI_ROLE_DRONE:
                 ai_task_selection_drone_tick(idx);
+                break;
+            case AI_ROLE_THIEF:
+                ai_task_selection_thief_tick(idx);
                 break;
             default:
                 break;

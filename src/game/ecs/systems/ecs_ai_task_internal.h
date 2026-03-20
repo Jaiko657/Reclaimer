@@ -44,6 +44,8 @@ static inline ai_task_patrol_t ai_task_patrol_data(void)
    sys_ai_task_execution after the readiness gate, role dispatch owns the call. */
 void ai_task_selection_drone_tick(int idx);
 void ai_task_execution_drone_tick(int idx, float dt);
+void ai_task_selection_thief_tick(int idx);
+void ai_task_execution_thief_tick(int idx, float dt);
 
 /* Shared patrol executor — role-agnostic, uses only global/patrol/nav data. */
 void ai_task_patrol_tick(int idx, ecs_entity_t e, ai_role_global_t* ai,

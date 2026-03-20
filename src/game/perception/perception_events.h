@@ -22,6 +22,7 @@ typedef struct {
 typedef struct {
     perception_event_type_t type; /* must be first */
     int                     connector_id;
+    ecs_entity_t            source_entity; /* who caused door state transition, or ecs_null() */
     location_point_t        location; /* door center */
 } perception_sound_door_event_t;
 

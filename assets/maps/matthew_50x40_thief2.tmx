@@ -873,6 +873,7 @@
   <object id="82" name="tardas" x="1409.33" y="776.33" width="30" height="14">
    <properties>
     <property name="entityprefab" value="../prefabs/tardas.ent"/>
+    <property name="STORAGE.initial_metal" value="1"/>
    </properties>
   </object>
   <object id="83" name="gravity_gun" x="1310" y="773.67" width="14" height="7">

@@ -526,7 +526,7 @@ bool harness_run_script(const TestScript *s, const HarnessRunConfig *cfg, Harnes
         game_bin,
         "--set-work-dir",
         "build/tests",
-        "--custom_tmx",
+        "--custom-tmx",
         cfg->map_path,
         "--cmd",
         cmd_buf,

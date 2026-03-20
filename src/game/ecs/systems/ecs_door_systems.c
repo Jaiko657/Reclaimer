@@ -80,12 +80,16 @@ static void sys_doors_tick(float dt)
     // Build intent from proximity stay/enter
     // (TRIGGER component filters for OPENS_DOOR, so we only get matching entities here)
     bool door_should_open[ECS_MAX_ENTITIES] = {0};
+    ecs_entity_t door_open_source[ECS_MAX_ENTITIES] = {0};
     ecs_prox_iter_t stay_it = ecs_prox_stay_begin();
     ecs_prox_view_t v;
     while (ecs_prox_stay_next(&stay_it, &v)) {
         int a = ent_index_checked(v.trigger_owner);
         if (a >= 0 && (ecs_mask[a] & CMP_MASK(CMP_DOOR))) {
             door_should_open[a] = true;
+            if (!ecs_alive_handle(door_open_source[a])) {
+                door_open_source[a] = v.matched_entity;
+            }
         }
     }
     ecs_prox_iter_t enter_it = ecs_prox_enter_begin();
@@ -93,6 +97,42 @@ static void sys_doors_tick(float dt)
         int a = ent_index_checked(v.trigger_owner);
         if (a >= 0 && (ecs_mask[a] & CMP_MASK(CMP_DOOR))) {
             door_should_open[a] = true;
+            door_open_source[a] = v.matched_entity;
+        }
+    }
+
+    /* Nav-assisted door opening:
+       if an OPENS_DOOR entity has reached a door-trigger segment and is waiting
+       for the connector to open, treat that as open intent even if pure
+       proximity didn't fire this tick (e.g., tiny collider at trigger point). */
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        const ComponentMask req = CMP_MASK(CMP_OPENS_DOOR)
+                                | CMP_MASK(CMP_NAV_PLAN)
+                                | CMP_MASK(CMP_NAV_INTENT);
+        if ((ecs_mask[i] & req) != req) continue;
+
+        const cmp_nav_plan_t* plan = &cmp_nav_plan[i];
+        const cmp_nav_intent_t* nav = &cmp_nav_intent[i];
+        if (!plan->route_valid || !plan->segment_goal_active) continue;
+        if (nav->status != NAV_INTENT_REACHED) continue;
+
+        int step = plan->strategic_step_index;
+        int next_step = step + 1;
+        if (next_step < 0 || next_step >= plan->strategic_route.count) continue;
+
+        int connector_id = plan->strategic_route.steps[next_step].connector_id;
+        if (connector_id < 0) continue;
+
+        door_plan_record_t rec;
+        if (!door_registry_get(connector_id, &rec)) continue;
+        int door_idx = ent_index_checked(rec.door_entity);
+        if (door_idx < 0 || !ecs_alive_idx(door_idx)) continue;
+        if ((ecs_mask[door_idx] & CMP_MASK(CMP_DOOR)) == 0) continue;
+
+        door_should_open[door_idx] = true;
+        if (!ecs_alive_handle(door_open_source[door_idx])) {
+            door_open_source[door_idx] = handle_from_index(i);
         }
     }
 
@@ -160,11 +200,14 @@ static void sys_doors_tick(float dt)
             d->anim_time_ms += dt_ms;
         }
 
-        if (prev_state != d->state &&
-            (d->state == DOOR_OPENING || d->state == DOOR_CLOSING)) {
+        if (prev_state != d->state && d->state == DOOR_OPENING) {
             int connector_id = door_registry_find_connector_for_entity(handle_from_index(i));
             if (connector_id >= 0) {
-                ai_hearing_emit_door_event(connector_id);
+                ecs_entity_t source = ecs_null();
+                if (ecs_alive_handle(door_open_source[i])) {
+                    source = door_open_source[i];
+                }
+                ai_hearing_emit_door_event(connector_id, source);
             }
         }
 

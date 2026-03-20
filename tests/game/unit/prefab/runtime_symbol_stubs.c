@@ -19,7 +19,11 @@ void ai_hearing_emit_noise(float x, float y, location_area_t source_area, int no
     (void)x; (void)y; (void)source_area; (void)noise_room_hops;
 }
 
-void ai_hearing_emit_door_event(int connector_id) { (void)connector_id; }
+void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity)
+{
+    (void)connector_id;
+    (void)source_entity;
+}
 
 void fx_lines_clear(void) {}
 void fx_circles_clear(void) {}

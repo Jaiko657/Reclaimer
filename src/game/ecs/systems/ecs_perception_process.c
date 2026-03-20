@@ -53,14 +53,19 @@ static void perception_log_event_detail(int idx, int event_ordinal, int event_to
             break;
         }
         case PERCEPT_EVENT_SOUND_DOOR:
+        {
+            char source_ref[128] = {0};
+            debug_handle_ref_format(ev->sound_door.source_entity, source_ref, sizeof(source_ref));
             LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
-                 "perception/process/events: listener=%d event=%d/%d type=%s connector=%d room=%d",
+                 "perception/process/events: listener=%d event=%d/%d type=%s connector=%d room=%d source=%s",
                  idx,
                  event_ordinal, event_total,
                  perception_event_name(ev->type),
                  ev->sound_door.connector_id,
-                 location_room_id(&ev->sound_door.location));
+                 location_room_id(&ev->sound_door.location),
+                 source_ref);
             break;
+        }
         case PERCEPT_EVENT_SIGHT_TARGET_SEEN: {
             char subject_ref[128] = {0};
             debug_handle_ref_format(ev->sight_seen.subject, subject_ref, sizeof(subject_ref));
@@ -275,6 +280,7 @@ static void apply_sight_seen(int idx, cmp_ai_facts_t* facts,
 {
     (void)idx;
     facts->sight.visible_now = true;
+    facts->sight.visible_target = ev->subject;
     facts->sight.visible_target_loc = ev->location;
     facts->sight.has_last_seen = true;
     facts->sight.last_seen_loc = ev->location;
@@ -285,6 +291,7 @@ static void apply_sight_lost(int idx, cmp_ai_facts_t* facts,
                              const perception_sight_lost_event_t* ev)
 {
     facts->sight.visible_now = false;
+    facts->sight.visible_target = ecs_null();
 
     float last_x = ev->last_location.has_position
         ? ev->last_location.x
@@ -316,6 +323,12 @@ static bool apply_sound(int idx, cmp_ai_facts_t* facts,
     facts->hearing.last_heard_loc = *location;
     facts->hearing.time_since_last_heard_sec = 0.0f;
     return true;
+}
+
+static bool sound_source_is_listener(int idx, ecs_entity_t source_entity)
+{
+    int source_idx = ent_index_checked(source_entity);
+    return source_idx >= 0 && source_idx == idx;
 }
 
 static bool apply_ally_report(int idx, cmp_ai_facts_t* facts,
@@ -383,12 +396,36 @@ static void sys_perception_process_impl(float dt)
                     break;
 
                 case PERCEPT_EVENT_SOUND_NOISE:
+                    if (sound_source_is_listener(idx, ev.sound_noise.source_entity)) {
+#if DEBUG_BUILD
+                        if (perception_process_events_log_enabled_for_type(ev.type)) {
+                            char source_ref[128] = {0};
+                            debug_handle_ref_format(ev.sound_noise.source_entity, source_ref, sizeof(source_ref));
+                            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                                 "perception/process/events: listener=%d type=%s ignored_self_source=%s",
+                                 idx, perception_event_name(ev.type), source_ref);
+                        }
+#endif
+                        break;
+                    }
                     if (apply_sound(idx, facts, &ev.sound_noise.location)) {
                         awareness_indicator_push_sound_heard(handle_from_index(idx));
                     }
                     break;
 
                 case PERCEPT_EVENT_SOUND_DOOR:
+                    if (sound_source_is_listener(idx, ev.sound_door.source_entity)) {
+#if DEBUG_BUILD
+                        if (perception_process_events_log_enabled_for_type(ev.type)) {
+                            char source_ref[128] = {0};
+                            debug_handle_ref_format(ev.sound_door.source_entity, source_ref, sizeof(source_ref));
+                            LOGC(LOGCAT(PERCEPTION_PROCESS), LOG_LVL_DEBUG,
+                                 "perception/process/events: listener=%d type=%s ignored_self_source=%s",
+                                 idx, perception_event_name(ev.type), source_ref);
+                        }
+#endif
+                        break;
+                    }
                     if (apply_sound(idx, facts, &ev.sound_door.location)) {
                         awareness_indicator_push_sound_heard(handle_from_index(idx));
                     }

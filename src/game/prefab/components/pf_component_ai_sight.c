@@ -10,7 +10,7 @@ bool pf_component_ai_sight_build(const prefab_component_t* comp, const pf_overri
     float sight_range = 160.0f;
     float sight_fov_deg = 360.0f;
     bool  room_chase = true;
-    ComponentMask target_mask = CMP_MASK(CMP_PLAYER);
+    ComponentMask target_mask = 0;
 
     pf_parse_float(pf_combined_value(comp, ovr, "sight_range"), &sight_range);
     pf_parse_float(pf_combined_value(comp, ovr, "sight_fov_deg"), &sight_fov_deg);

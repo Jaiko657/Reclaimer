@@ -121,9 +121,6 @@ bool platform_window_should_close(const platform_window *window)
 {
     if (!window || !window->handle) return true;
     if (g_exit_requested) return true;
-    if (g_ticks_remaining > 0) {
-        if (--g_ticks_remaining == 0) return true;
-    }
     return glfwWindowShouldClose(window->handle) != 0;
 }
 
@@ -216,4 +213,10 @@ void platform_headless_set_max_ticks(int ticks)
     if (ticks > 0) {
         g_ticks_remaining = ticks;
     }
+}
+
+void platform_on_game_tick(void)
+{
+    if (g_ticks_remaining <= 0) return;
+    if (--g_ticks_remaining == 0) platform_request_exit();
 }

@@ -690,7 +690,8 @@ void door_registry_update_entity(ecs_entity_t e)
     g_door_update_last_entity = e;
 }
 
-void ai_hearing_emit_door_event(int connector_id)
+void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity)
 {
     g_last_door_hearing_connector = connector_id;
+    (void)source_entity;
 }

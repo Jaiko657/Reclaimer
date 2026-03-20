@@ -16,6 +16,8 @@ static bool perception_events_identical(const perception_event_t* a, const perce
                 && location_point_equals(&a->sound_noise.location, &b->sound_noise.location);
         case PERCEPT_EVENT_SOUND_DOOR:
             return a->sound_door.connector_id == b->sound_door.connector_id
+                && a->sound_door.source_entity.idx == b->sound_door.source_entity.idx
+                && a->sound_door.source_entity.gen == b->sound_door.source_entity.gen
                 && location_point_equals(&a->sound_door.location, &b->sound_door.location);
         case PERCEPT_EVENT_SIGHT_TARGET_SEEN:
             return a->sight_seen.subject.idx == b->sight_seen.subject.idx

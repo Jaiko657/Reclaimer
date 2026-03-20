@@ -299,12 +299,12 @@ static bool handle_debug_categories_on_arg(const char* value)
 static bool handle_custom_tmx_arg(const char* value)
 {
     if (!value || !*value) {
-        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --custom_tmx requires TMX path");
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --custom-tmx requires TMX path");
         return false;
     }
 
     if (!engine_set_world_tmx_path(value)) {
-        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --custom_tmx failed '%s'", value);
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --custom-tmx failed '%s'", value);
         return false;
     }
 
@@ -494,7 +494,7 @@ static void apply_pending_debug_commands(engine_phase_t phase, void* data)
 static void register_all_args(void)
 {
     engine_arg_register("cmd", handle_cmd_arg);
-    engine_arg_register("custom_tmx", handle_custom_tmx_arg);
+    engine_arg_register("custom-tmx", handle_custom_tmx_arg);
     engine_arg_register("debug-level", handle_debug_level_arg);
     engine_arg_register("debug-categories-off", handle_debug_categories_off_arg);
     engine_arg_register("debug-categories-on", handle_debug_categories_on_arg);

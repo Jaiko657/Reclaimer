@@ -19,6 +19,14 @@ const char* task_selection_task_name(ai_task_type_t task)
         case AI_TASK_DRONE_RADIO:    return "DRONE_RADIO";
         case AI_TASK_DRONE_WAIT:     return "DRONE_WAIT";
         case AI_TASK_DRONE_RETURN:   return "DRONE_RETURN";
+        case AI_TASK_THIEF_PATROL:   return "THIEF_PATROL";
+        case AI_TASK_GO_TO_NOISE:    return "GO_TO_NOISE";
+        case AI_TASK_INVESTIGATE_NOISE: return "INVESTIGATE_NOISE";
+        case AI_TASK_SPOT_TARDAS:       return "SPOT_TARDAS";
+        case AI_TASK_APPROACH_TARDAS:   return "APPROACH_TARDAS";
+        case AI_TASK_STEAL:             return "STEAL";
+        case AI_TASK_RUNAWAY:           return "RUNAWAY";
+        case AI_TASK_THIEF_HIDEOUT_WAIT:return "THIEF_HIDEOUT_WAIT";
         default:                     return "UNKNOWN";
     }
 }

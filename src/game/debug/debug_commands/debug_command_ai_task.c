@@ -456,6 +456,99 @@ static bool parse_handle_or_none(const char** args, ecs_entity_t* out)
     return get_handle(args, out);
 }
 
+static bool parse_resource_type_token(const char* token, resource_type_t* out_type)
+{
+    if (!token || !out_type) return false;
+    if (strcasecmp(token, "metal") == 0) {
+        *out_type = RESOURCE_TYPE_METAL;
+        return true;
+    }
+    if (strcasecmp(token, "plastic") == 0) {
+        *out_type = RESOURCE_TYPE_PLASTIC;
+        return true;
+    }
+    return false;
+}
+
+static void handle_run_set_storage_count(const char* args)
+{
+    const char* p = skip_ws(args);
+    ecs_entity_t target = ecs_null();
+    if (!get_handle(&p, &target)) {
+        dbgcmd_replyf("usage: run set_storage_count <entity_handle_or_name> <metal|plastic> <count>\n");
+        return;
+    }
+
+    int idx = ent_index_checked(target);
+    if (idx < 0 || !ecs_alive_idx(idx)) {
+        dbgcmd_replyf("set_storage_count: target handle is not alive\n");
+        return;
+    }
+    if ((ecs_mask[idx] & CMP_MASK(CMP_STORAGE)) == 0) {
+        dbgcmd_replyf("set_storage_count: target has no STORAGE component\n");
+        return;
+    }
+
+    char type_tok[32] = {0};
+    if (!parse_next_token(&p, type_tok, sizeof(type_tok))) {
+        dbgcmd_replyf("usage: run set_storage_count <entity_handle_or_name> <metal|plastic> <count>\n");
+        return;
+    }
+
+    resource_type_t rt = RESOURCE_TYPE_PLASTIC;
+    if (!parse_resource_type_token(type_tok, &rt)) {
+        dbgcmd_replyf("set_storage_count: unknown resource '%s' (expected metal|plastic)\n", type_tok);
+        return;
+    }
+
+    int count = 0;
+    if (!parse_int_arg(&p, &count) || count < 0) {
+        dbgcmd_replyf("set_storage_count: count must be >= 0\n");
+        return;
+    }
+
+    cmp_storage[idx].counts[rt] = count;
+    dbgcmd_replyf("set_storage_count: %u:%u %s=%d\n",
+                  target.idx, target.gen, rt == RESOURCE_TYPE_METAL ? "metal" : "plastic", count);
+}
+
+static void handle_run_get_storage_count(const char* args)
+{
+    const char* p = skip_ws(args);
+    ecs_entity_t target = ecs_null();
+    if (!get_handle(&p, &target)) {
+        dbgcmd_replyf("usage: run get_storage_count <entity_handle_or_name> <metal|plastic>\n");
+        return;
+    }
+
+    int idx = ent_index_checked(target);
+    if (idx < 0 || !ecs_alive_idx(idx)) {
+        dbgcmd_replyf("get_storage_count: target handle is not alive\n");
+        return;
+    }
+    if ((ecs_mask[idx] & CMP_MASK(CMP_STORAGE)) == 0) {
+        dbgcmd_replyf("get_storage_count: target has no STORAGE component\n");
+        return;
+    }
+
+    char type_tok[32] = {0};
+    if (!parse_next_token(&p, type_tok, sizeof(type_tok))) {
+        dbgcmd_replyf("usage: run get_storage_count <entity_handle_or_name> <metal|plastic>\n");
+        return;
+    }
+
+    resource_type_t rt = RESOURCE_TYPE_PLASTIC;
+    if (!parse_resource_type_token(type_tok, &rt)) {
+        dbgcmd_replyf("get_storage_count: unknown resource '%s' (expected metal|plastic)\n", type_tok);
+        return;
+    }
+
+    dbgcmd_replyf("get_storage_count: %u:%u %s=%d\n",
+                  target.idx, target.gen,
+                  rt == RESOURCE_TYPE_METAL ? "metal" : "plastic",
+                  cmp_storage[idx].counts[rt]);
+}
+
 static void print_add_perception_event_usage(void)
 {
     dbgcmd_replyf("usage: run add_perception_event <listener_handle_or_name> <event> <event_args...>\n");
@@ -531,6 +624,7 @@ static void handle_run_add_perception_event(const char* args)
         }
         ev.sound_door.type = PERCEPT_EVENT_SOUND_DOOR;
         ev.sound_door.connector_id = connector_id;
+        ev.sound_door.source_entity = ecs_null();
         ev.sound_door.location = location_point_from_world(x, y);
     } else if (strcasecmp(event_name, "sight_seen") == 0) {
         ecs_entity_t subject = ecs_null();
@@ -594,6 +688,8 @@ void debug_command_register_ai_task(void)
     dbgcmd_register_set("direction_test", handle_set_direction_test);
     dbgcmd_register_get("direction_test", handle_get_direction_test);
     dbgcmd_register_run("add_perception_event", handle_run_add_perception_event);
+    dbgcmd_register_run("set_storage_count", handle_run_set_storage_count);
+    dbgcmd_register_run("get_storage_count", handle_run_get_storage_count);
 }
 
 #endif

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim_group name="alert">
+  <variation weight="1" texture="assets/images/alert.png" frame_w="32" frame_h="32" frame_count="3" start_col="0" start_row="0" fps="7" origin_x="16" origin_y="16" tint_r="1.00" tint_g="0.20" tint_b="0.20" tint_a="1.00"/>
+</fx_sprite_anim_group>

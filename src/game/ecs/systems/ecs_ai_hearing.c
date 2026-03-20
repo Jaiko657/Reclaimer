@@ -30,6 +30,7 @@ typedef struct {
 typedef struct {
     hearing_event_kind_t kind;
     int connector_id;
+    ecs_entity_t source_entity;
 } hearing_door_event_t;
 
 typedef union {
@@ -100,13 +101,14 @@ void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
 #endif
 }
 
-void ai_hearing_emit_door_event(int connector_id)
+void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity)
 {
     if (g_hearing_event_count >= AI_HEARING_EVENT_MAX) return;
     g_hearing_events[g_hearing_event_count++] = (hearing_event_t){
         .door = {
             .kind = HEARING_EVENT_DOOR,
             .connector_id = connector_id,
+            .source_entity = source_entity,
         }
     };
 }
@@ -190,6 +192,7 @@ static void process_door_event(const hearing_door_event_t* door_ev)
             perception_event_t ev = {0};
             ev.sound_door.type         = PERCEPT_EVENT_SOUND_DOOR;
             ev.sound_door.connector_id = door_ev->connector_id;
+            ev.sound_door.source_entity = door_ev->source_entity;
             ev.sound_door.location     = (location_point_t){
                 .area = {
                     .door = { .type  = LOCATION_AREA_TYPE_DOOR,

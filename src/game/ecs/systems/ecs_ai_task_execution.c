@@ -311,6 +311,9 @@ void sys_ai_task_execution(float dt)
             case AI_ROLE_DRONE:
                 ai_task_execution_drone_tick(idx, dt);
                 break;
+            case AI_ROLE_THIEF:
+                ai_task_execution_thief_tick(idx, dt);
+                break;
             default:
                 break;
         }

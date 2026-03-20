@@ -180,7 +180,7 @@ static bool engine_init_subsystems(const char *title, int argc, char** argv)
     engine_phase_register_engine_hooks();
 
     // Run game init (registers game components, systems, prefabs, UI, phases).
-    // DEBUG builds: startup CLI (e.g. --custom_tmx) is parsed in engine_debug_args_init (before this).
+    // DEBUG builds: startup CLI (e.g. --custom-tmx) is parsed in engine_debug_args_init (before this).
     engine_phase_run(ENGINE_PHASE_GAME_INIT);
 
     // Finalize input (after game has registered its actions/bindings)
@@ -247,6 +247,7 @@ int engine_run(void)
             engine_scheduler_tick(FIXED_DT, &in);
             engine_debug_time_on_tick_advanced();
             debug_exec_file_on_tick();
+            platform_on_game_tick();
             acc -= FIXED_DT;
         }
         engine_scheduler_present(sim_frame);

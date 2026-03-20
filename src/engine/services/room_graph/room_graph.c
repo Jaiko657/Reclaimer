@@ -77,16 +77,12 @@ static bool bfs_find_first_match(int source_room_id,
     return false;
 }
 
-static bool room_is_dead_end_from_metadata_or_degree(int room_id, void* user)
+static bool room_is_dead_end_from_metadata(int room_id, void* user)
 {
     (void)user;
 
     const area_room_t* room = world_areas_room_by_id((room_id_t)room_id);
-    if (room && room->meta.type == AREA_ROOM_TYPE_DEADEND) return true;
-
-    int idx = idx_for_room_id(room_id);
-    if (idx < 0) return false;
-    return g_rooms[idx].edge_count <= 1;
+    return room && room->meta.type == AREA_ROOM_TYPE_DEADEND;
 }
 
 static void add_edge(int from_idx, int to_idx, int connector_id)
@@ -458,7 +454,7 @@ bool room_graph_find_nearest_dead_end_room(int source_room_id,
                                            int* out_distance)
 {
     return room_graph_find_nearest_room_matching(source_room_id,
-                                                 room_is_dead_end_from_metadata_or_degree,
+                                                 room_is_dead_end_from_metadata,
                                                  NULL,
                                                  out_room_id,
                                                  out_distance);

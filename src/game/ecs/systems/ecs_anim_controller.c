@@ -28,6 +28,47 @@ static bool drone_is_alert_task(ai_task_type_t task)
     }
 }
 
+static facing_t s_thief_lr_facing[ECS_MAX_ENTITIES];
+static uint32_t s_thief_lr_gen[ECS_MAX_ENTITIES];
+static bool s_thief_lr_valid[ECS_MAX_ENTITIES];
+
+static facing_t side_from_facing(facing_t dir)
+{
+    switch (dir) {
+        case DIR_NORTHEAST:
+        case DIR_EAST:
+        case DIR_SOUTHEAST:
+            return DIR_EAST;
+        case DIR_NORTHWEST:
+        case DIR_WEST:
+        case DIR_SOUTHWEST:
+            return DIR_WEST;
+        default:
+            return DIR_EAST;
+    }
+}
+
+static facing_t thief_side_for_anim(int idx, const cmp_velocity_t* v)
+{
+    if (idx < 0 || idx >= ECS_MAX_ENTITIES || !v) return DIR_EAST;
+
+    ecs_entity_t self = handle_from_index(idx);
+    if (!s_thief_lr_valid[idx] || s_thief_lr_gen[idx] != self.gen) {
+        s_thief_lr_gen[idx] = self.gen;
+        s_thief_lr_facing[idx] = side_from_facing(v->facing.facingDir);
+        s_thief_lr_valid[idx] = true;
+    }
+
+    const float HORIZONTAL_EPS = 0.01f;
+    if (v->x > HORIZONTAL_EPS) {
+        s_thief_lr_facing[idx] = DIR_EAST;
+    } else if (v->x < -HORIZONTAL_EPS) {
+        s_thief_lr_facing[idx] = DIR_WEST;
+    }
+
+    return s_thief_lr_facing[idx];
+}
+
 static void sys_anim_controller_impl(void)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
@@ -44,6 +85,8 @@ static void sys_anim_controller_impl(void)
            switching between blue (calm) and red (alerted) based on AI state. */
         bool is_drone = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
                         cmp_ai_role[idx].role == AI_ROLE_DRONE;
+        bool is_thief = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
+                        cmp_ai_role[idx].role == AI_ROLE_THIEF;
 
         char anim_name[ANIM_NAME_MAX];
         if (is_drone) {
@@ -53,6 +96,20 @@ static void sys_anim_controller_impl(void)
                 if (drone_is_alert_task(t)) color = "red";
             }
             snprintf(anim_name, ANIM_NAME_MAX, "hover_%s_%s", color, k_dir_suffix[dir]);
+        } else if (is_thief) {
+            facing_t side = thief_side_for_anim(idx, v);
+            bool is_stealing = ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) &&
+                               (cmp_ai_task[idx].type == AI_TASK_STEAL);
+
+            if (is_stealing) {
+                snprintf(anim_name, ANIM_NAME_MAX, "steal_%c",
+                         side == DIR_WEST ? 'w' : 'e');
+            } else {
+                const float IDLE_SQ = 0.1f * 0.1f;
+                const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";
+                snprintf(anim_name, ANIM_NAME_MAX, "%s_%c", state,
+                         side == DIR_WEST ? 'w' : 'e');
+            }
         } else {
             const float IDLE_SQ = 0.1f * 0.1f;
             const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";

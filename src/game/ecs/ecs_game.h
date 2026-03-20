@@ -34,6 +34,7 @@ typedef enum {
 typedef enum {
     AI_ROLE_NONE = 0,
     AI_ROLE_DRONE,
+    AI_ROLE_THIEF,
 } ai_role_t;
 
 typedef enum {
@@ -43,6 +44,15 @@ typedef enum {
     AI_TASK_DRONE_RADIO,
     AI_TASK_DRONE_WAIT,
     AI_TASK_DRONE_RETURN,
+
+    AI_TASK_THIEF_PATROL,
+    AI_TASK_GO_TO_NOISE,
+    AI_TASK_INVESTIGATE_NOISE,
+    AI_TASK_SPOT_TARDAS,
+    AI_TASK_APPROACH_TARDAS,
+    AI_TASK_STEAL,
+    AI_TASK_RUNAWAY,
+    AI_TASK_THIEF_HIDEOUT_WAIT,
 } ai_task_type_t;
 
 typedef enum {
@@ -122,6 +132,8 @@ typedef struct {
 
 typedef struct {
     bool             visible_now;
+    /* be careful with this — only use to read pos/component data when visible_now is true */
+    ecs_entity_t     visible_target;
     location_point_t visible_target_loc;
     bool             has_last_seen;
     location_point_t last_seen_loc;
@@ -178,9 +190,23 @@ typedef struct {
     bool             return_loc_valid;
 } ai_role_drone_transient_t;
 
+typedef struct {
+    /* Phase 1 state: sound pursuit */
+    location_point_t noise_location;
+
+    /* Phase 2 state: steal mission (locked in once set) */
+    bool             steal_mission_active;
+    ecs_entity_t     tardas_target;
+    location_point_t tardas_location;
+
+    /* Runaway details */
+    location_point_t hideout_location;
+    bool             resources_dropped;
+} ai_role_thief_transient_t;
+
 typedef union {
     ai_role_drone_transient_t drone;
-    /* thief, etc. later */
+    ai_role_thief_transient_t thief;
 } ai_role_transient_t;
 
 typedef struct {
@@ -267,6 +293,82 @@ typedef struct {
     bool arrived;      /* execution sets true once within the return radius */
 } ai_task_drone_return_home_t;
 
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_THIEF_PATROL */
+    room_id_t goal_room;
+    float goal_x;
+    float goal_y;
+    bool goal_active;
+    room_id_t prev_room;
+    float pause_timer;
+    float search_x;
+    float search_y;
+    bool search_active;
+} ai_task_thief_patrol_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_GO_TO_NOISE */
+    ecs_entity_t source_entity;
+    location_point_t source_loc;
+    bool arrived;
+} ai_task_go_to_noise_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_INVESTIGATE_NOISE */
+    location_point_t noise_loc;
+    float investigation_timer;
+    float investigation_duration_sec;
+    bool investigation_done;
+} ai_task_investigate_noise_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_SPOT_TARDAS */
+    ecs_entity_t tardas;
+    location_point_t tardas_loc;
+    float spot_timer;
+    float spot_duration_sec;
+    bool flashing_on;
+    float flash_phase;
+    bool spot_done;
+} ai_task_spot_tardas_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_APPROACH_TARDAS */
+    ecs_entity_t tardas;
+    location_point_t target_loc;
+    float approach_distance;
+    bool can_steal;
+} ai_task_approach_tardas_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_STEAL */
+    ecs_entity_t tardas;
+    float steal_timer;
+    float steal_shake_duration_sec;
+    bool steal_shake_started;
+    float shake_amplitude_px;
+    float shake_frequency_hz;
+    bool steal_complete;
+    bool runaway_ready;
+} ai_task_steal_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_RUNAWAY */
+    location_point_t hideout;
+    int dead_end_room_id;
+    float runaway_distance_threshold;
+    bool distance_threshold_met;
+    bool resources_dropped;
+    bool runaway_complete;
+} ai_task_runaway_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_THIEF_HIDEOUT_WAIT */
+    float wait_timer;
+    float wait_duration_sec;
+    bool wait_done;
+} ai_task_thief_hideout_wait_t;
+
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
     ai_task_patrol_t patrol;
@@ -274,6 +376,14 @@ typedef union {
     ai_task_drone_go_to_base_t go_to_base;
     ai_task_drone_wait_at_base_t wait_at_base;
     ai_task_drone_return_home_t return_home;
+    ai_task_thief_patrol_t thief_patrol;
+    ai_task_go_to_noise_t go_to_noise;
+    ai_task_investigate_noise_t investigate_noise;
+    ai_task_spot_tardas_t spot_tardas;
+    ai_task_approach_tardas_t approach_tardas;
+    ai_task_steal_t steal;
+    ai_task_runaway_t runaway;
+    ai_task_thief_hideout_wait_t thief_hideout_wait;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32
@@ -510,7 +620,7 @@ bool cmp_perception_inbox_pop(int listener_idx, perception_event_t* out_ev);
 // ===== AI hearing noise events (game-side, tick-scoped) =====
 void ai_hearing_emit_noise(float x, float y, location_area_t source_area,
                            int noise_room_hops);
-void ai_hearing_emit_door_event(int connector_id);
+void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity);
 
 static inline bool ecs_empable_is_disabled_idx(int idx)
 {

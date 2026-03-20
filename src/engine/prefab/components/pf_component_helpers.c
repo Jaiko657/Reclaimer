@@ -24,7 +24,9 @@ ComponentMask pf_parse_mask(const char* s, bool* out_ok)
                 memcpy(name, start, len);
                 name[len] = '\0';
                 ecs_component_t id = 0;
-                if (ecs_component_from_string(name, &id)) {
+                if (ecs_component_from_string(name, &id) ||
+                    (strncasecmp(name, "CMP_", 4) == 0 &&
+                     ecs_component_from_string(name + 4, &id))) {
                     mask |= ecs_component_mask(id);
                     if (out_ok) *out_ok = true;
                 }
