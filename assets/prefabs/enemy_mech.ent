@@ -9,6 +9,13 @@
     <property name="mass" value="1.0"/>
   </component>
   <component type="OPENS_DOOR"/>
+  <component type="AI_SIGHT" sight_range="100" sight_fov_deg="120" room_chase="false">
+    <property name="target_mask" value="CMP_PLAYER"/>
+  </component>
+  <component type="AI_ROLE" role="mech"/>
+  <component type="AI_TASK"/>
+  <component type="NAV_INTENT"/>
+  <component type="NAV_PLAN" two_phase="1"/>
   <component type="ANIM" frame_w="16" frame_h="16" fps="5">
     <anim name="walk_n">
       <frame col="1" row="3"/>

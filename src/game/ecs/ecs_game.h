@@ -35,6 +35,7 @@ typedef enum {
     AI_ROLE_NONE = 0,
     AI_ROLE_DRONE,
     AI_ROLE_THIEF,
+    AI_ROLE_MECH,
 } ai_role_t;
 
 typedef enum {
@@ -53,6 +54,11 @@ typedef enum {
     AI_TASK_STEAL,
     AI_TASK_RUNAWAY,
     AI_TASK_THIEF_HIDEOUT_WAIT,
+
+    AI_TASK_MECH_SLEEP,
+    AI_TASK_MECH_GO_TO_REPORT,
+    AI_TASK_MECH_SEARCH_REPORT,
+    AI_TASK_MECH_ENGAGING,
 } ai_task_type_t;
 
 typedef enum {
@@ -204,9 +210,15 @@ typedef struct {
     bool             resources_dropped;
 } ai_role_thief_transient_t;
 
+typedef struct {
+    location_point_t report_loc;
+    bool             has_report;
+} ai_role_mech_transient_t;
+
 typedef union {
     ai_role_drone_transient_t drone;
     ai_role_thief_transient_t thief;
+    ai_role_mech_transient_t  mech;
 } ai_role_transient_t;
 
 typedef struct {
@@ -369,6 +381,34 @@ typedef struct {
     bool wait_done;
 } ai_task_thief_hideout_wait_t;
 
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_MECH_SLEEP */
+} ai_task_mech_sleep_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_MECH_GO_TO_REPORT */
+    location_point_t report_loc;
+    bool arrived;
+} ai_task_mech_go_to_report_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_MECH_SEARCH_REPORT */
+    int search_room;
+    float search_x;
+    float search_y;
+    bool search_active;
+    float search_timer;
+    float search_duration_sec;
+    bool search_done;
+} ai_task_mech_search_report_t;
+
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_MECH_ENGAGING */
+    location_point_t target_loc;   /* last known player position, updated by execution */
+    float stop_range_px;           /* hold position when closer than this to player */
+    bool lost_track;               /* execution sets when arrived at last_seen with no sight */
+} ai_task_mech_engaging_t;
+
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
     ai_task_patrol_t patrol;
@@ -384,6 +424,10 @@ typedef union {
     ai_task_steal_t steal;
     ai_task_runaway_t runaway;
     ai_task_thief_hideout_wait_t thief_hideout_wait;
+    ai_task_mech_sleep_t mech_sleep;
+    ai_task_mech_go_to_report_t mech_go_to_report;
+    ai_task_mech_search_report_t mech_search_report;
+    ai_task_mech_engaging_t mech_engaging;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32

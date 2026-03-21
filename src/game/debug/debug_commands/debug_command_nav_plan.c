@@ -8,6 +8,7 @@
 #include "engine/world/world_query.h"
 #include "game/services/navigation/nav_dynamic_occupancy.h"
 #include "game/debug/overlays/game_debug_nav_plan_overlay.h"
+#include "game/debug/overlays/game_debug_nav_dynamic_overlay.h"
 #include "engine/core/input/input.h"
 #include "engine/core/input/input_engine_actions.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
@@ -127,6 +128,23 @@ static void handle_get_show_nav_plan(const char* args)
 {
     (void)args;
     dbgcmd_replyf("show_nav_plan: %s\n", game_debug_nav_plan_overlay_get() ? "true" : "false");
+}
+
+static void handle_set_show_nav_dynamic(const char* args)
+{
+    int v = 0;
+    if (sscanf(args, "%d", &v) != 1) {
+        dbgcmd_replyf("usage: set show_nav_dynamic <0|1>\n");
+        return;
+    }
+    game_debug_nav_dynamic_overlay_set(v != 0);
+    dbgcmd_replyf("show_nav_dynamic: %s\n", v != 0 ? "on" : "off");
+}
+
+static void handle_get_show_nav_dynamic(const char* args)
+{
+    (void)args;
+    dbgcmd_replyf("show_nav_dynamic: %s\n", game_debug_nav_dynamic_overlay_get() ? "true" : "false");
 }
 
 /* ============================================================
@@ -504,6 +522,8 @@ void debug_command_register_nav_plan(void)
     dbgcmd_register_set("nav_target", handle_set_nav_target);
     dbgcmd_register_set("nav_target_tool", handle_set_nav_target_tool);
     dbgcmd_register_get("nav_target_tool", handle_get_nav_target_tool);
+    dbgcmd_register_set("show_nav_dynamic", handle_set_show_nav_dynamic);
+    dbgcmd_register_get("show_nav_dynamic", handle_get_show_nav_dynamic);
 }
 
 #endif

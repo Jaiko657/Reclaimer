@@ -727,6 +727,27 @@ bool nav_dynamic_occupancy_build(nav_dynamic_occupancy_t* occ,
     return nav_dynamic_build_global_fallback(occ, self_entity_idx, nav_room_id, nav_exit_room_id);
 }
 
+void nav_dynamic_occupancy_debug_iterate(nav_dynamic_debug_tile_fn fn, void* user)
+{
+    if (!fn) return;
+    for (int i = 0; i < WORLD_AREAS_MAX_ROOMS; ++i) {
+        const nav_dynamic_room_cache_t* cache = &g_room_caches[i];
+        if (!cache->geometry_ready) continue;
+        const int ss = cache->subtile_size;
+        if (ss <= 0) continue;
+        for (int ly = 0; ly < cache->local_h; ++ly) {
+            for (int lx = 0; lx < cache->local_w; ++lx) {
+                size_t cell = (size_t)ly * (size_t)cache->local_w + (size_t)lx;
+                uint8_t  mask  = cache->room_mask[cell];
+                uint16_t count = cache->occupancy_counts[cell];
+                float wx = (float)((cache->base_sx + lx) * ss);
+                float wy = (float)((cache->base_sy + ly) * ss);
+                fn(wx, wy, ss, mask, count, user);
+            }
+        }
+    }
+}
+
 uint8_t nav_dynamic_occupancy_rect_cost(const nav_dynamic_occupancy_t* occ,
                                         float cx, float cy,
                                         float hx, float hy)

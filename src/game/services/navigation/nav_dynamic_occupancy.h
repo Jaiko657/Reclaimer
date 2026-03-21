@@ -44,3 +44,13 @@ uint8_t nav_dynamic_occupancy_rect_cost(const nav_dynamic_occupancy_t* occ,
                                         float cx, float cy,
                                         float hx, float hy);
 void nav_dynamic_occupancy_get_last_stats(nav_dynamic_occupancy_stats_t* out_stats);
+
+/* Debug iteration — calls fn for every geometry-ready subtile in all room caches.
+   world_x/y is the top-left corner of the subtile in world pixels.
+   subtile_px is the subtile size. count is the occupancy count (0 = walkable but empty). */
+typedef void (*nav_dynamic_debug_tile_fn)(float world_x, float world_y,
+                                          int subtile_px,
+                                          uint8_t in_room_mask,
+                                          uint16_t occupancy_count,
+                                          void* user);
+void nav_dynamic_occupancy_debug_iterate(nav_dynamic_debug_tile_fn fn, void* user);

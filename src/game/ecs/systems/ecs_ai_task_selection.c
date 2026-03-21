@@ -26,6 +26,8 @@ ai_task_type_t ai_default_task_for_role(ai_role_t role)
             return AI_TASK_PATROL;
         case AI_ROLE_THIEF:
             return AI_TASK_THIEF_PATROL;
+        case AI_ROLE_MECH:
+            return AI_TASK_MECH_SLEEP;
         default:
             return AI_TASK_NONE;
     }
@@ -116,6 +118,18 @@ void ai_task_transition(int idx, cmp_ai_task_t* task,
             case AI_TASK_THIEF_HIDEOUT_WAIT:
                 next.thief_hideout_wait = *(const ai_task_thief_hideout_wait_t*)task_data;
                 break;
+            case AI_TASK_MECH_SLEEP:
+                next.mech_sleep = *(const ai_task_mech_sleep_t*)task_data;
+                break;
+            case AI_TASK_MECH_GO_TO_REPORT:
+                next.mech_go_to_report = *(const ai_task_mech_go_to_report_t*)task_data;
+                break;
+            case AI_TASK_MECH_SEARCH_REPORT:
+                next.mech_search_report = *(const ai_task_mech_search_report_t*)task_data;
+                break;
+            case AI_TASK_MECH_ENGAGING:
+                next.mech_engaging = *(const ai_task_mech_engaging_t*)task_data;
+                break;
             case AI_TASK_NONE:
             default:
                 break;
@@ -140,6 +154,9 @@ void sys_ai_task_selection(float dt)
                 break;
             case AI_ROLE_THIEF:
                 ai_task_selection_thief_tick(idx);
+                break;
+            case AI_ROLE_MECH:
+                ai_task_selection_mech_tick(idx);
                 break;
             default:
                 break;

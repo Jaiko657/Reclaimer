@@ -33,6 +33,7 @@ void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
 void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
+void sys_ai_base_broadcast_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
     void sys_nav_target_tool_input_adapt(float dt, const input_t* in);
@@ -58,7 +59,8 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_noise_maker_tick_adapt, "noise_maker_tick");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_empable_tick_adapt, "empable_tick");
     engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
-    engine_scheduler_register(PHASE_PHYSICS, 59, sys_perception_process_adapt, "ai_perception_process");
+    engine_scheduler_register(PHASE_PHYSICS, 58, sys_perception_process_adapt, "ai_perception_process");
+    engine_scheduler_register(PHASE_PHYSICS, 59, sys_ai_base_broadcast_adapt, "ai_base_broadcast");
     engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_task_selection_adapt, "ai_task_selection");
     engine_scheduler_register(PHASE_PHYSICS, 61, sys_ai_task_execution_adapt, "ai_task_execution");
     engine_scheduler_register(PHASE_PHYSICS, 63, sys_mech_action_adapt, "mech_action");

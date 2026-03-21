@@ -14,6 +14,7 @@
 #include "game/debug/overlays/game_debug_ai_sight_overlay.h"
 #include "game/debug/overlays/game_debug_door_state_overlay.h"
 #include "game/debug/overlays/game_debug_facts_overlay.h"
+#include "game/debug/overlays/game_debug_nav_dynamic_overlay.h"
 #include "engine/app/engine_manager/engine_manager.h"
 #include "engine/app/engine_phases/engine_phase.h"
 #include "engine/services/camera/camera.h"
@@ -77,6 +78,7 @@ void game_init(void)
     renderer_overlay_register_layer(game_overlay_ai_hearing_overlay, NULL, 1);
     renderer_overlay_register_layer(game_overlay_ai_sight_overlay, NULL, 2);
     renderer_overlay_register_layer(game_overlay_door_state_overlay, NULL, 3);
+    renderer_overlay_register_layer(game_overlay_nav_dynamic_overlay, NULL, 4);
     renderer_ui_register_layer(game_overlay_facts_overlay, NULL, 7);
     debug_str_game_register_all();
     debug_command_game_register_all();

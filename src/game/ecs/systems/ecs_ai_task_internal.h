@@ -46,6 +46,8 @@ void ai_task_selection_drone_tick(int idx);
 void ai_task_execution_drone_tick(int idx, float dt);
 void ai_task_selection_thief_tick(int idx);
 void ai_task_execution_thief_tick(int idx, float dt);
+void ai_task_selection_mech_tick(int idx);
+void ai_task_execution_mech_tick(int idx, float dt);
 
 /* Shared patrol executor — role-agnostic, uses only global/patrol/nav data. */
 void ai_task_patrol_tick(int idx, ecs_entity_t e, ai_role_global_t* ai,

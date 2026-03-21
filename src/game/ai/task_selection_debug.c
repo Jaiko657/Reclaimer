@@ -27,6 +27,10 @@ const char* task_selection_task_name(ai_task_type_t task)
         case AI_TASK_STEAL:             return "STEAL";
         case AI_TASK_RUNAWAY:           return "RUNAWAY";
         case AI_TASK_THIEF_HIDEOUT_WAIT:return "THIEF_HIDEOUT_WAIT";
+        case AI_TASK_MECH_SLEEP:        return "MECH_SLEEP";
+        case AI_TASK_MECH_GO_TO_REPORT: return "MECH_GO_TO_REPORT";
+        case AI_TASK_MECH_SEARCH_REPORT:return "MECH_SEARCH_REPORT";
+        case AI_TASK_MECH_ENGAGING:     return "MECH_ENGAGING";
         default:                     return "UNKNOWN";
     }
 }

@@ -26,4 +26,5 @@ void cmp_add_ai_base(ecs_entity_t e)
 
     ecs_mask[idx] |= CMP_MASK(CMP_AI_BASE);
     cmp_add_perception_inbox(e);
+    cmp_add_ai_facts(e);
 }
