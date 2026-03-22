@@ -5,6 +5,7 @@
 #include "engine/core/asset/asset_renderer_internal.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 #include "engine/renderer/renderer_internal.h"
+#include "game/game_manager.h"
 
 #include <stddef.h>
 #include <math.h>
@@ -76,6 +77,7 @@ bool game_ui_grav_gun_metrics(float* out_w, float* out_h)
 void game_ui_layer_grav_gun(const render_view_t* view, void* data)
 {
     (void)data;
+    if (game_manager_should_hide_hud()) return;
     grav_gun_heat_ui_t heat_ui;
     if (!ecs_grav_gun_get_heat_ui(&heat_ui)) return;
     if (!heat_ui.visible || heat_ui.max_heat <= 0.0f) return;

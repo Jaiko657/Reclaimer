@@ -3,6 +3,7 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/ecs_components_game_register_all.h"
 #include "game/game_actions.h"
+#include "game/game_manager.h"
 #include "game/prefab/pf_register_game.h"
 #include "game/ui/ui.h"
 #include "game/awareness_indicator/awareness_indicator.h"
@@ -60,12 +61,13 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.
 void game_init(void)
 {
+    game_manager_init();
     player_tools_init();
     door_registry_init();
     door_registry_phase_hooks_register();
     input_actions_game_register();
     if (!engine_has_startup_world_tmx_path()) {
-        engine_set_world_tmx_path("assets/maps/start.tmx");
+        engine_set_world_tmx_path(game_manager_startup_tmx_path());
     }
     ecs_components_game_register_all();
     pf_components_game_register_all();
@@ -89,6 +91,7 @@ void game_init(void)
 
 void game_shutdown(void)
 {
+    game_manager_shutdown();
     player_tools_shutdown();
     awareness_indicator_shutdown();
     door_registry_shutdown();

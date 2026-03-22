@@ -6,10 +6,12 @@
 
 void game_ui_layer_hud(const render_view_t* view, void* data);
 void game_ui_layer_grav_gun(const render_view_t* view, void* data);
+void game_ui_layer_game_over(const render_view_t* view, void* data);
 
 void ui_layers_game_register_all(void)
 {
     renderer_ui_register_layer(game_ui_layer_hud, NULL, 0);
     renderer_ui_register_layer(game_ui_layer_grav_gun, NULL, 10);
     awareness_indicator_register_ui_layer();
+    renderer_ui_register_layer(game_ui_layer_game_over, NULL, 1000);
 }

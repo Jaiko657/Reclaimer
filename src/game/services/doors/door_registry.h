@@ -40,6 +40,8 @@ void door_registry_add_entity(ecs_entity_t e);
 void door_registry_remove_entity(ecs_entity_t e);
 void door_registry_update_entity(ecs_entity_t e);
 
+void door_registry_set_room_doors_locked(room_id_t room_id, bool locked);
+
 bool door_registry_ready(void);
 int door_registry_count(void);
 uint32_t door_registry_semantic_generation(void);

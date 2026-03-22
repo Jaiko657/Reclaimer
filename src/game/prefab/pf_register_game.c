@@ -31,4 +31,5 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_gun_charger_ops());
     pf_register_set(pf_component_unpacker_ops());
     pf_register_set(pf_component_unloader_ops());
+    pf_register_set(pf_component_gas_emitter_ops());
 }

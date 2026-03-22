@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="gas_emitter">
+  <component type="POS"/>
+  <component type="COL" override="true"/>
+  <component type="TRIGGER" pad="16" target_mask="PLAYER"/>
+  <component type="GAS_EMITTER" room_id="-1"/>
+  <component type="NAME">
+    <property name="value" value="gas_emitter"/>
+  </component>
+</prefab>

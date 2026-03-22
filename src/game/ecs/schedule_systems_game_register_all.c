@@ -31,9 +31,13 @@ void sys_recycle_anim_adapt(float dt, const input_t* in);
 void sys_storage_deposit_adapt(float dt, const input_t* in);
 void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
+void sys_gas_emitter_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
 void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
 void sys_ai_base_broadcast_adapt(float dt, const input_t* in);
+void sys_game_manager_input_adapt(float dt, const input_t* in);
+void sys_game_manager_tick_adapt(float dt, const input_t* in);
+void sys_game_manager_present_adapt(float dt, const input_t* in);
 #if DEBUG_BUILD
     void sys_freecam_integrate_adapt(float dt, const input_t* in);
     void sys_nav_target_tool_input_adapt(float dt, const input_t* in);
@@ -42,6 +46,7 @@ void sys_ai_base_broadcast_adapt(float dt, const input_t* in);
 
 void schedule_systems_game_register_all(void)
 {
+    engine_scheduler_register(PHASE_INPUT, -100, sys_game_manager_input_adapt, "game_manager_input");
     engine_scheduler_register(PHASE_INPUT, -95, sys_player_controller_adapt, "player_controller");
     engine_scheduler_register(PHASE_INPUT, -90, sys_grav_gun_input_adapt, "grav_gun_input");
     engine_scheduler_register(PHASE_INPUT, -89, sys_emp_tool_adapt, "emp_tool");
@@ -56,6 +61,7 @@ void schedule_systems_game_register_all(void)
        3. task_selection chooses the active task from facts + role.
        4. task_execution advances that task and marks completion. */
     engine_scheduler_register(PHASE_PHYSICS, 55, sys_ai_sight_adapt, "ai_sight_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 56, sys_game_manager_tick_adapt, "game_manager_tick");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_noise_maker_tick_adapt, "noise_maker_tick");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_empable_tick_adapt, "empable_tick");
     engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
@@ -78,6 +84,7 @@ void schedule_systems_game_register_all(void)
 #endif
 
     engine_scheduler_register(PHASE_PRE_RENDER, 5, sys_awareness_indicator_tick_adapt, "awareness_indicator_tick");
+    engine_scheduler_register(PHASE_PRE_RENDER, 150, sys_game_manager_present_adapt, "game_manager_present");
     engine_scheduler_register(PHASE_SIM_POST, 50,  sys_room_tracker_adapt,   "room_tracker");
     engine_scheduler_register(PHASE_SIM_POST, 105, sys_conveyor_update_adapt, "conveyor_update");
     engine_scheduler_register(PHASE_SIM_POST, 110, sys_recycle_bins_adapt, "recycle_bins");
@@ -88,4 +95,5 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_SIM_POST, 175, sys_grav_gun_charger_adapt, "grav_gun_charger");
     engine_scheduler_register(PHASE_SIM_POST, 250, sys_grav_gun_fx_adapt, "grav_gun_fx");
     engine_scheduler_register(PHASE_SIM_POST, 295, sys_doors_tick_adapt, "doors_tick");
+    engine_scheduler_register(PHASE_SIM_POST, 300, sys_gas_emitter_tick_adapt, "gas_emitter_tick");
 }

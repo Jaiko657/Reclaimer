@@ -366,6 +366,21 @@ bool door_registry_connector_room_point(int connector_id, room_id_t room_id, flo
     return false;
 }
 
+void door_registry_set_room_doors_locked(room_id_t room_id, bool locked)
+{
+    if (!door_registry_ready()) return;
+    for (int i = 0; i < g_record_count; ++i) {
+        door_plan_record_t* rec = &g_records[i];
+        if (rec->room_a != room_id && rec->room_b != room_id) continue;
+        ecs_entity_t e = rec->door_entity;
+        int idx = ent_index_checked(e);
+        if (idx < 0 || !ecs_alive_handle(e)) continue;
+        if (!(ecs_mask[idx] & CMP_MASK(CMP_DOOR))) continue;
+        cmp_door[idx].locked = locked;
+        door_registry_update_entity(e);
+    }
+}
+
 bool door_registry_ready(void)
 {
     return g_ready;

@@ -230,6 +230,15 @@ static void scene_destroy_old_non_preserved(const scene_transition_scratch_t* sc
     }
 }
 
+static void scene_destroy_old_all(const scene_transition_scratch_t* scratch)
+{
+    for (int i = 0; i < scratch->old_entity_count; ++i) {
+        ecs_entity_t entity = scratch->old_entities[i];
+        if (!ecs_alive_handle(entity)) continue;
+        ecs_destroy(entity);
+    }
+}
+
 static scene_load_err_t scene_stage_reload_world(const char* tmx_path,
                                                  const char* previous_path,
                                                  scene_transition_scratch_t* scratch)
@@ -386,6 +395,43 @@ scene_load_err_t engine_scenes_transition_to(const char* tmx_path,
 
     LOGC(LOGCAT_MAIN, LOG_LVL_INFO,
          "scene: transitioned to '%s' (%zu spawned)", tmx_path, spawn_result.spawned_count);
+
+    return SCENE_LOAD_ERR_NONE;
+}
+
+scene_load_err_t engine_scenes_reload_fresh(const char* tmx_path)
+{
+    scene_transition_scratch_t scratch;
+    pf_spawn_from_map_result_t spawn_result = {0};
+    scene_load_err_t err = SCENE_LOAD_ERR_NONE;
+
+    if (!tmx_path || tmx_path[0] == '\0') {
+        return SCENE_LOAD_ERR_BAD_ARGS;
+    }
+
+    scene_capture_old_entities(&scratch);
+
+    engine_phase_run(ENGINE_PHASE_SCENE_WILL_UNLOAD);
+
+    if (!engine_load_world(tmx_path)) {
+        return SCENE_LOAD_ERR_WORLD_LOAD_FAILED;
+    }
+    if (!world_get_map()) {
+        return SCENE_LOAD_ERR_WORLD_LOAD_FAILED;
+    }
+
+    scene_destroy_old_all(&scratch);
+
+    err = scene_stage_spawn(tmx_path, NULL, &scratch, &spawn_result);
+    if (err != SCENE_LOAD_ERR_NONE) {
+        return err;
+    }
+
+    engine_scenes_set_current_path(tmx_path);
+    engine_phase_run(ENGINE_PHASE_SCENE_DID_LOAD);
+
+    LOGC(LOGCAT_MAIN, LOG_LVL_INFO,
+         "scene: fresh reload '%s' (%zu spawned)", tmx_path, spawn_result.spawned_count);
 
     return SCENE_LOAD_ERR_NONE;
 }

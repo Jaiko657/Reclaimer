@@ -14,6 +14,7 @@
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
+#include "game/game_manager.h"
 #include "game/player_tools.h"
 
 static const float NOISE_MAKER_PICKUP_DIST = 22.0f;
@@ -278,6 +279,7 @@ static void noise_maker_try_pickup(int player_idx)
 static void sys_noise_maker_input_impl(const input_t* in)
 {
     if (!in) return;
+    if (game_manager_should_block_input()) return;
     if (!player_tools_is_selected(PLAYER_TOOL_NOISEMAKER)) return;
 
     ecs_entity_t player = ecs_find_player();

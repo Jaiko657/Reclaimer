@@ -4,6 +4,7 @@
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "game/game_actions.h"
 #include "game/debug/debug_commands/debug_command_free_cam.h"
+#include "game/game_manager.h"
 #include "game/player_tools.h"
 
 static facing_t dir_from_axis(float move_x, float move_y, facing_t fallback)
@@ -34,6 +35,19 @@ void sys_player_controller(float dt, const input_t* in)
 {
     const float DEFAULT_PLAYER_MOVE_SPEED = 120.0f;
     const float CHANGE_TIME = 0.04f;   // 40 ms
+
+    if (game_manager_should_block_input()) {
+        for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
+            if (!ecs_alive_idx(e)) continue;
+            if ((ecs_mask[e] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL)))
+                != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL))) {
+                continue;
+            }
+            cmp_vel[e].x = 0.0f;
+            cmp_vel[e].y = 0.0f;
+        }
+        return;
+    }
 
     player_tools_handle_input(in);
 

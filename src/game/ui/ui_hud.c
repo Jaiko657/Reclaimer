@@ -4,6 +4,7 @@
 #include "engine/renderer/renderer.h"
 #include "engine/renderer/renderer_internal.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
+#include "game/game_manager.h"
 #include "game/player_tools.h"
 
 #include <stdio.h>
@@ -94,6 +95,7 @@ static void draw_emp_preview(const render_view_t* view)
 void game_ui_layer_hud(const render_view_t* view, void* data)
 {
     (void)data;
+    if (game_manager_should_hide_hud()) return;
     draw_emp_preview(view);
     draw_hotbar();
 }

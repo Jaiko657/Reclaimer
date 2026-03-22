@@ -9,6 +9,7 @@
 #include "game/ecs/systems/ecs_ai_task_internal.h"
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
+#include "game/game_manager.h"
 #include "game/player_tools.h"
 #include "game/services/navigation/location_point.h"
 
@@ -92,6 +93,11 @@ static void emp_apply_pulse_at(float x, float y, float radius)
 
 static void sys_emp_tool_impl(float dt, const input_t* in)
 {
+    if (game_manager_should_block_input()) {
+        player_tools_emp_cancel_hold();
+        return;
+    }
+
     player_tools_emp_tick(dt);
 
     ecs_entity_t player = ecs_find_player();

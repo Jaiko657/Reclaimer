@@ -15,6 +15,7 @@
 #include "engine/ecs/ecs_physics.h"
 #include "engine/world/world_areas.h"
 #include "game/game_actions.h"
+#include "game/game_manager.h"
 #include "game/player_tools.h"
 #include "game/ecs/systems/ecs_gravity_gun_debug.h"
 #include "engine/core/logger/logger.h"
@@ -535,6 +536,7 @@ static void release_hold(int idx, grav_gun_drop_reason_t reason)
 static void sys_grav_gun_input_impl(const input_t* in)
 {
     if (!in) return;
+    if (game_manager_should_block_input()) return;
 
     ecs_entity_t player = ecs_find_player();
     int player_idx = ent_index_checked(player);

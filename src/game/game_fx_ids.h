@@ -8,4 +8,5 @@
 #define GAME_FX_NOISE_PULSE "noise_pulse"
 #define GAME_FX_EMP_PULSE   "emp_pulse"
 #define GAME_FX_EMP_STATIC  "emp_static"
+#define GAME_FX_GAS_PULSE   "gas_pulse"
 #define GAME_FX_ALERT       "alert"

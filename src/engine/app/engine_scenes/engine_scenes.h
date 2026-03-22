@@ -41,6 +41,7 @@ bool engine_scenes_transition_options_add(scene_transition_options_t* options,
 
 scene_load_err_t engine_scenes_transition_to(const char* tmx_path,
                                              const scene_transition_options_t* options);
+scene_load_err_t engine_scenes_reload_fresh(const char* tmx_path);
 const char* engine_scenes_err_str(scene_load_err_t err);
 
 // Returns the TMX path of the most recently loaded scene (set by bootstrap and transitions).

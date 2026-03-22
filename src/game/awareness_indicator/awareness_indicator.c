@@ -13,6 +13,7 @@
 #include "engine/renderer/renderer.h"
 #include "engine/renderer/renderer_internal.h"
 #include "engine/services/camera/camera.h"
+#include "game/game_manager.h"
 #include "engine/core/logger/logger.h"
 
 #include <math.h>
@@ -254,6 +255,7 @@ static void awareness_ui_layer(const render_view_t* view, void* data)
 {
     (void)data;
     if (!view || !g_enabled) return;
+    if (game_manager_should_hide_hud()) return;
 
     const gfx_texture* tex = asset_lookup_texture(g_tex);
     if (!tex) return;

@@ -527,6 +527,20 @@ typedef struct {
     uint32_t flip_flags;
 } door_tile_info_t;
 
+typedef enum {
+    GAS_STATE_IDLE = 0,
+    GAS_STATE_WARMUP,
+    GAS_STATE_LOCKED,
+    GAS_STATE_COOLDOWN,
+} gas_emitter_state_t;
+
+typedef struct {
+    int room_id;
+    gas_emitter_state_t state;
+    float state_timer_sec;
+    float effect_timer_sec;
+} cmp_gas_emitter_t;
+
 typedef struct {
     float prox_radius;
     door_tile_info_t* tiles;
@@ -595,6 +609,7 @@ extern ecs_component_t CMP_UNPACKER;
 extern ecs_component_t CMP_UNLOADER;
 extern ecs_component_t CMP_OPENS_DOOR;
 extern ecs_component_t CMP_PERCEPTION_INBOX;
+extern ecs_component_t CMP_GAS_EMITTER;
 
 // ===== Game component storage =====
 extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
@@ -622,6 +637,7 @@ extern resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
 extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
 extern cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
+extern cmp_gas_emitter_t cmp_gas_emitter[ECS_MAX_ENTITIES];
 
 void ecs_game_shutdown(void);
 
@@ -658,6 +674,7 @@ void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
 void cmp_add_opens_door(ecs_entity_t e);
 void cmp_add_perception_inbox(ecs_entity_t e);
+void cmp_add_gas_emitter(ecs_entity_t e, int room_id);
 bool cmp_perception_inbox_push(int listener_idx, const perception_event_t* ev);
 bool cmp_perception_inbox_pop(int listener_idx, perception_event_t* out_ev);
 
