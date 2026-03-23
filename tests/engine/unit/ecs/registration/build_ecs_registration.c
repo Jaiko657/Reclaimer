@@ -88,6 +88,7 @@ int main(int argc, char **argv)
     Nob_File_Paths sources = {0};
     nob_da_append(&sources, "third_party/Unity/src/unity.c");
     nob_da_append(&sources, "src/engine/app/engine_scheduler/engine_register_systems.c");
+    nob_da_append(&sources, "src/game/ecs/systems/ecs_acid_emitter.c");
     nob_da_append(&sources, "src/game/ecs/schedule_systems_game_register_all.c");
     nob_da_append(&sources, "tests/engine/unit/ecs/registration/ecs_registration_stubs.c");
     nob_da_append(&sources, "tests/engine/unit/ecs/registration/test_ecs_registration.c");

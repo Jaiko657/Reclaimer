@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fx_sprite_anim_group name="acid_pulse">
+  <variation weight="30" texture="assets/images/acid.png" frame_w="32" frame_h="32" frame_count="6" start_col="0" start_row="0" fps="13" origin_x="16" origin_y="16" tint_r="0.52" tint_g="1.00" tint_b="0.56" tint_a="0.90"/>
+  <variation weight="30" texture="assets/images/acid.png" frame_w="32" frame_h="32" frame_count="6" start_col="0" start_row="0" fps="14" origin_x="16" origin_y="16" tint_r="0.44" tint_g="0.92" tint_b="0.48" tint_a="0.84"/>
+  <variation weight="20" texture="assets/images/acid.png" frame_w="32" frame_h="32" frame_count="6" start_col="0" start_row="0" fps="12" origin_x="16" origin_y="16" tint_r="0.60" tint_g="0.96" tint_b="0.62" tint_a="0.88"/>
+  <variation weight="20" texture="assets/images/acid.png" frame_w="32" frame_h="32" frame_count="6" start_col="0" start_row="0" fps="15" origin_x="16" origin_y="16" tint_r="0.38" tint_g="0.86" tint_b="0.44" tint_a="0.82"/>
+</fx_sprite_anim_group>

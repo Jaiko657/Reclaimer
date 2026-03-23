@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="movement_alarm">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/sensor_bot.png" src="0,0,32,32" ox="16" oy="16"/>
+  <component type="COL" hx="8" hy="8"/>
+  <component type="TRIGGER" pad="16" target_mask="PLAYER"/>
+  <component type="ANIM" frame_w="32" frame_h="32" fps="4">
+    <anim name="sensor_sleep_idle">
+      <frame col="0" row="1"/>
+      <frame col="0" row="1"/>
+      <frame col="0" row="1"/>
+      <frame col="0" row="0"/>
+    </anim>
+    <anim name="sensor_wakeup" loop="false">
+      <frame col="1" row="0"/>
+      <frame col="1" row="0"/>
+      <frame col="2" row="0"/>
+      <frame col="2" row="0"/>
+    </anim>
+    <anim name="sensor_scan_active">
+      <frame col="3" row="0"/>
+      <frame col="3" row="1"/>
+    </anim>
+    <anim name="sensor_alerted">
+      <frame col="3" row="2"/>
+    </anim>
+    <anim name="sensor_cooldown" loop="false">
+      <frame col="2" row="1"/>
+      <frame col="2" row="1"/>
+      <frame col="1" row="1"/>
+      <frame col="1" row="1"/>
+      <frame col="0" row="1"/>
+    </anim>
+    <anim name="sensor_cooldown_alerted" loop="false">
+      <frame col="2" row="3"/>
+      <frame col="2" row="3"/>
+      <frame col="1" row="3"/>
+      <frame col="1" row="3"/>
+      <frame col="0" row="3"/>
+    </anim>
+  </component>
+  <component type="MOVEMENT_ALARM" warmup_sec="0.5" active_sec="2.0" cooldown_sec="5.0" velocity_threshold="8.0"/>
+  <component type="NAME">
+    <property name="value" value="sensor_bot"/>
+  </component>
+</prefab>

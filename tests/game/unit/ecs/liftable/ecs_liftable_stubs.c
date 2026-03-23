@@ -206,3 +206,8 @@ void ui_toast(float secs, const char* fmt, ...)
     (void)secs;
     (void)fmt;
 }
+
+bool game_manager_should_block_input(void)
+{
+    return false;
+}

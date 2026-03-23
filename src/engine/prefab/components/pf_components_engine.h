@@ -41,6 +41,7 @@ typedef struct {
     int frame_buffer_width;
     int frame_buffer_height;
     int* frames_per_anim;
+    bool* loops_per_anim;
     anim_frame_coord_t* frames;
     char anim_names[MAX_ANIMS][ANIM_NAME_MAX];
 } pf_component_anim_t;

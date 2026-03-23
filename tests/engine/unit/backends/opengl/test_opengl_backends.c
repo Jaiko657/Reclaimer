@@ -111,7 +111,9 @@ void test_opengl_platform_should_close_paths_and_poll(void)
     TEST_ASSERT_EQUAL_INT(0, opengl_stub_swap_interval());
 
     platform_headless_set_max_ticks(2);
+    platform_on_game_tick();
     TEST_ASSERT_FALSE(platform_window_should_close(w));
+    platform_on_game_tick();
     TEST_ASSERT_TRUE(platform_window_should_close(w));
 
     platform_request_exit();

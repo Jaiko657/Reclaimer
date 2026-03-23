@@ -25,8 +25,16 @@ static void sys_anim_sprite_impl(float dt)
         while (a->current_time >= a->frame_duration) {
             a->current_time -= a->frame_duration;
             a->frame_index++;
-            if (a->frame_index >= seq_len)
-                a->frame_index = 0;
+            if (a->frame_index >= seq_len) {
+                bool loop = !a->loops_per_anim || a->loops_per_anim[anim];
+                if (loop) {
+                    a->frame_index = 0;
+                } else {
+                    a->frame_index = seq_len - 1;
+                    a->current_time = 0.0f;
+                    break;
+                }
+            }
         }
 
         int offset = a->anim_offsets[anim];

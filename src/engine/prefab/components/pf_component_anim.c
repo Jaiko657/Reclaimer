@@ -9,6 +9,7 @@ typedef struct {
     char name[ANIM_NAME_MAX];
     anim_frame_coord_t* frames;
     size_t frame_count;
+    bool loop;
 } anim_seq_tmp_t;
 
 typedef struct {
@@ -39,6 +40,24 @@ static bool node_name_is_local(struct xml_node* node, const char* name)
     bool eq = strcmp(tmp, name) == 0;
     free(tmp);
     return eq;
+}
+
+static bool parse_bool_loose_local(const char* s, bool default_value)
+{
+    if (!s || !s[0]) return default_value;
+    if (strcmp(s, "0") == 0 || strcmp(s, "false") == 0 ||
+        strcmp(s, "False") == 0 || strcmp(s, "FALSE") == 0 ||
+        strcmp(s, "no") == 0 || strcmp(s, "No") == 0 ||
+        strcmp(s, "NO") == 0) {
+        return false;
+    }
+    if (strcmp(s, "1") == 0 || strcmp(s, "true") == 0 ||
+        strcmp(s, "True") == 0 || strcmp(s, "TRUE") == 0 ||
+        strcmp(s, "yes") == 0 || strcmp(s, "Yes") == 0 ||
+        strcmp(s, "YES") == 0) {
+        return true;
+    }
+    return default_value;
 }
 
 static char* node_attr_strdup_local(struct xml_node* node, const char* name)
@@ -95,7 +114,7 @@ static bool parse_anim_sequence(struct xml_node* anim_node, anim_def_tmp_t* def)
         if (node_name_is_local(frame_node, "frame")) frame_count++;
     }
 
-    anim_seq_tmp_t seq = {0};
+    anim_seq_tmp_t seq = { .loop = true };
     if (frame_count > 0) {
         seq.frames = (anim_frame_coord_t*)malloc(frame_count * sizeof(anim_frame_coord_t));
         if (!seq.frames) return false;
@@ -162,6 +181,14 @@ static bool parse_anim_component_xml(const char* xml, anim_def_tmp_t* out_def)
         } else if (anim_name_str) {
             free(anim_name_str);
         }
+        char* loop_str = node_attr_strdup_local(child, "loop");
+        if (loop_str && out_def->seq_count > 0) {
+            anim_seq_tmp_t* last_seq = &out_def->seqs[out_def->seq_count - 1];
+            last_seq->loop = parse_bool_loose_local(loop_str, true);
+            free(loop_str);
+        } else if (loop_str) {
+            free(loop_str);
+        }
     }
 
     xml_document_free(doc, true);
@@ -172,6 +199,7 @@ void pf_component_anim_free(pf_component_anim_t* anim)
 {
     if (!anim) return;
     free(anim->frames_per_anim);
+    free(anim->loops_per_anim);
     free(anim->frames);
     memset(anim, 0, sizeof(*anim));
 }
@@ -217,12 +245,21 @@ bool pf_component_anim_build(const prefab_component_t* comp, const pf_override_c
     }
     out_anim->frames_per_anim = counts;
 
+    bool* loops = (bool*)malloc((size_t)anim_count * sizeof(bool));
+    if (!loops) {
+        pf_component_anim_free(out_anim);
+        anim_def_tmp_free(&def);
+        return false;
+    }
+    out_anim->loops_per_anim = loops;
+
     int max_frames = 0;
     for (int i = 0; i < anim_count; ++i) {
         const anim_seq_tmp_t* seq = &def.seqs[i];
         int count = (int)seq->frame_count;
         if (count < 0) count = 0;
         counts[i] = count;
+        loops[i] = seq->loop;
         if (count > max_frames) max_frames = count;
     }
 
@@ -262,12 +299,13 @@ bool pf_component_anim_build(const prefab_component_t* comp, const pf_override_c
 static void pf_component_anim_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_anim_t* anim = (const pf_component_anim_t*)component;
-    cmp_add_anim(
+    cmp_add_anim_with_loop(
         e,
         anim->frame_w,
         anim->frame_h,
         anim->anim_count,
         anim->frames_per_anim,
+        anim->loops_per_anim,
         anim->frames,
         anim->frame_buffer_width,
         anim->fps);

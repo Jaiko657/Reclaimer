@@ -63,7 +63,7 @@ void renderer_draw_debug_overlays(const render_view_t* view);
 void renderer_world_end(void);
 void renderer_ui(const render_view_t* view);
 void draw_screen_space_ui(const render_view_t* view);
-void draw_effect_lines(const render_view_t* view);
+void draw_effect_lines(const render_view_t* view, painter_queue_ctx_t* painter_ctx);
 bool visible_tile_range(const world_map_t* map,
                         gfx_rect padded_view,
                         int* out_startX, int* out_startY,

@@ -137,7 +137,7 @@ void renderer_world_fx(const render_view_t* view)
 {
     renderer_ctx_t* ctx = renderer_ctx_get();
     if (!view || !ctx->frame_active) return;
-    draw_effect_lines(view);
+    draw_effect_lines(view, &ctx->painter_ctx);
 }
 
 void renderer_world_sprites(const render_view_t* view)

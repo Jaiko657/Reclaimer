@@ -25,6 +25,9 @@
 /* Lightweight AI_TASK for ecs_anim_controller (full component file not linked here). */
 ecs_component_t CMP_AI_TASK;
 cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
+cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
+ecs_component_t CMP_MOVEMENT_ALARM = 63;
+ecs_component_t CMP_OPENS_DOOR = 35;
 
 static void ecs_ai_task_test_on_destroy(int idx)
 {
@@ -295,6 +298,10 @@ void ecs_register_liftable_component_hooks(void)
 {
 }
 
+void ecs_register_name_component_hooks(void)
+{
+}
+
 void ecs_register_resource_component_hooks(void) __attribute__((weak));
 void ecs_register_resource_component_hooks(void) {}
 
@@ -545,6 +552,11 @@ bool renderer_screen_to_world(float screen_x, float screen_y, float* out_x, floa
     (void)screen_y;
     if (out_x) *out_x = 0.0f;
     if (out_y) *out_y = 0.0f;
+    return false;
+}
+
+bool game_manager_should_block_input(void)
+{
     return false;
 }
 

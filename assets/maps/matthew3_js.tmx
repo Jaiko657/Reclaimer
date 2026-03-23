@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="73">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="52" height="42" tilewidth="32" tileheight="32" infinite="0" nextlayerid="6" nextobjectid="76">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="52" height="42">
@@ -783,15 +783,32 @@
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
-  <object id="71" name="gas_emitter_room_11" x="768" y="352" width="160" height="160">
+  <object id="71" name="acid_emitter_room_11" x="768" y="352" width="160" height="160">
    <properties>
-    <property name="entityprefab" value="../prefabs/gas_emitter.ent"/>
+    <property name="entityprefab" value="../prefabs/acid_emitter.ent"/>
     <property name="room_id" type="int" value="11"/>
    </properties>
   </object>
   <object id="72" name="player" x="837.5" y="622" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/player.ent"/>
+   </properties>
+  </object>
+  <object id="73" name="scanner" x="1046" y="564" width="16" height="16">
+   <properties>
+    <property name="base_name" value="base"/>
+    <property name="entityprefab" value="../prefabs/movement_alarm.ent"/>
+   </properties>
+  </object>
+  <object id="74" name="base" x="1294.25" y="326.667" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/base_station.ent"/>
+    <property name="mech_name" value="mech"/>
+   </properties>
+  </object>
+  <object id="75" name="mech" x="1192.75" y="341.333" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
    </properties>
   </object>
  </objectgroup>

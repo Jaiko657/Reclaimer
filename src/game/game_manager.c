@@ -3,12 +3,14 @@
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/logger/logger.h"
+#include "engine/core/time/time.h"
 #include "engine/services/camera/camera.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/game_actions.h"
 
 #include <math.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define GAME_OVER_INTRO_SEC      1.35f
@@ -28,8 +30,13 @@ typedef struct {
     game_over_view_t view;
 } game_manager_t;
 
+typedef struct {
+    const char* const* messages;
+    size_t message_count;
+} game_over_message_group_t;
+
 static game_manager_t g_game_manager;
-static uint32_t s_game_over_subtitle_counter;
+static uint32_t s_game_over_rng_state;
 
 static float clamp01(float v)
 {
@@ -49,6 +56,28 @@ static float lerpf(float a, float b, float t)
     return a + (b - a) * t;
 }
 
+static uint32_t game_over_rng_next(void)
+{
+    if (s_game_over_rng_state == 0u) {
+        uintptr_t a = (uintptr_t)&g_game_manager;
+        uintptr_t b = (uintptr_t)&s_game_over_rng_state;
+        uint32_t seed = (uint32_t)(a ^ (a >> 32) ^ b ^ (b >> 17));
+        seed ^= (uint32_t)(time_now() * 1000.0);
+        if (seed == 0u) seed = 0xA511E9B3u;
+        s_game_over_rng_state = seed;
+    }
+
+    s_game_over_rng_state = s_game_over_rng_state * 1664525u + 1013904223u;
+    return s_game_over_rng_state;
+}
+
+static const char* game_over_pick_message_from_group(const game_over_message_group_t* group)
+{
+    if (!group || !group->messages || group->message_count == 0) return NULL;
+    if (group->message_count == 1) return group->messages[0];
+    return group->messages[game_over_rng_next() % group->message_count];
+}
+
 void game_manager_init(void)
 {
     game_manager_reset_to_playing();
@@ -66,23 +95,36 @@ const char* game_manager_startup_tmx_path(void)
 
 static const char* game_manager_subtitle_for_reason(game_over_reason_t reason)
 {
-    static const char* gas_room_subtitles[] = {
-        "Pro tip: oxygen is needed to survive.",
-        "Breathing the suspicious green cloud was a bold strategy.",
-        "Room status: aggressively unventilated.",
-        "Your lungs have filed a formal complaint.",
-        "Gas room 1, survival instinct 0.",
-        "Next time, try the room without the murder air.",
-        "The air quality index has requested a lawyer.",
-        "You have been politely converted into a cautionary tale.",
+    static const char* const acid_room_subtitles[] = {
+        "Pro tip: corrosive fumes are not breathable.",
+        "The green vapor was not part of the ventilation plan.",
+        "Air quality: chemically hostile.",
+        "Your lungs have declined further participation.",
+        "Containment failed. So did you.",
+        "Next time, avoid the acid vapor.",
+        "Warning labels were not decorative.",
+        "You have been dissolved into a valuable lesson.",
+        "Corrosive atmosphere detected. Too late.",
+        "This area is best observed from outside.",
+        "Industrial hygiene score: catastrophic.",
+        "The ventilation system sends its regards.",
+        "Exposure limit exceeded.",
+        "Hazardous materials: 1. You: 0.",
+        "You stayed past the recommended exposure time.",
+        "The factory appreciates your contribution to safety statistics.",
+        "Acid vapor is not a suggested gameplay feature.",
+        "You have been officially overexposed.",
+    };
+    static const game_over_message_group_t acid_room_group = {
+        .messages = acid_room_subtitles,
+        .message_count = sizeof(acid_room_subtitles) / sizeof(acid_room_subtitles[0]),
     };
 
     switch (reason) {
         case REASON_NONE:
             return NULL;
-        case REASON_GAS_ROOM:
-            return gas_room_subtitles[s_game_over_subtitle_counter++ %
-                                      (sizeof(gas_room_subtitles) / sizeof(gas_room_subtitles[0]))];
+        case REASON_ACID_ROOM:
+            return game_over_pick_message_from_group(&acid_room_group);
     }
 
     return NULL;

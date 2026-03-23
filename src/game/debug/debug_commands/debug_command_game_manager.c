@@ -9,8 +9,8 @@
 static void handle_run_game_over(const char* args)
 {
     game_over_reason_t reason = REASON_NONE;
-    if (args && strcmp(args, "gas_room") == 0) {
-        reason = REASON_GAS_ROOM;
+    if (args && strcmp(args, "acid_room") == 0) {
+        reason = REASON_ACID_ROOM;
     }
 
     game_manager_game_over(reason);

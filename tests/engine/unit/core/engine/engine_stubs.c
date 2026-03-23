@@ -21,6 +21,7 @@
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/world/world_query.h"
 #include "engine/world/world_map.h"
+#include <stddef.h>
 
 int g_platform_init_calls = 0;
 int g_log_set_min_level_calls = 0;
@@ -229,6 +230,20 @@ bool platform_should_close(void)
 
 void platform_poll_events(void)
 {
+}
+
+void platform_on_game_tick(void)
+{
+}
+
+const char* engine_debug_args_find_work_dir_override(int argc, char** argv,
+                                                     char* out_buf, size_t out_buf_size)
+{
+    (void)argc;
+    (void)argv;
+    (void)out_buf;
+    (void)out_buf_size;
+    return NULL;
 }
 
 void log_set_min_level(log_level_t lvl)

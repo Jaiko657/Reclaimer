@@ -3,10 +3,22 @@
 #include <string.h>
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_billboards.h"
+#include "engine/ecs/ecs_proximity.h"
 #include "engine/core/logger/logger.h"
+#include "game/game_manager.h"
 
 ecs_component_hook_fn phys_body_create_hook = NULL;
+ComponentMask ecs_mask[ECS_MAX_ENTITIES];
+uint32_t ecs_gen[ECS_MAX_ENTITIES];
+uint32_t ecs_next_gen[ECS_MAX_ENTITIES];
 cmp_phys_body_t cmp_phys_body[ECS_MAX_ENTITIES];
+cmp_collider_t cmp_col[ECS_MAX_ENTITIES];
+cmp_position_t cmp_pos[ECS_MAX_ENTITIES];
+cmp_acid_emitter_t cmp_acid_emitter[ECS_MAX_ENTITIES];
+ecs_component_t CMP_POS = 0;
+ecs_component_t CMP_COL = 4;
+ecs_component_t CMP_PLAYER = 9;
+ecs_component_t CMP_ACID_EMITTER = 55;
 systems_registration_call_t g_systems_registration_calls[64];
 int g_systems_registration_call_count = 0;
 int g_systems_init_seq = 0;
@@ -361,6 +373,60 @@ void sys_room_tracker_adapt(float dt, const input_t* in)
     (void)in;
 }
 
+void sys_game_manager_tick_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_game_manager_present_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_game_manager_input_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_movement_alarm_tick_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_ai_base_broadcast_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_freecam_integrate_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_nav_target_tool_input_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_game_debug_hotkeys_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_platform_binds_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
 void sys_asset_collect_adapt(float dt, const input_t* in)
 {
     (void)dt;
@@ -420,4 +486,86 @@ void ecs_billboards_add_filter(ecs_billboard_filter_fn fn, void* data)
 {
     (void)fn;
     (void)data;
+}
+
+int ent_index_checked(ecs_entity_t e)
+{
+    if (e.idx >= ECS_MAX_ENTITIES) return -1;
+    if (e.gen == 0u || ecs_gen[e.idx] != e.gen) return -1;
+    return (int)e.idx;
+}
+
+int ent_index_unchecked(ecs_entity_t e)
+{
+    return (e.idx < ECS_MAX_ENTITIES) ? (int)e.idx : -1;
+}
+
+bool ecs_alive_idx(int i)
+{
+    return i >= 0 && i < ECS_MAX_ENTITIES && ecs_gen[i] != 0u;
+}
+
+bool ecs_alive_handle(ecs_entity_t e)
+{
+    return ent_index_checked(e) >= 0;
+}
+
+ecs_entity_t handle_from_index(int i)
+{
+    if (i < 0 || i >= ECS_MAX_ENTITIES || ecs_gen[i] == 0u) return ecs_null();
+    return (ecs_entity_t){ .idx = (uint32_t)i, .gen = ecs_gen[i] };
+}
+
+ecs_prox_iter_t ecs_prox_stay_begin(void)
+{
+    return (ecs_prox_iter_t){0};
+}
+
+bool ecs_prox_stay_next(ecs_prox_iter_t* it, ecs_prox_view_t* out)
+{
+    (void)it;
+    (void)out;
+    return false;
+}
+
+ecs_prox_iter_t ecs_prox_enter_begin(void)
+{
+    return (ecs_prox_iter_t){0};
+}
+
+bool ecs_prox_enter_next(ecs_prox_iter_t* it, ecs_prox_view_t* out)
+{
+    (void)it;
+    (void)out;
+    return false;
+}
+
+ecs_prox_iter_t ecs_prox_exit_begin(void)
+{
+    return (ecs_prox_iter_t){0};
+}
+
+bool ecs_prox_exit_next(ecs_prox_iter_t* it, ecs_prox_view_t* out)
+{
+    (void)it;
+    (void)out;
+    return false;
+}
+
+bool fx_anim_library_spawn(const char* id, gfx_vec2 pos)
+{
+    (void)id;
+    (void)pos;
+    return false;
+}
+
+void door_registry_set_room_doors_locked(room_id_t room_id, bool locked)
+{
+    (void)room_id;
+    (void)locked;
+}
+
+void game_manager_game_over(game_over_reason_t reason)
+{
+    (void)reason;
 }

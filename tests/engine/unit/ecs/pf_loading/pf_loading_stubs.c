@@ -133,6 +133,12 @@ void cmp_add_anim(ecs_entity_t e, int frame_w, int frame_h, int anim_count, cons
     (void)frames_per_anim; (void)frames; (void)fps; (void)frame_buffer_width;
 }
 
+void cmp_add_anim_with_loop(ecs_entity_t e, int frame_w, int frame_h, int anim_count, const int* frames_per_anim, const bool* loops_per_anim, const anim_frame_coord_t* frames, int frame_buffer_width, float fps)
+{
+    (void)e; (void)frame_w; (void)frame_h; (void)anim_count;
+    (void)frames_per_anim; (void)loops_per_anim; (void)frames; (void)fps; (void)frame_buffer_width;
+}
+
 
 void cmp_add_trigger(ecs_entity_t e, float pad, ComponentMask target_mask, trigger_match_t match)
 {

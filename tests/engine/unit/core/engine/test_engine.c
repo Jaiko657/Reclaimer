@@ -134,7 +134,7 @@ void test_engine_run_processes_one_frame(void)
 
     TEST_ASSERT_EQUAL_INT(0, engine_run());
     TEST_ASSERT_EQUAL_INT(1, g_input_begin_frame_calls);
-    TEST_ASSERT_EQUAL_INT(0, g_systems_tick_calls);
-    TEST_ASSERT_EQUAL_INT(0, g_input_for_tick_calls);
+    TEST_ASSERT_EQUAL_INT(15, g_systems_tick_calls);
+    TEST_ASSERT_EQUAL_INT(15, g_input_for_tick_calls);
     TEST_ASSERT_EQUAL_INT(1, g_systems_present_calls);
 }

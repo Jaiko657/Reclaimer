@@ -37,6 +37,7 @@ void enqueue_ecs_sprites(const render_view_t* view, painter_queue_ctx_t* painter
                 .oy    = cmp_spr[e].oy,
                 .rotation_deg = cmp_spr[e].rotation_deg,
                 .alpha = alpha,
+                .tint = GFX_WHITE,
                 .highlighted         = cmp_spr[e].fx.highlighted,
                 .highlight_color     = cmp_spr[e].fx.highlight_color,
                 .front               = cmp_spr[e].fx.front,

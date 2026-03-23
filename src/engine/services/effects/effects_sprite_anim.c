@@ -64,6 +64,8 @@ bool fx_sprite_anim_spawn(const fx_sprite_anim_desc_t* desc)
     fx.active = true;
     fx.tex = tex;
     fx.owns_tex = owns_tex;
+    fx.render_painters = desc->render_painters;
+    fx.painter_offset = desc->painter_offset;
     fx.frame_w = desc->frame_w;
     fx.frame_h = desc->frame_h;
     fx.start_col = desc->start_col;

@@ -9,7 +9,7 @@ typedef enum {
 
 typedef enum {
     REASON_NONE = 0,
-    REASON_GAS_ROOM,
+    REASON_ACID_ROOM,
 } game_over_reason_t;
 
 typedef struct {

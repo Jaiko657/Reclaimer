@@ -105,10 +105,20 @@ bool pf_component_unloader_build(const prefab_component_t* comp, const pf_overri
 
 typedef struct {
     int room_id;
-} pf_component_gas_emitter_t;
-bool pf_component_gas_emitter_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_gas_emitter_t* out);
+} pf_component_acid_emitter_t;
+bool pf_component_acid_emitter_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_acid_emitter_t* out);
 
-const pf_component_ops_t* pf_component_gas_emitter_ops(void);
+typedef struct {
+    const char* base_name;
+    float warmup_sec;
+    float active_sec;
+    float cooldown_sec;
+    float velocity_threshold;
+} pf_component_movement_alarm_t;
+bool pf_component_movement_alarm_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_movement_alarm_t* out);
+
+const pf_component_ops_t* pf_component_acid_emitter_ops(void);
+const pf_component_ops_t* pf_component_movement_alarm_ops(void);
 const pf_component_ops_t* pf_component_player_ops(void);
 const pf_component_ops_t* pf_component_ai_sight_ops(void);
 const pf_component_ops_t* pf_component_ai_hearing_ops(void);

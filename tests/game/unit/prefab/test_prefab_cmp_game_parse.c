@@ -202,7 +202,7 @@ void test_prefab_cmp_game_parse_ai_sight_invalid_target_mask_falls_back(void)
     pf_component_ai_sight_t sight = {0};
     prefab_component_t comp = make_comp("AI_SIGHT", props, 2);
     TEST_ASSERT_TRUE(pf_component_ai_sight_build(&comp, NULL, &sight));
-    TEST_ASSERT_EQUAL_UINT64(CMP_MASK(CMP_PLAYER), sight.target_mask);
+    TEST_ASSERT_EQUAL_UINT64(0u, sight.target_mask);
     TEST_ASSERT_TRUE(sight.room_chase);
 }
 
@@ -212,7 +212,8 @@ void test_prefab_cmp_game_parse_ai_role_mech_and_apply(void)
     test_pf_component_ai_role_cfg_t role = {0};
     role.role = AI_ROLE_NONE;
     prefab_component_t comp = make_comp("AI_ROLE", props, 1);
-    TEST_ASSERT_FALSE(pf_component_ai_role_ops()->build(&comp, NULL, &role));
+    TEST_ASSERT_TRUE(pf_component_ai_role_ops()->build(&comp, NULL, &role));
+    TEST_ASSERT_EQUAL_INT(AI_ROLE_MECH, role.role);
 }
 
 void test_prefab_cmp_game_parse_ai_task_build_rejects_null_out(void)

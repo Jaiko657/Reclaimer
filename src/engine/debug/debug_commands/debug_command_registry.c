@@ -9,7 +9,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define CMD_REGISTRY_MAX 64
+#define CMD_REGISTRY_MAX 128
 #define CMD_HISTORY_MAX 512
 
 typedef struct { const char* name; dbgcmd_set_fn fn; } set_entry_t;

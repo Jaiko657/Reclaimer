@@ -2,6 +2,7 @@
 
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
+#include "game/services/doors/door_registry.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -682,6 +683,18 @@ int door_registry_find_connector_for_entity(ecs_entity_t e)
         return g_door_connector_id;
     }
     return -1;
+}
+
+bool door_registry_get(int connector_id, door_plan_record_t* out)
+{
+    (void)connector_id;
+    if (out) memset(out, 0, sizeof(*out));
+    return false;
+}
+
+bool game_manager_should_block_input(void)
+{
+    return false;
 }
 
 void door_registry_update_entity(ecs_entity_t e)

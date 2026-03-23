@@ -76,6 +76,10 @@ bool ecs_storage_get(ecs_entity_t e, int out_counts[RESOURCE_TYPE_COUNT], int* o
     return true;
 }
 
+void ecs_component_movement_alarm_register(void)
+{
+}
+
 bool ecs_storage_add_resource(ecs_entity_t e, resource_type_t type, int count)
 {
     (void)e; (void)type; (void)count;
@@ -93,6 +97,9 @@ ecs_entity_t ecs_storage_find_player(void)
 {
     return ecs_null();
 }
+
+ecs_component_t CMP_MOVEMENT_ALARM = 63;
+cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
 
 const char* resource_type_to_string(resource_type_t type)
 {
@@ -112,6 +119,11 @@ bool resource_type_from_string(const char* s, resource_type_t* out)
     }
     *out = RESOURCE_TYPE_PLASTIC;
     return true;
+}
+
+bool game_manager_should_block_input(void)
+{
+    return false;
 }
 
 resource_type_t cmp_resource_type_from_index(int idx)

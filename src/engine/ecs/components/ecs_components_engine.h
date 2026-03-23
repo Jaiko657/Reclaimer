@@ -37,6 +37,7 @@ typedef struct {
     int anim_count;
     const int* frames_per_anim;
     const int* anim_offsets;
+    const bool* loops_per_anim;
     const anim_frame_coord_t* frames;
     int current_anim;
     int frame_index;

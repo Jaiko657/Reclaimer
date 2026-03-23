@@ -4,10 +4,16 @@
 #include "engine/core/input/input.h"
 #include "engine/core/logger/logger.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "engine/world/world_map.h"
+#include "game/game_fx_ids.h"
 #include "game/services/doors/door_registry.h"
 
 static void sys_doors_tick(float dt);
+static bool s_lock_fx_known[ECS_MAX_ENTITIES];
+static bool s_lock_fx_state[ECS_MAX_ENTITIES];
+
+enum { DOOR_LOCKED_FRAME_INDEX = 4 };
 
 #if DEBUG_BUILD
 static const char* door_state_name(int s)
@@ -54,6 +60,20 @@ static int door_frame_at(const tiled_tileset_t* ts, int base_tile, float t_ms, b
     return frame;
 }
 
+static int door_frame_at_index(const tiled_tileset_t* ts, int base_tile, int frame_index)
+{
+    if (!ts || base_tile < 0 || base_tile >= ts->tilecount) return base_tile;
+    tiled_animation_t* anim = ts->anims ? &ts->anims[base_tile] : NULL;
+    if (!anim || anim->frame_count == 0) return base_tile;
+
+    size_t clamped = 0;
+    if (frame_index > 0) {
+        clamped = (size_t)frame_index;
+        if (clamped >= anim->frame_count) clamped = anim->frame_count - 1u;
+    }
+    return anim->frames[clamped].tile_id;
+}
+
 static void door_apply_state(const cmp_door_t* d, float t_ms, bool play_forward)
 {
     if (!d || !d->tiles || d->tile_count <= 0) return;
@@ -73,9 +93,53 @@ static void door_apply_state(const cmp_door_t* d, float t_ms, bool play_forward)
     }
 }
 
+static void door_apply_locked_frame(const cmp_door_t* d, int frame_index)
+{
+    if (!d || !d->tiles || d->tile_count <= 0) return;
+    const world_map_t* map = world_get_map();
+    if (!map) return;
+
+    for (int i = 0; i < d->tile_count; ++i) {
+        const door_tile_info_t* t = &d->tiles[i];
+        if (t->layer_idx < 0 || t->tileset_idx < 0 || t->base_tile_id < 0) continue;
+        if ((size_t)t->layer_idx >= map->layer_count) continue;
+        if ((size_t)t->tileset_idx >= map->tileset_count) continue;
+        const tiled_tileset_t* ts = &map->tilesets[(size_t)t->tileset_idx];
+        if (!ts) continue;
+        int frame_tile = door_frame_at_index(ts, t->base_tile_id, frame_index);
+        uint32_t gid = (uint32_t)(ts->first_gid + frame_tile) | t->flip_flags;
+        world_set_tile_gid(t->layer_idx, t->tx, t->ty, gid);
+    }
+}
+
+static void door_emit_lock_toggle_fx(int door_idx)
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    bool ok = false;
+
+    int connector_id = door_registry_find_connector_for_entity(handle_from_index(door_idx));
+    if (connector_id >= 0) {
+        ok = door_registry_connector_center(connector_id, &x, &y);
+    }
+    if (!ok && (ecs_mask[door_idx] & CMP_MASK(CMP_POS))) {
+        x = cmp_pos[door_idx].x;
+        y = cmp_pos[door_idx].y;
+        ok = true;
+    }
+    if (!ok) return;
+
+    (void)fx_anim_library_spawn(GAME_FX_DOOR_LOCK_TOGGLE, (gfx_vec2){ .x = x, .y = y });
+}
+
 static void sys_doors_tick(float dt)
 {
     if (!world_has_map()) return;
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i) || (ecs_mask[i] & CMP_MASK(CMP_DOOR)) == 0) {
+            s_lock_fx_known[i] = false;
+        }
+    }
 
     // Build intent from proximity stay/enter
     // (TRIGGER component filters for OPENS_DOOR, so we only get matching entities here)
@@ -140,6 +204,13 @@ static void sys_doors_tick(float dt)
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_DOOR)) != CMP_MASK(CMP_DOOR)) continue;
         cmp_door_t *d = &cmp_door[i];
+        if (!s_lock_fx_known[i]) {
+            s_lock_fx_known[i] = true;
+            s_lock_fx_state[i] = d->locked;
+        } else if (s_lock_fx_state[i] != d->locked) {
+            s_lock_fx_state[i] = d->locked;
+            door_emit_lock_toggle_fx(i);
+        }
 #if DEBUG_BUILD
         bool prev_intent = d->intent_open;
 #endif
@@ -234,7 +305,11 @@ static void sys_doors_tick(float dt)
             t_ms = (float)primary_total;
         }
 
-        door_apply_state(d, t_ms, play_forward);
+        if (d->locked) {
+            door_apply_locked_frame(d, DOOR_LOCKED_FRAME_INDEX);
+        } else {
+            door_apply_state(d, t_ms, play_forward);
+        }
 
         if (d->state == DOOR_OPENING) {
             if (primary_total == 0 || d->anim_time_ms >= (float)primary_total) {

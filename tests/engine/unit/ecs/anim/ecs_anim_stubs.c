@@ -10,12 +10,15 @@ ecs_component_t CMP_PLAYER = 9;
 ecs_component_t CMP_GRAV_GUN = 10;
 ecs_component_t CMP_AI_ROLE = 11;
 ecs_component_t CMP_AI_TASK = 12;
+ecs_component_t CMP_MOVEMENT_ALARM = 13;
 
 cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
 cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
+cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
 
 static ecs_entity_t g_player = {0, 0};
+static ecs_component_t g_next_stub_component = 64;
 
 void ecs_anim_stub_set_player(ecs_entity_t e)
 {
@@ -50,6 +53,12 @@ void ecs_register_component_destroy_hook(ecs_component_t comp, ecs_component_hoo
 {
     (void)comp;
     (void)fn;
+}
+
+ecs_component_t ecs_component_register(const char* name)
+{
+    (void)name;
+    return g_next_stub_component++;
 }
 
 void ecs_register_name_component_hooks(void)

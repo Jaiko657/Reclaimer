@@ -396,7 +396,7 @@ void test_mech_action_attack_applies_knockback_and_progresses_cooldown(void)
     cmp_mech_action[92].phase_timer = 0.01f;
     ecs_game_systems_stub_set_find_player((ecs_entity_t){ .idx = 91, .gen = ecs_gen[91] });
 
-    sys_mech_action_adapt(0.0f, NULL);
+    sys_mech_action_adapt(0.1f, NULL);
 
     TEST_ASSERT_TRUE(cmp_vel[91].x > 0.0f);
     TEST_ASSERT_EQUAL_FLOAT(0.0f, cmp_vel[91].y);
@@ -404,7 +404,7 @@ void test_mech_action_attack_applies_knockback_and_progresses_cooldown(void)
     TEST_ASSERT_EQUAL_FLOAT(1.0f, cmp_mech_action[92].phase_timer);
 
     cmp_mech_action[92].phase_timer = 0.01f;
-    sys_mech_action_adapt(0.0f, NULL);
+    sys_mech_action_adapt(0.1f, NULL);
 
     TEST_ASSERT_EQUAL_INT(MECH_ATTACK_PHASE_NOTHING, cmp_mech_action[92].attack_phase);
     TEST_ASSERT_EQUAL_INT(MECH_ACTION_NONE, cmp_mech_action[92].action_type);

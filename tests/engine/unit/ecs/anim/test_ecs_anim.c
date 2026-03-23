@@ -33,6 +33,11 @@ void setUp(void)
     CMP_BILLBOARD = 6;
     CMP_NAME = 7;
     CMP_PHYS_BODY = 8;
+    CMP_PLAYER = 9;
+    CMP_GRAV_GUN = 10;
+    CMP_AI_ROLE = 11;
+    CMP_AI_TASK = 12;
+    CMP_MOVEMENT_ALARM = 13;
 
     memset(ecs_mask, 0, sizeof(ecs_mask));
     memset(ecs_gen, 0, sizeof(ecs_gen));
@@ -40,6 +45,7 @@ void setUp(void)
     memset(cmp_vel, 0, sizeof(cmp_vel));
     memset(cmp_spr, 0, sizeof(cmp_spr));
     memset(cmp_player, 0, sizeof(cmp_player));
+    memset(cmp_movement_alarm, 0, sizeof(cmp_movement_alarm));
     ecs_anim_reset_allocator();
 }
 
@@ -278,7 +284,7 @@ void test_sys_anim_controller_sets_non_drone_walk_animation(void)
     cmp_anim[0].current_anim = 1;
     cmp_vel[0].y = 0.0f;
     sys_anim_controller_adapt(0.0f, NULL);
-    TEST_ASSERT_EQUAL_INT(0, cmp_anim[0].current_anim);
+    TEST_ASSERT_EQUAL_INT(1, cmp_anim[0].current_anim);
 }
 
 void test_sys_anim_sprite_advances_frame_and_updates_sprite(void)
@@ -300,6 +306,74 @@ void test_sys_anim_sprite_advances_frame_and_updates_sprite(void)
     sys_anim_sprite_adapt(1.1f, NULL);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 16.0f, cmp_spr[0].src.x);
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, cmp_spr[0].src.y);
+}
+
+void test_sys_anim_sprite_holds_last_frame_for_non_looping_anim(void)
+{
+    ecs_gen[0] = 1;
+    ecs_entity_t e = {0, 1};
+
+    int frames_per_anim[1] = {2};
+    bool loops_per_anim[1] = {false};
+    const int frame_buffer_width = 2;
+    anim_frame_coord_t frames[2] = {
+        [0] = (anim_frame_coord_t){ .col = 1, .row = 0 },
+        [1] = (anim_frame_coord_t){ .col = 2, .row = 0 },
+    };
+
+    cmp_add_anim_with_loop(e, 8, 8, 1, frames_per_anim, loops_per_anim,
+                           frames, frame_buffer_width, 1.0f);
+    cmp_spr[0].src = gfx_rect_xywh(0.0f, 0.0f, 8.0f, 8.0f);
+    ecs_mask[0] |= CMP_MASK(CMP_SPR);
+
+    sys_anim_sprite_adapt(3.1f, NULL);
+    TEST_ASSERT_EQUAL_INT(1, cmp_anim[0].frame_index);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 16.0f, cmp_spr[0].src.x);
+}
+
+void test_sys_anim_controller_sets_movement_alarm_sensor_anims(void)
+{
+    ecs_gen[0] = 1;
+    ecs_entity_t e = {0, 1};
+
+    int frames_per_anim[5] = {1, 1, 1, 1, 1};
+    anim_frame_coord_t frames[5] = {
+        { .col = 0, .row = 0 },
+        { .col = 1, .row = 0 },
+        { .col = 2, .row = 0 },
+        { .col = 3, .row = 0 },
+        { .col = 4, .row = 0 },
+    };
+
+    cmp_add_anim(e, 8, 8, 5, frames_per_anim, frames, 1, 4.0f);
+    ecs_anim_set_names(e, 5, (const char [5][ANIM_NAME_MAX]){
+        "sensor_sleep_idle", "sensor_wakeup", "sensor_scan_active", "sensor_alerted", "sensor_cooldown"
+    });
+    ecs_mask[0] |= CMP_MASK(CMP_MOVEMENT_ALARM);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_PASSIVE;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(0, cmp_anim[0].current_anim);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_WARMUP;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(1, cmp_anim[0].current_anim);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_ACTIVE;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(2, cmp_anim[0].current_anim);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_ALERTED;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(3, cmp_anim[0].current_anim);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_COOLDOWN;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(4, cmp_anim[0].current_anim);
+
+    cmp_movement_alarm[0].state = ALARM_STATE_PASSIVE;
+    sys_anim_controller_adapt(0.0f, NULL);
+    TEST_ASSERT_EQUAL_INT(0, cmp_anim[0].current_anim);
 }
 
 void test_cmp_add_anim_deduplicates_defs(void)

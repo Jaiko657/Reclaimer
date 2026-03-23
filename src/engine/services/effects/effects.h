@@ -13,6 +13,8 @@ typedef struct {
     const char* texture_path;
     tex_handle_t texture;
     bool use_existing_texture;
+    bool render_painters;
+    float painter_offset;
     int frame_w;
     int frame_h;
     int start_col;

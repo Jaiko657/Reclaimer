@@ -204,6 +204,7 @@ static void draw_or_enqueue_resolved(const resolved_gid_t* r,
             .oy    = 0.0f,
             .rotation_deg = 0.0f,
             .alpha = alpha,
+            .tint = GFX_WHITE,
         };
         Item item = { .v = v, .key = painter_key, .seq = seq };
         painter_queue_push(painter_ctx, item);

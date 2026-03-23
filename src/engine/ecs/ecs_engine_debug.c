@@ -362,6 +362,44 @@ static void handle_get_entity_anim(const char* args)
         a->frame_index, a->current_time);
 }
 
+static void handle_set_anim_log(const char* args)
+{
+    if (!args) {
+        dbgcmd_replyf("usage: set anim_log <entity_name|idx gen> <0|1>\n");
+        return;
+    }
+
+    ecs_entity_t e = ecs_null();
+    if (!get_handle(&args, &e)) {
+        dbgcmd_replyf("usage: set anim_log <entity_name|idx gen> <0|1>\n");
+        return;
+    }
+
+    int enabled = 0;
+    if (sscanf(args, "%d", &enabled) != 1) {
+        dbgcmd_replyf("usage: set anim_log <entity_name|idx gen> <0|1>\n");
+        return;
+    }
+
+    ecs_anim_debug_set_log_target(e, enabled != 0);
+    dbgcmd_replyf("anim_log: %s for %u:%u\n",
+                  (enabled != 0) ? "enabled" : "disabled",
+                  e.idx, e.gen);
+}
+
+static void handle_get_anim_log(const char* args)
+{
+    (void)args;
+    ecs_entity_t target = ecs_null();
+    bool enabled = ecs_anim_debug_get_log_target(&target);
+    if (!enabled) {
+        dbgcmd_replyf("anim_log: disabled\n");
+        return;
+    }
+
+    dbgcmd_replyf("anim_log: enabled target=%u:%u\n", target.idx, target.gen);
+}
+
 void debug_command_register_ecs(void)
 {
     dbgcmd_register_run("ecs_details_log", handle_get_ecs_details);
@@ -382,6 +420,8 @@ void debug_command_register_ecs(void)
     dbgcmd_register_set("entity_sprite_rotation", handle_set_entity_sprite_rotation);
     dbgcmd_register_get("entity_sprite_rotation", handle_get_entity_sprite_rotation);
     dbgcmd_register_get("entity_anim", handle_get_entity_anim);
+    dbgcmd_register_set("anim_log", handle_set_anim_log);
+    dbgcmd_register_get("anim_log", handle_get_anim_log);
 }
 
 #endif

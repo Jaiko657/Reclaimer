@@ -125,7 +125,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/ecs/core/ecs_registry.c");
     nob_da_append(&sources, "src/engine/ecs/core/ecs_engine_components.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics.c");
-    nob_da_append(&sources, "src/engine/ecs/systems/ecs_physics_system.c");
+    nob_da_append(&sources, "src/engine/ecs/systems/ecs_physics.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics_tags.c");
     nob_da_append(&sources, "src/engine/ecs/systems/ecs_anim.c");
     nob_da_append(&sources, "src/engine/ecs/systems/ecs_effects.c");
@@ -173,6 +173,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/prefab/components/pf_component_tardas.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_ai_facts.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_perception_inbox.c");
+    nob_da_append(&sources, "src/game/prefab/components/pf_component_acid_emitter.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
     nob_da_append(&sources, "src/game/ecs/ecs_components_game_register_all.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");
@@ -201,6 +202,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_recycle_bin.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_opens_door.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_perception_inbox.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_acid_emitter.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_storage.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_unloader.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_recycler.c");

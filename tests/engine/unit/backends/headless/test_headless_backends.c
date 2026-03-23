@@ -30,7 +30,9 @@ void test_headless_platform_window_lifecycle_and_exit_flow(void)
     TEST_ASSERT_EQUAL_INT(240, platform_window_height(w));
 
     platform_headless_set_max_ticks(2);
+    platform_on_game_tick();
     TEST_ASSERT_FALSE(platform_window_should_close(w));
+    platform_on_game_tick();
     TEST_ASSERT_TRUE(platform_window_should_close(w));
 
     platform_request_exit();

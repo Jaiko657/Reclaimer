@@ -87,7 +87,21 @@ void flush_painter_queue(painter_queue_ctx_t* painter_ctx)
         gfx_rect dst = (gfx_rect){ .x = v.x, .y = v.y, .w = fabsf(v.src.w), .h = fabsf(v.src.h)  };
         gfx_vec2 origin = (gfx_vec2){ .x = v.ox, .y = v.oy  };
 
-        gfx_color tint = { 1.0f, 1.0f, 1.0f, v.alpha };
+        gfx_color tint = v.tint;
+        if (tint.r < 0.0f) tint.r = 0.0f;
+        if (tint.r > 1.0f) tint.r = 1.0f;
+        if (tint.g < 0.0f) tint.g = 0.0f;
+        if (tint.g > 1.0f) tint.g = 1.0f;
+        if (tint.b < 0.0f) tint.b = 0.0f;
+        if (tint.b > 1.0f) tint.b = 1.0f;
+        if (tint.a < 0.0f) tint.a = 0.0f;
+        if (tint.a > 1.0f) tint.a = 1.0f;
+        /* Backward-compat safety: older/new callsites that don't initialize tint
+           should behave like the old path (white tint, alpha-only fade). */
+        if (tint.r == 0.0f && tint.g == 0.0f && tint.b == 0.0f && tint.a == 0.0f) {
+            tint = GFX_WHITE;
+        }
+        tint.a *= v.alpha;
         gfx_draw_texture_pro(t, src, dst, origin, v.rotation_deg, tint);
         if (v.highlighted && v.highlight_color.a > 0.0f) {
             gfx_color highlight_tint = v.highlight_color;

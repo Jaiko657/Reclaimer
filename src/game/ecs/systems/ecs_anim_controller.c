@@ -1,6 +1,5 @@
 #include "game/ecs/ecs_game.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include <string.h>
 #include <stdio.h>
 
 static const char* const k_dir_suffix[8] = {
@@ -69,10 +68,38 @@ static facing_t thief_side_for_anim(int idx, const cmp_velocity_t* v)
     return s_thief_lr_facing[idx];
 }
 
+static const char* movement_alarm_anim_for_state(const cmp_movement_alarm_t* alarm)
+{
+    if (!alarm) return "sensor_sleep_idle";
+
+    switch (alarm->state) {
+        case ALARM_STATE_PASSIVE:
+            return "sensor_sleep_idle";
+        case ALARM_STATE_WARMUP:
+            return "sensor_wakeup";
+        case ALARM_STATE_ACTIVE:
+            return "sensor_scan_active";
+        case ALARM_STATE_ALERTED:
+            return "sensor_alerted";
+        case ALARM_STATE_COOLDOWN:
+            return alarm->cooldown_from_alert ? "sensor_cooldown_alerted" : "sensor_cooldown";
+    }
+
+    return "sensor_sleep_idle";
+}
+
 static void sys_anim_controller_impl(void)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
+
+        if ((ecs_mask[idx] & (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_MOVEMENT_ALARM))) ==
+            (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_MOVEMENT_ALARM))) {
+            const char* alarm_anim = movement_alarm_anim_for_state(&cmp_movement_alarm[idx]);
+            ecs_anim_set_by_name(handle_from_index(idx), alarm_anim);
+            continue;
+        }
+
         if ((ecs_mask[idx] & (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) !=
             (CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_VEL))) continue;
 

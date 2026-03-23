@@ -48,6 +48,8 @@ void test_prefab_cmp_anim_build_flattens_sequences(void)
     TEST_ASSERT_EQUAL_INT(2, out.frame_buffer_height);
     TEST_ASSERT_EQUAL_INT(2, out.frames_per_anim[0]);
     TEST_ASSERT_EQUAL_INT(1, out.frames_per_anim[1]);
+    TEST_ASSERT_TRUE(out.loops_per_anim[0]);
+    TEST_ASSERT_TRUE(out.loops_per_anim[1]);
     const anim_frame_coord_t* walk_00 = pf_component_anim_frame_coord(&out, 0, 0);
     const anim_frame_coord_t* walk_01 = pf_component_anim_frame_coord(&out, 0, 1);
     const anim_frame_coord_t* idle_00 = pf_component_anim_frame_coord(&out, 1, 0);
@@ -65,6 +67,32 @@ void test_prefab_cmp_anim_build_flattens_sequences(void)
     pf_component_anim_free(&out);
 }
 
+void test_prefab_cmp_anim_build_reads_loop_attribute(void)
+{
+    const char* xml =
+        "<component>"
+        "  <anim name=\"wake\" loop=\"false\">"
+        "    <frame col=\"0\" row=\"0\"/>"
+        "    <frame col=\"1\" row=\"0\"/>"
+        "  </anim>"
+        "  <anim name=\"scan\">"
+        "    <frame col=\"2\" row=\"0\"/>"
+        "  </anim>"
+        "</component>";
+    prefab_kv_t props[] = {
+        { .name = "frame_w", .value = "16" },
+        { .name = "frame_h", .value = "16" },
+        { .name = "fps", .value = "8.0" },
+    };
+    prefab_component_t comp = make_anim_comp(xml, props, 3);
+
+    pf_component_anim_t out = {0};
+    TEST_ASSERT_TRUE(pf_component_anim_build(&comp, NULL, &out));
+    TEST_ASSERT_FALSE(out.loops_per_anim[0]);
+    TEST_ASSERT_TRUE(out.loops_per_anim[1]);
+    pf_component_anim_free(&out);
+}
+
 void test_prefab_cmp_anim_build_handles_empty_anim_list(void)
 {
     prefab_component_t comp = make_anim_comp("<component></component>", NULL, 0);
@@ -73,6 +101,7 @@ void test_prefab_cmp_anim_build_handles_empty_anim_list(void)
     TEST_ASSERT_EQUAL_INT(0, out.anim_count);
     TEST_ASSERT_EQUAL_INT(0, out.frame_buffer_width);
     TEST_ASSERT_NULL(out.frames_per_anim);
+    TEST_ASSERT_NULL(out.loops_per_anim);
     TEST_ASSERT_NULL(out.frames);
     pf_component_anim_free(&out);
 }

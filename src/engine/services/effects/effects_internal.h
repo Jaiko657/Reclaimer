@@ -42,6 +42,8 @@ typedef struct {
     bool active;
     tex_handle_t tex;
     bool owns_tex;
+    bool render_painters;
+    float painter_offset;
     gfx_rect src;
     gfx_rect dst;
     gfx_vec2 origin;

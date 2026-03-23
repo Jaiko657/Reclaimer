@@ -20,6 +20,7 @@ void sys_emp_tool_adapt(float dt, const input_t* in);
 void sys_empable_tick_adapt(float dt, const input_t* in);
 void sys_noise_maker_input_adapt(float dt, const input_t* in);
 void sys_noise_maker_tick_adapt(float dt, const input_t* in);
+void sys_movement_alarm_tick_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
 void sys_grav_gun_motion_adapt(float dt, const input_t* in);
 void sys_grav_gun_charger_adapt(float dt, const input_t* in);
@@ -31,7 +32,7 @@ void sys_recycle_anim_adapt(float dt, const input_t* in);
 void sys_storage_deposit_adapt(float dt, const input_t* in);
 void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
-void sys_gas_emitter_tick_adapt(float dt, const input_t* in);
+void sys_acid_emitter_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
 void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
 void sys_ai_base_broadcast_adapt(float dt, const input_t* in);
@@ -65,6 +66,7 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_noise_maker_tick_adapt, "noise_maker_tick");
     engine_scheduler_register(PHASE_PHYSICS, 56, sys_empable_tick_adapt, "empable_tick");
     engine_scheduler_register(PHASE_PHYSICS, 57, sys_ai_hearing_adapt, "ai_hearing_perception");
+    engine_scheduler_register(PHASE_PHYSICS, 57, sys_movement_alarm_tick_adapt, "movement_alarm_tick");
     engine_scheduler_register(PHASE_PHYSICS, 58, sys_perception_process_adapt, "ai_perception_process");
     engine_scheduler_register(PHASE_PHYSICS, 59, sys_ai_base_broadcast_adapt, "ai_base_broadcast");
     engine_scheduler_register(PHASE_PHYSICS, 60, sys_ai_task_selection_adapt, "ai_task_selection");
@@ -95,5 +97,5 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_SIM_POST, 175, sys_grav_gun_charger_adapt, "grav_gun_charger");
     engine_scheduler_register(PHASE_SIM_POST, 250, sys_grav_gun_fx_adapt, "grav_gun_fx");
     engine_scheduler_register(PHASE_SIM_POST, 295, sys_doors_tick_adapt, "doors_tick");
-    engine_scheduler_register(PHASE_SIM_POST, 300, sys_gas_emitter_tick_adapt, "gas_emitter_tick");
+    engine_scheduler_register(PHASE_SIM_POST, 300, sys_acid_emitter_tick_adapt, "acid_emitter_tick");
 }

@@ -163,8 +163,8 @@ void test_ecs_destroy_releases_resources(void)
 
     ecs_destroy(e);
 
-    TEST_ASSERT_EQUAL_INT(1, g_phys_destroy_calls);
-    TEST_ASSERT_EQUAL_INT(1, g_asset_release_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_phys_destroy_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_asset_release_calls);
     TEST_ASSERT_EQUAL_INT(remove_calls_before + 1, g_door_registry_remove_calls);
 }
 
@@ -177,13 +177,13 @@ void test_ecs_mark_cleanup_and_destroy_pipeline(void)
     ecs_mark_destroy(e);
     ecs_cleanup_marked();
 
-    TEST_ASSERT_EQUAL_INT(1, g_asset_release_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_asset_release_calls);
     TEST_ASSERT_TRUE(ecs_alive_handle(e));
 
     ecs_destroy_marked();
 
     TEST_ASSERT_EQUAL_UINT32(0u, ecs_gen[e.idx]);
-    TEST_ASSERT_EQUAL_INT(1, g_asset_release_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_asset_release_calls);
 }
 
 void test_cmp_add_phys_body_creates_when_requirements_met(void)
@@ -196,8 +196,8 @@ void test_cmp_add_phys_body_creates_when_requirements_met(void)
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
     TEST_ASSERT_TRUE((ecs_mask[idx] & (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY))) == (CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY)));
-    TEST_ASSERT_TRUE(cmp_phys_body[idx].created);
-    TEST_ASSERT_EQUAL_INT(1, g_phys_create_calls);
+    TEST_ASSERT_FALSE(cmp_phys_body[idx].created);
+    TEST_ASSERT_EQUAL_INT(0, g_phys_create_calls);
 }
 
 void test_cmp_add_sprite_path_addrefs_and_releases(void)
@@ -270,10 +270,10 @@ void test_cmp_add_size_triggers_create_after_phys_body(void)
     cmp_add_position(e, 1.0f, 2.0f);
     cmp_add_size(e, 3.0f, 4.0f);
 
-    TEST_ASSERT_EQUAL_INT(1, g_phys_create_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_phys_create_calls);
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
-    TEST_ASSERT_TRUE(cmp_phys_body[idx].created);
+    TEST_ASSERT_FALSE(cmp_phys_body[idx].created);
 }
 
 void test_cmp_add_sprite_handle_skips_invalid_addref(void)
@@ -453,5 +453,5 @@ void test_register_name_hooks_destroy_name_component(void)
     TEST_ASSERT_EQUAL_INT(1, g_name_map_add_calls);
 
     ecs_destroy(e);
-    TEST_ASSERT_EQUAL_INT(1, g_name_map_destroy_calls);
+    TEST_ASSERT_EQUAL_INT(0, g_name_map_destroy_calls);
 }

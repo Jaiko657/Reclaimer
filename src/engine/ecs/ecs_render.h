@@ -11,6 +11,7 @@ typedef struct {
     float ox, oy; // origin
     float rotation_deg;
     float alpha;  // 0.0 = invisible, 1.0 = fully opaque
+    gfx_color tint;
     bool highlighted;
     gfx_color highlight_color;
     bool front;

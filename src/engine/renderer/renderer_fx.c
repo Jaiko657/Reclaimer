@@ -4,7 +4,7 @@
 
 #include <math.h>
 
-void draw_effect_lines(const render_view_t* view)
+void draw_effect_lines(const render_view_t* view, painter_queue_ctx_t* painter_ctx)
 {
     if (!view) return;
 
@@ -23,7 +23,25 @@ void draw_effect_lines(const render_view_t* view)
 
         const gfx_texture* tex = asset_lookup_texture(fx->tex);
         if (!tex) continue;
-        gfx_draw_texture_pro(tex, fx->src, fx->dst, fx->origin, fx->rotation_deg, fx->tint);
+        if (fx->render_painters && painter_ctx && painter_ctx->queue) {
+            float key = fx->dst.y + fx->painter_offset;
+            int seq = (int)painter_ctx->queue->size;
+            ecs_sprite_view_t v = {
+                .tex = fx->tex,
+                .src = fx->src,
+                .x = fx->dst.x,
+                .y = fx->dst.y,
+                .ox = fx->origin.x,
+                .oy = fx->origin.y,
+                .rotation_deg = fx->rotation_deg,
+                .alpha = 1.0f,
+                .tint = fx->tint,
+            };
+            Item item = { .v = v, .key = key, .seq = seq };
+            painter_queue_push(painter_ctx, item);
+        } else {
+            gfx_draw_texture_pro(tex, fx->src, fx->dst, fx->origin, fx->rotation_deg, fx->tint);
+        }
     }
 
     size_t count = fx_line_count();

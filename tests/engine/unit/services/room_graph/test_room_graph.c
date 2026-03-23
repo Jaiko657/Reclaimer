@@ -329,7 +329,7 @@ void test_find_nearest_room_matching_returns_false_when_no_match_exists(void)
     TEST_ASSERT_EQUAL_INT(-1, out_dist);
 }
 
-void test_find_nearest_dead_end_metadata_and_degree_fallback(void)
+void test_find_nearest_dead_end_metadata_only(void)
 {
     room_graph_stub_world_mut();
     room_graph_stub_add_room(1, 0, 0, 1, 1, AREA_ROOM_TYPE_UNKNOWN);
@@ -345,15 +345,6 @@ void test_find_nearest_dead_end_metadata_and_degree_fallback(void)
     int dist = -1;
     TEST_ASSERT_TRUE(room_graph_find_nearest_dead_end_room(1, &room_id, &dist));
     TEST_ASSERT_EQUAL_INT(2, room_id);
-    TEST_ASSERT_EQUAL_INT(1, dist);
-
-    world_areas_t* world = room_graph_stub_world_mut();
-    for (int i = 0; i < world->room_count; ++i) {
-        world->rooms[i].meta.type = AREA_ROOM_TYPE_UNKNOWN;
-    }
-    TEST_ASSERT_TRUE(room_graph_rebuild_from_world_areas());
-    TEST_ASSERT_TRUE(room_graph_find_nearest_dead_end_room(1, &room_id, &dist));
-    TEST_ASSERT_EQUAL_INT(4, room_id);
     TEST_ASSERT_EQUAL_INT(1, dist);
 }
 

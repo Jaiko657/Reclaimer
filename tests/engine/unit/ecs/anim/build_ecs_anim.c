@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/ecs/components/ecs_component_spr.c");
     nob_da_append(&sources, "src/engine/ecs/components/ecs_component_anim.c");
     nob_da_append(&sources, "src/engine/ecs/ecs_physics.c");
-    nob_da_append(&sources, "src/engine/ecs/systems/ecs_physics_system.c");
+    nob_da_append(&sources, "src/engine/ecs/systems/ecs_physics.c");
     nob_da_append(&sources, "src/engine/ecs/systems/ecs_anim.c");
     nob_da_append(&sources, "src/engine/ecs/systems/ecs_effects.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_anim_controller.c");

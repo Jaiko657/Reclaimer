@@ -74,6 +74,16 @@ void cmp_add_anim(
     const anim_frame_coord_t* frames,
     int frame_buffer_width,
     float fps);
+void cmp_add_anim_with_loop(
+    ecs_entity_t e,
+    int frame_w,
+    int frame_h,
+    int anim_count,
+    const int* frames_per_anim,
+    const bool* loops_per_anim,
+    const anim_frame_coord_t* frames,
+    int frame_buffer_width,
+    float fps);
 void cmp_add_trigger  (ecs_entity_t e, float pad, ComponentMask target_mask, trigger_match_t match);
 void cmp_add_billboard(ecs_entity_t e, const char* text, float y_off, float linger, billboard_state_t state);
 void cmp_add_size     (ecs_entity_t e, float hx, float hy); // AABB half-extents
@@ -83,3 +93,7 @@ void cmp_add_name     (ecs_entity_t e, const char* name);
 /* Set/query animations by name (name is the XML anim name attribute, e.g. "walk_n"). */
 void ecs_anim_set_names  (ecs_entity_t e, int count, const char (*names)[ANIM_NAME_MAX]);
 bool ecs_anim_set_by_name(ecs_entity_t e, const char* name);
+
+/* Debug helper: when enabled in DEBUG_BUILD, logs animation changes for one entity. */
+void ecs_anim_debug_set_log_target(ecs_entity_t e, bool enabled);
+bool ecs_anim_debug_get_log_target(ecs_entity_t* out_e);

@@ -119,6 +119,22 @@ static bool parse_float_attr(struct xml_node* node, const char* name, float* out
     return true;
 }
 
+static bool parse_renderstyle_painters_attr(struct xml_node* node, bool* out_render_painters)
+{
+    if (out_render_painters) *out_render_painters = false;
+    char* s = node_attr_strdup(node, "renderstyle");
+    if (!s) return true;
+    bool ok = true;
+    if (strcmp(s, "painters") == 0) {
+        if (out_render_painters) *out_render_painters = true;
+    } else {
+        LOGC(LOGCAT_REND, LOG_LVL_WARN, "fx_preset_xml: unknown renderstyle '%s' (expected 'painters')", s);
+        ok = false;
+    }
+    free(s);
+    return ok;
+}
+
 /* Fills *out_desc; *out_tex_strdup must be freed by caller on success. */
 static bool parse_sprite_anim_desc_from_node(struct xml_node* node, fx_sprite_anim_desc_t* out_desc, char** out_tex_strdup)
 {
@@ -157,6 +173,17 @@ static bool parse_sprite_anim_desc_from_node(struct xml_node* node, fx_sprite_an
     float rot = 0.0f;
     (void)parse_float_attr(node, "rotation_deg", &rot, 0.0f, true);
 
+    bool render_painters = false;
+    if (!parse_renderstyle_painters_attr(node, &render_painters)) {
+        free(texture);
+        return false;
+    }
+    float painter_offset = 0.0f;
+    if (!parse_float_attr(node, "painteroffset", &painter_offset, 0.0f, true)) {
+        free(texture);
+        return false;
+    }
+
     float tr = 1.0f, tg = 1.0f, tb = 1.0f, ta = 1.0f;
     (void)parse_float_attr(node, "tint_r", &tr, 1.0f, true);
     (void)parse_float_attr(node, "tint_g", &tg, 1.0f, true);
@@ -167,6 +194,8 @@ static bool parse_sprite_anim_desc_from_node(struct xml_node* node, fx_sprite_an
         .texture_path = texture,
         .texture = TEX_HANDLE_INVALID,
         .use_existing_texture = false,
+        .render_painters = render_painters,
+        .painter_offset = painter_offset,
         .frame_w = frame_w,
         .frame_h = frame_h,
         .start_col = start_col,
