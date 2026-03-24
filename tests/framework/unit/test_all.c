@@ -58,7 +58,7 @@ static void str_list_free(Str_List *list)
 static void usage(const char *argv0)
 {
     fprintf(stderr,
-        "Usage: %s [--group tests_name]... [--verbose] [--junit-dir path]\n",
+        "Usage: %s [--group suite|tests_suite]... [--verbose] [--junit-dir path]\n",
         argv0
     );
 }
@@ -115,7 +115,17 @@ static bool plugin_file_matches_group(const char *plugin_file, const char *group
     if (file_len < 3) return false;
     if (memcmp(plugin_file + (file_len - 3), ".so", 3) != 0) return false;
     size_t base_len = file_len - 3;
-    return group_len == base_len && memcmp(plugin_file, group_name, group_len) == 0;
+    /* Full basename match, e.g. tests_ecs_anim.so + group tests_ecs_anim */
+    if (group_len == base_len && memcmp(plugin_file, group_name, group_len) == 0) return true;
+    /* Plugins are tests_<suite>.so; allow --group <suite> e.g. ecs_anim */
+    static const char prefix[] = "tests_";
+    const size_t prefix_len = sizeof(prefix) - 1;
+    if (base_len > prefix_len && memcmp(plugin_file, prefix, prefix_len) == 0) {
+        const char *id = plugin_file + prefix_len;
+        size_t id_len = base_len - prefix_len;
+        if (group_len == id_len && memcmp(id, group_name, group_len) == 0) return true;
+    }
+    return false;
 }
 
 static bool group_matches_any_plugin(const char *group_name, const Str_List *plugins)

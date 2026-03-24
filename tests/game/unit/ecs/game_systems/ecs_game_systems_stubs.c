@@ -2,6 +2,7 @@
 
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "game/services/doors/door_registry.h"
 
 #include <stdarg.h>
@@ -692,6 +693,14 @@ bool door_registry_get(int connector_id, door_plan_record_t* out)
     return false;
 }
 
+bool door_registry_connector_center(int connector_id, float* out_x, float* out_y)
+{
+    (void)connector_id;
+    if (out_x) *out_x = 0.0f;
+    if (out_y) *out_y = 0.0f;
+    return false;
+}
+
 bool game_manager_should_block_input(void)
 {
     return false;
@@ -707,4 +716,11 @@ void ai_hearing_emit_door_event(int connector_id, ecs_entity_t source_entity)
 {
     g_last_door_hearing_connector = connector_id;
     (void)source_entity;
+}
+
+bool fx_anim_library_spawn(const char* id, gfx_vec2 pos)
+{
+    (void)id;
+    (void)pos;
+    return true;
 }

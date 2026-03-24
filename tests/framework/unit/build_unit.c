@@ -124,6 +124,23 @@ static bool build_and_run_unit_tool(const char *cc, const char *build_src, const
     return true;
 }
 
+/** When group_count is 0, build all unit plugin targets. Otherwise only build
+ *  entries whose `name` matches a selected --group (short id or tests_<id> like the .so). */
+static bool unit_build_matches_selected_groups(const Unit_Build *ub, const char **group_names, size_t group_count)
+{
+    if (group_count == 0) return true;
+    if (!ub || !ub->name) return false;
+    static const char prefix[] = "tests_";
+    const size_t prefix_len = sizeof(prefix) - 1;
+    for (size_t g = 0; g < group_count; ++g) {
+        const char *gn = group_names[g];
+        if (!gn || gn[0] == '\0') continue;
+        if (strcmp(ub->name, gn) == 0) return true;
+        if (strncmp(gn, prefix, prefix_len) == 0 && strcmp(ub->name, gn + prefix_len) == 0) return true;
+    }
+    return false;
+}
+
 int main(int argc, char **argv)
 {
     NOB_GO_REBUILD_URSELF(argc, argv);
@@ -196,6 +213,7 @@ int main(int argc, char **argv)
     }
 
     for (size_t i = 0; i < sizeof(UNIT_BUILDS) / sizeof(UNIT_BUILDS[0]); ++i) {
+        if (!unit_build_matches_selected_groups(&UNIT_BUILDS[i], group_names, group_count)) continue;
         if (!build_and_run_unit_tool(cc, UNIT_BUILDS[i].build_src, UNIT_BUILDS[i].tool_out, coverage)) return 1;
     }
 
