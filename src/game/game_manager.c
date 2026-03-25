@@ -120,11 +120,26 @@ static const char* game_manager_subtitle_for_reason(game_over_reason_t reason)
         .message_count = sizeof(acid_room_subtitles) / sizeof(acid_room_subtitles[0]),
     };
 
+    static const char* const mech_shock_subtitles[] = {
+        "Watch out for the mech. He is SHOCKING.",
+        "You stood too close. The mech noticed.",
+        "Electrical discharge: lethal. Distance: insufficient.",
+        "The mech does not appreciate proximity.",
+        "Next time, respect the charge radius.",
+        "High voltage. No warning label needed.",
+    };
+    static const game_over_message_group_t mech_shock_group = {
+        .messages = mech_shock_subtitles,
+        .message_count = sizeof(mech_shock_subtitles) / sizeof(mech_shock_subtitles[0]),
+    };
+
     switch (reason) {
         case REASON_NONE:
             return NULL;
         case REASON_ACID_ROOM:
             return game_over_pick_message_from_group(&acid_room_group);
+        case REASON_MECH_SHOCK:
+            return game_over_pick_message_from_group(&mech_shock_group);
     }
 
     return NULL;

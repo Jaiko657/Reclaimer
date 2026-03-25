@@ -286,6 +286,23 @@ static void handle_get_perception_process_facts_log(const char* args)
                   perception_process_facts_log_get_enabled() ? "true" : "false");
 }
 
+static void handle_set_ai_log(const char* args)
+{
+    int value = 0;
+    if (sscanf(args, "%d", &value) != 1 || (value != 0 && value != 1)) {
+        dbgcmd_replyf("usage: set ai_log <0|1>\n");
+        return;
+    }
+    ai_debug_set_logging(value != 0);
+    dbgcmd_replyf("ai_log: %s\n", value != 0 ? "on" : "off");
+}
+
+static void handle_get_ai_log(const char* args)
+{
+    (void)args;
+    dbgcmd_replyf("ai_log: %s\n", ai_debug_get_logging() ? "on" : "off");
+}
+
 static void handle_set_direction_test(const char* args)
 {
     int v = 0;
@@ -685,6 +702,8 @@ void debug_command_register_ai_task(void)
     dbgcmd_register_get("perception_process_events_log", handle_get_perception_process_events_log);
     dbgcmd_register_set("perception_process_facts_log", handle_set_perception_process_facts_log);
     dbgcmd_register_get("perception_process_facts_log", handle_get_perception_process_facts_log);
+    dbgcmd_register_set("ai_log", handle_set_ai_log);
+    dbgcmd_register_get("ai_log", handle_get_ai_log);
     dbgcmd_register_set("direction_test", handle_set_direction_test);
     dbgcmd_register_get("direction_test", handle_get_direction_test);
     dbgcmd_register_run("add_perception_event", handle_run_add_perception_event);

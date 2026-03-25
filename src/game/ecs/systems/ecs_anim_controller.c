@@ -15,6 +15,14 @@ static const char* player_anim_prefix_for_holding(player_holding_t holding)
     }
 }
 
+static bool mech_is_charging_action(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_MECH_ACTION)) == 0) return false;
+    const cmp_mech_action_t* action = &cmp_mech_action[idx];
+    return action->action_type == MECH_ACTION_ZAP &&
+           action->attack_phase == MECH_ATTACK_PHASE_BUILDUP;
+}
+
 static bool drone_is_alert_task(ai_task_type_t task)
 {
     switch (task) {
@@ -112,6 +120,8 @@ static void sys_anim_controller_impl(void)
            switching between blue (calm) and red (alerted) based on AI state. */
         bool is_drone = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
                         cmp_ai_role[idx].role == AI_ROLE_DRONE;
+        bool is_mech = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
+                       cmp_ai_role[idx].role == AI_ROLE_MECH;
         bool is_thief = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
                         cmp_ai_role[idx].role == AI_ROLE_THIEF;
 
@@ -123,6 +133,8 @@ static void sys_anim_controller_impl(void)
                 if (drone_is_alert_task(t)) color = "red";
             }
             snprintf(anim_name, ANIM_NAME_MAX, "hover_%s_%s", color, k_dir_suffix[dir]);
+        } else if (is_mech && mech_is_charging_action(idx)) {
+            snprintf(anim_name, ANIM_NAME_MAX, "charging_%s", k_dir_suffix[dir]);
         } else if (is_thief) {
             facing_t side = thief_side_for_anim(idx, v);
             bool is_stealing = ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) &&

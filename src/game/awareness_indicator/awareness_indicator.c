@@ -88,8 +88,10 @@ static void clear_all_slots(void)
 
 static bool mech_report_still_active(int idx)
 {
-    (void)idx;
-    return false;
+    if (idx < 0 || idx >= ECS_MAX_ENTITIES) return false;
+    if (!ecs_alive_idx(idx)) return false;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) == 0) return false;
+    return cmp_ai_task[idx].type == AI_TASK_MECH_GO_TO_REPORT;
 }
 
 static void refresh_anchor_pos(awareness_slot_t* s)

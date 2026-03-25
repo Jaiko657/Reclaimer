@@ -2,12 +2,36 @@
 #include "game/ecs/systems/ecs_ai_task_internal.h"
 #include "game/services/navigation/location_point.h"
 #include "game/ai/task_selection_debug.h"
+#include "game/awareness_indicator/awareness_indicator.h"
 
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/world/world_areas.h"
 
 #define MECH_SEARCH_DURATION_SEC   8.0f
-#define MECH_ENGAGE_STOP_RANGE_PX  40.0f
+
+static bool mech_start_engage_if_visible(int idx, cmp_ai_task_t* task,
+                                         ai_role_global_t* global,
+                                         const cmp_ai_facts_t* facts)
+{
+    if (!facts->sight.visible_now || !facts->sight.visible_target_loc.has_position) {
+        return false;
+    }
+
+    ai_task_mech_engaging_t engage = {
+        .type = AI_TASK_MECH_ENGAGING,
+        .target_loc = facts->sight.visible_target_loc,
+        .lost_track = false,
+        .spotted_fx_played = false,
+        .spotted_fx_timer_sec = 0.0f,
+        .engage_start_pause_sec = 0.0f,
+    };
+    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                       "[%d] mech spotted player, engaging (room=%d)",
+                       idx,
+                       (int)location_area_room_for_graph(&facts->sight.visible_target_loc.area));
+    ai_task_transition(idx, task, global, AI_TASK_MECH_ENGAGING, &engage);
+    return true;
+}
 
 static void mech_clear_report(ai_role_mech_transient_t* tr)
 {
@@ -59,10 +83,14 @@ void ai_task_selection_mech_tick(int idx)
                                    idx,
                                    (int)location_area_room_for_graph(&tr->report_loc.area));
                 ai_task_transition(idx, task, global, AI_TASK_MECH_GO_TO_REPORT, &go);
+                awareness_indicator_push_mech_report(handle_from_index(idx));
             }
             break;
 
         case AI_TASK_MECH_GO_TO_REPORT:
+            if (mech_start_engage_if_visible(idx, task, global, facts)) {
+                break;
+            }
             if (task->mech_go_to_report.arrived) {
                 int search_room = (int)location_area_room_for_graph(&tr->report_loc.area);
                 ai_task_mech_search_report_t search = mech_make_search(search_room);
@@ -75,18 +103,7 @@ void ai_task_selection_mech_tick(int idx)
 
         case AI_TASK_MECH_SEARCH_REPORT:
             /* Player spotted → engage. */
-            if (facts->sight.visible_now && facts->sight.visible_target_loc.has_position) {
-                ai_task_mech_engaging_t engage = {
-                    .type = AI_TASK_MECH_ENGAGING,
-                    .target_loc = facts->sight.visible_target_loc,
-                    .stop_range_px = MECH_ENGAGE_STOP_RANGE_PX,
-                    .lost_track = false,
-                };
-                TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
-                                   "[%d] mech SEARCH_REPORT -> ENGAGING (player seen room=%d)",
-                                   idx,
-                                   (int)location_area_room_for_graph(&facts->sight.visible_target_loc.area));
-                ai_task_transition(idx, task, global, AI_TASK_MECH_ENGAGING, &engage);
+            if (mech_start_engage_if_visible(idx, task, global, facts)) {
                 break;
             }
             /* Search timer expired → go back to sleep. */

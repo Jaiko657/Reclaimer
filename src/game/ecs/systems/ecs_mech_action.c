@@ -2,25 +2,52 @@
 #include "game/ai/ai_debug.h"
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
-#include "engine/services/toast/toast.h"
+#include "engine/core/gfx/gfx.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
+#include "game/game_fx_ids.h"
+#include "game/game_manager.h"
 #include <math.h>
 
-/* Mech action system: runs AFTER task execution to override nav based on action state.
+/* Mech action system: runs AFTER task execution to overlay action state onto the mech.
    Owned by: mech_action component (action state, attack phase)
-   Reads: ai_task + ai_facts (distance/target), pos (freeze position)
-   Writes: mech_action (action state), nav_intent (freeze goal if acting), target velocity (knockback)
+   Reads: ai_task + ai_facts (sight/distance), pos, vel
+   Writes: mech_action (action state), spr fx (highlight during buildup)
 */
 
-/* Attack parameters (hard-coded for now) */
-#define MECH_KNOCKBACK_BUILDUP_TIME   0.3f
-#define MECH_KNOCKBACK_ATTACK_TIME    0.1f
-#define MECH_KNOCKBACK_COOLDOWN_TIME  1.0f
-#define MECH_KNOCKBACK_FORCE          1800.0f
-#define MECH_ATTACK_DISTANCE          100.0f  /* max range to attack from */
-#define MECH_STANDOFF_DISTANCE        50.0f   /* preferred distance to maintain */
+#define MECH_ZAP_BUILDUP_TIME    2.0f
+#define MECH_ZAP_COOLDOWN_TIME   2.0f
+#define MECH_POST_ATTACK_LOCK_TIME 1.0f
+#define MECH_ZAP_RANGE            64.0f
+#define MECH_ZAP_START_RANGE      32.0f
 
-/* Knockback attack state machine */
+static float mech_dist_to_player(int idx, const cmp_ai_facts_t* facts)
+{
+    if (!facts->sight.visible_now) return -1.0f;
+    int tidx = ent_index_checked(facts->sight.visible_target);
+    if (tidx < 0 || (ecs_mask[tidx] & CMP_MASK(CMP_POS)) == 0) return -1.0f;
+    float dx = cmp_pos[tidx].x - cmp_pos[idx].x;
+    float dy = cmp_pos[tidx].y - cmp_pos[idx].y;
+    return sqrtf(dx * dx + dy * dy);
+}
+
+static void mech_clear_highlight(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) == 0) return;
+    cmp_spr[idx].fx.highlighted = false;
+    cmp_spr[idx].fx.front = false;
+}
+
+static void mech_force_stop(ecs_entity_t e, int idx)
+{
+    cmp_nav_plan_clear(e);
+    cmp_nav_intent_clear(e);
+    if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) != 0) {
+        cmp_vel[idx].x = 0.0f;
+        cmp_vel[idx].y = 0.0f;
+    }
+}
+
 static void sys_mech_action_impl(float dt)
 {
     for (int idx = 0; idx < ECS_MAX_ENTITIES; idx++) {
@@ -31,81 +58,86 @@ static void sys_mech_action_impl(float dt)
         cmp_mech_action_t* action = &cmp_mech_action[idx];
         cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
         cmp_position_t* pos = &cmp_pos[idx];
-        // ecs_entity_t e = handle_from_index(idx);
 
-        // float target_dist = -1.0f;
-        //
-        // if (target_dist >= 0.0f && target_dist < MECH_STANDOFF_DISTANCE) {
-        //     cmp_nav_intent_set_goal_world(e, pos->x, pos->y, 0.0f);
-        // }
+        bool is_engaging = (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0
+                           && cmp_ai_task[idx].type == AI_TASK_MECH_ENGAGING;
 
-        /* Phase state machine */
         switch (action->attack_phase) {
             case MECH_ATTACK_PHASE_NOTHING:
-                // if (target_dist >= 0.0f && target_dist < MECH_ATTACK_DISTANCE) {
-                //     action->attack_phase = MECH_ATTACK_PHASE_BUILDUP;
-                //     action->phase_timer = MECH_KNOCKBACK_BUILDUP_TIME;
-                //     action->action_type = MECH_ACTION_KNOCKBACK;
-                //     action->is_acting = true;
-                //
-                //     AI_LOG(AI_LOG_ACTION, "[%d] knockback attack BUILDUP started (dist=%.1f)", idx, target_dist);
-                //     ui_toast(2.0f, "MECH BUILDUP!");
-                // }
+            {
+                float dist = mech_dist_to_player(idx, facts);
+                AI_LOG(AI_LOG_ACTION, "[%d] mech_action NOTHING: engaging=%d dist=%.1f visible=%d",
+                       idx, is_engaging, dist, facts->sight.visible_now);
+                if (is_engaging && dist >= 0.0f && dist <= MECH_ZAP_START_RANGE) {
+                    action->attack_phase = MECH_ATTACK_PHASE_BUILDUP;
+                    action->phase_timer  = MECH_ZAP_BUILDUP_TIME;
+                    action->action_type  = MECH_ACTION_ZAP;
+                    action->is_acting    = true;
+                    AI_LOG(AI_LOG_ACTION, "[%d] zap BUILDUP started (dist=%.1f)", idx, dist);
+                }
                 break;
+            }
 
             case MECH_ATTACK_PHASE_BUILDUP:
+            {
+                mech_force_stop(handle_from_index(idx), idx);
+
+                /* Yellow pulse: oscillates faster as buildup completes */
+                if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) != 0) {
+                    float t = 1.0f - (action->phase_timer / MECH_ZAP_BUILDUP_TIME);
+                    float pulse = 0.5f + 0.5f * sinf(t * 18.0f);
+                    int alpha = (int)(160.0f + 90.0f * pulse);
+                    cmp_spr[idx].fx.highlighted = true;
+                    cmp_spr[idx].fx.front = true;
+                    cmp_spr[idx].fx.highlight_thickness = 3 + (int)(pulse * 1.5f);
+                    cmp_spr[idx].fx.highlight_color = GFX_COLOR(255, 220, 40, alpha);
+                }
+
                 action->phase_timer -= dt;
                 if (action->phase_timer <= 0.0f) {
                     action->attack_phase = MECH_ATTACK_PHASE_ATTACK;
-                    action->phase_timer = MECH_KNOCKBACK_ATTACK_TIME;
-
-                    AI_LOG(AI_LOG_ACTION, "[%d] knockback attack ATTACK started", idx);
-                    ui_toast(2.0f, "MECH HIT!");
+                    action->phase_timer  = 0.1f;
+                    AI_LOG(AI_LOG_ACTION, "[%d] zap DISCHARGE", idx);
                 }
                 break;
+            }
 
             case MECH_ATTACK_PHASE_ATTACK:
-                /* Apply knockback force every frame during attack phase for smooth pushing */
-                if (facts->sight.visible_now) {
-                    int target_idx = ent_index_checked(ecs_find_player());
-                    if (target_idx >= 0 && ecs_alive_idx(target_idx) && (ecs_mask[target_idx] & CMP_MASK(CMP_VEL))) {
-                        float dx = cmp_pos[target_idx].x - pos->x;
-                        float dy = cmp_pos[target_idx].y - pos->y;
-                        float dist = sqrtf(dx * dx + dy * dy);
+            {
+                mech_force_stop(handle_from_index(idx), idx);
+                /* Discharge: one-shot on entry frame */
+                (void)fx_anim_library_spawn(GAME_FX_SHOCK_PULSE, (gfx_vec2){ pos->x, pos->y });
 
-                        if (dist > 0.001f) {
-                            /* Normalize and apply knockback force (scale by dt for smooth accumulation) */
-                            float nx = dx / dist;
-                            float ny = dy / dist;
-                            float impulse = (MECH_KNOCKBACK_FORCE * dt) / MECH_KNOCKBACK_ATTACK_TIME;
-                            cmp_vel[target_idx].x += nx * impulse;
-                            cmp_vel[target_idx].y += ny * impulse;
-
-                            AI_LOG(AI_LOG_ACTION, "[%d] knockback pushing (vel=%.1f, %.1f)",
-                                   idx, cmp_vel[target_idx].x, cmp_vel[target_idx].y);
-                        }
+                int tidx = ent_index_checked(ecs_find_player());
+                if (tidx >= 0 && (ecs_mask[tidx] & CMP_MASK(CMP_POS)) != 0) {
+                    float dx = cmp_pos[tidx].x - pos->x;
+                    float dy = cmp_pos[tidx].y - pos->y;
+                    if (sqrtf(dx * dx + dy * dy) < MECH_ZAP_RANGE) {
+                        game_manager_game_over(REASON_MECH_SHOCK);
                     }
                 }
 
-                action->phase_timer -= dt;
-                if (action->phase_timer <= 0.0f) {
-                    action->attack_phase = MECH_ATTACK_PHASE_COOLDOWN;
-                    action->phase_timer = MECH_KNOCKBACK_COOLDOWN_TIME;
-
-                    AI_LOG(AI_LOG_ACTION, "[%d] knockback attack COOLDOWN started", idx);
-                }
+                mech_clear_highlight(idx);
+                action->attack_phase = MECH_ATTACK_PHASE_COOLDOWN;
+                action->phase_timer  = MECH_ZAP_COOLDOWN_TIME;
                 break;
+            }
 
             case MECH_ATTACK_PHASE_COOLDOWN:
+            {
+                const float unlock_after = MECH_ZAP_COOLDOWN_TIME - MECH_POST_ATTACK_LOCK_TIME;
+                if (action->phase_timer > unlock_after) {
+                    mech_force_stop(handle_from_index(idx), idx);
+                }
                 action->phase_timer -= dt;
                 if (action->phase_timer <= 0.0f) {
                     action->attack_phase = MECH_ATTACK_PHASE_NOTHING;
-                    action->action_type = MECH_ACTION_NONE;
-                    action->is_acting = false;
-
-                    AI_LOG(AI_LOG_ACTION, "[%d] knockback attack COMPLETED", idx);
+                    action->action_type  = MECH_ACTION_NONE;
+                    action->is_acting    = false;
+                    AI_LOG(AI_LOG_ACTION, "[%d] zap COOLDOWN done", idx);
                 }
                 break;
+            }
 
             default:
                 break;

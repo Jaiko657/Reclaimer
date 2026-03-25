@@ -22,6 +22,26 @@ static void set_player_anim_names(ecs_entity_t e)
     ecs_anim_set_names(e, MAX_ANIMS, names);
 }
 
+static void add_anim_default_named(
+    ecs_entity_t e,
+    int frame_w,
+    int frame_h,
+    int anim_count,
+    const int* frames_per_anim,
+    const anim_frame_coord_t* frames,
+    int frame_buffer_width,
+    float fps)
+{
+    bool loops[MAX_ANIMS] = {0};
+    char names[MAX_ANIMS][ANIM_NAME_MAX] = {{0}};
+    int use_anims = anim_count;
+    if (use_anims < 0) use_anims = 0;
+    if (use_anims > MAX_ANIMS) use_anims = MAX_ANIMS;
+    for (int i = 0; i < use_anims; ++i) loops[i] = true;
+    cmp_add_anim(e, frame_w, frame_h, anim_count, frames_per_anim, loops,
+                 frames, frame_buffer_width, fps, names);
+}
+
 void setUp(void)
 {
     CMP_POS = 0;
@@ -66,7 +86,7 @@ void test_cmp_add_anim_sets_fields_and_mask(void)
         [1] = (anim_frame_coord_t){ .col = 3, .row = 4 },
     };
 
-    cmp_add_anim(e, 16, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(e, 16, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
 
     TEST_ASSERT_TRUE(ecs_mask[0] & CMP_MASK(CMP_ANIM));
     TEST_ASSERT_EQUAL_INT(16, cmp_anim[0].frame_w);
@@ -87,7 +107,7 @@ void test_cmp_add_anim_defaults_fps_when_non_positive(void)
         [0] = (anim_frame_coord_t){ .col = 0, .row = 0 },
     };
 
-    cmp_add_anim(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 0.0f);
+    add_anim_default_named(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 0.0f);
 
     TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.1f, cmp_anim[0].frame_duration);
 }
@@ -106,7 +126,7 @@ void test_sys_anim_controller_sets_idle_and_walk_anim(void)
     }
 
     const int frame_buffer_width = 1;
-    cmp_add_anim(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
     set_player_anim_names(player);
     ecs_mask[0] |= CMP_MASK(CMP_VEL);
     cmp_vel[0].facing.facingDir = DIR_EAST;
@@ -135,7 +155,7 @@ void test_sys_anim_controller_uses_grav_gun_anim_names_for_player_holding_state(
     }
 
     const int frame_buffer_width = 1;
-    cmp_add_anim(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(player, 16, 16, MAX_ANIMS, frames_per_anim, frames, frame_buffer_width, 4.0f);
     set_player_anim_names(player);
     ecs_mask[0] |= CMP_MASK(CMP_VEL);
     cmp_vel[0].facing.facingDir = DIR_EAST;
@@ -143,10 +163,16 @@ void test_sys_anim_controller_uses_grav_gun_anim_names_for_player_holding_state(
     cmp_vel[0].y = 0.0f;
     cmp_player[0].currently_holding = PLAYER_HOLDING_GRAV_GUN;
 
-    strncpy(cmp_anim[0].anim_names[10], "grav_gun_idle_e", ANIM_NAME_MAX - 1);
-    cmp_anim[0].anim_names[10][ANIM_NAME_MAX - 1] = '\0';
-    strncpy(cmp_anim[0].anim_names[2], "grav_gun_walk_e", ANIM_NAME_MAX - 1);
-    cmp_anim[0].anim_names[2][ANIM_NAME_MAX - 1] = '\0';
+    char names[MAX_ANIMS][ANIM_NAME_MAX] = {0};
+    for (int n = 0; n < MAX_ANIMS; ++n) {
+        strncpy(names[n], cmp_anim[0].anim_names[n], ANIM_NAME_MAX - 1);
+        names[n][ANIM_NAME_MAX - 1] = '\0';
+    }
+    strncpy(names[10], "grav_gun_idle_e", ANIM_NAME_MAX - 1);
+    names[10][ANIM_NAME_MAX - 1] = '\0';
+    strncpy(names[2], "grav_gun_walk_e", ANIM_NAME_MAX - 1);
+    names[2][ANIM_NAME_MAX - 1] = '\0';
+    ecs_anim_set_names(player, MAX_ANIMS, names);
 
     sys_anim_controller_adapt(0.0f, NULL);
     TEST_ASSERT_EQUAL_INT(10, cmp_anim[0].current_anim);
@@ -168,7 +194,7 @@ void test_sys_anim_controller_ignores_invalid_facing(void)
         [0] = (anim_frame_coord_t){ .col = 0, .row = 0 },
     };
 
-    cmp_add_anim(player, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(player, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
     ecs_anim_set_names(player, 1, (const char [1][ANIM_NAME_MAX]){ "walk_n" });
     ecs_mask[0] |= CMP_MASK(CMP_VEL);
     cmp_vel[0].facing.facingDir = (facing_t)30;
@@ -212,7 +238,7 @@ void test_sys_anim_controller_sets_drone_hover_blue_and_red_variants(void)
         { .col = 3, .row = 0 },
     };
 
-    cmp_add_anim(drone, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
+    add_anim_default_named(drone, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
     ecs_anim_set_names(drone, 4, (const char [4][ANIM_NAME_MAX]){
         "hover_blue_e", "hover_red_e", "hover_blue_n", "hover_red_n"
     });
@@ -257,7 +283,7 @@ void test_sys_anim_controller_sets_non_drone_walk_animation(void)
         { .col = 3, .row = 0 },
     };
 
-    cmp_add_anim(e, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
+    add_anim_default_named(e, 16, 16, 4, frames_per_anim, frames, 1, 4.0f);
     ecs_anim_set_names(e, 4, (const char [4][ANIM_NAME_MAX]){
         "idle_w", "walk_w", "idle_e", "walk_e"
     });
@@ -299,7 +325,7 @@ void test_sys_anim_sprite_advances_frame_and_updates_sprite(void)
         [1] = (anim_frame_coord_t){ .col = 2, .row = 0 },
     };
 
-    cmp_add_anim(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 1.0f);
+    add_anim_default_named(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 1.0f);
     cmp_spr[0].src = gfx_rect_xywh(0.0f, 0.0f, 8.0f, 8.0f);
     ecs_mask[0] |= CMP_MASK(CMP_SPR);
 
@@ -321,8 +347,9 @@ void test_sys_anim_sprite_holds_last_frame_for_non_looping_anim(void)
         [1] = (anim_frame_coord_t){ .col = 2, .row = 0 },
     };
 
-    cmp_add_anim_with_loop(e, 8, 8, 1, frames_per_anim, loops_per_anim,
-                           frames, frame_buffer_width, 1.0f);
+    cmp_add_anim(e, 8, 8, 1, frames_per_anim, loops_per_anim,
+                 frames, frame_buffer_width, 1.0f,
+                 (const char [1][ANIM_NAME_MAX]){ "anim_0" });
     cmp_spr[0].src = gfx_rect_xywh(0.0f, 0.0f, 8.0f, 8.0f);
     ecs_mask[0] |= CMP_MASK(CMP_SPR);
 
@@ -345,7 +372,7 @@ void test_sys_anim_controller_sets_movement_alarm_sensor_anims(void)
         { .col = 4, .row = 0 },
     };
 
-    cmp_add_anim(e, 8, 8, 5, frames_per_anim, frames, 1, 4.0f);
+    add_anim_default_named(e, 8, 8, 5, frames_per_anim, frames, 1, 4.0f);
     ecs_anim_set_names(e, 5, (const char [5][ANIM_NAME_MAX]){
         "sensor_sleep_idle", "sensor_wakeup", "sensor_scan_active", "sensor_alerted", "sensor_cooldown"
     });
@@ -390,11 +417,11 @@ void test_cmp_add_anim_deduplicates_defs(void)
         [1] = (anim_frame_coord_t){ .col = 2, .row = 0 },
     };
 
-    cmp_add_anim(e0, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(e0, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
     const anim_frame_coord_t* def_frames = cmp_anim[0].frames;
     const int* def_counts = cmp_anim[0].frames_per_anim;
 
-    cmp_add_anim(e1, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
+    add_anim_default_named(e1, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 4.0f);
     TEST_ASSERT_EQUAL_PTR(def_frames, cmp_anim[1].frames);
     TEST_ASSERT_EQUAL_PTR(def_counts, cmp_anim[1].frames_per_anim);
 }
@@ -410,7 +437,7 @@ void test_sys_anim_sprite_ignores_invalid_anim_index(void)
         [0] = (anim_frame_coord_t){ .col = 0, .row = 0 },
     };
 
-    cmp_add_anim(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 2.0f);
+    add_anim_default_named(e, 8, 8, 1, frames_per_anim, frames, frame_buffer_width, 2.0f);
     cmp_anim[0].current_anim = 2;
     cmp_anim[0].frame_index = 0;
     cmp_anim[0].current_time = 0.0f;

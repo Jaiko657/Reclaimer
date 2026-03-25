@@ -299,7 +299,7 @@ bool pf_component_anim_build(const prefab_component_t* comp, const pf_override_c
 static void pf_component_anim_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_anim_t* anim = (const pf_component_anim_t*)component;
-    cmp_add_anim_with_loop(
+    cmp_add_anim(
         e,
         anim->frame_w,
         anim->frame_h,
@@ -308,8 +308,8 @@ static void pf_component_anim_apply(ecs_entity_t e, const void* component)
         anim->loops_per_anim,
         anim->frames,
         anim->frame_buffer_width,
-        anim->fps);
-    ecs_anim_set_names(e, anim->anim_count, anim->anim_names);
+        anim->fps,
+        anim->anim_names);
 }
 
 static void pf_component_anim_free_component(void* component)

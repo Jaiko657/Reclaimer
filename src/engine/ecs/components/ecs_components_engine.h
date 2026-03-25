@@ -39,11 +39,15 @@ typedef struct {
     const int* anim_offsets;
     const bool* loops_per_anim;
     const anim_frame_coord_t* frames;
+    const char (*anim_names)[ANIM_NAME_MAX];
+    int anim_name_count;
+    const uint64_t* anim_name_hashes;
+    const uint8_t* anim_name_indices;
+    int anim_name_lookup_cap;
     int current_anim;
     int frame_index;
     float frame_duration;
     float current_time;
-    char anim_names[MAX_ANIMS][ANIM_NAME_MAX];
 } cmp_anim_t;
 
 typedef struct { float hx, hy; } cmp_collider_t;

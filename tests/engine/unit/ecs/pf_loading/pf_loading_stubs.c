@@ -127,16 +127,11 @@ void cmp_add_sprite_path(ecs_entity_t e, const char* path, gfx_rect src, float o
     (void)e; (void)path; (void)src; (void)ox; (void)oy; (void)rotation_deg;
 }
 
-void cmp_add_anim(ecs_entity_t e, int frame_w, int frame_h, int anim_count, const int* frames_per_anim, const anim_frame_coord_t* frames, int frame_buffer_width, float fps)
+void cmp_add_anim(ecs_entity_t e, int frame_w, int frame_h, int anim_count, const int* frames_per_anim, const bool* loops_per_anim, const anim_frame_coord_t* frames, int frame_buffer_width, float fps, const char (*anim_names)[ANIM_NAME_MAX])
 {
     (void)e; (void)frame_w; (void)frame_h; (void)anim_count;
-    (void)frames_per_anim; (void)frames; (void)fps; (void)frame_buffer_width;
-}
-
-void cmp_add_anim_with_loop(ecs_entity_t e, int frame_w, int frame_h, int anim_count, const int* frames_per_anim, const bool* loops_per_anim, const anim_frame_coord_t* frames, int frame_buffer_width, float fps)
-{
-    (void)e; (void)frame_w; (void)frame_h; (void)anim_count;
-    (void)frames_per_anim; (void)loops_per_anim; (void)frames; (void)fps; (void)frame_buffer_width;
+    (void)frames_per_anim; (void)loops_per_anim; (void)frames; (void)fps;
+    (void)frame_buffer_width; (void)anim_names;
 }
 
 

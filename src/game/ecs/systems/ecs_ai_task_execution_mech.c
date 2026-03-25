@@ -1,8 +1,10 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/systems/ecs_ai_task_internal.h"
 #include "game/services/navigation/location_point.h"
+#include "game/game_fx_ids.h"
 
 #include "engine/ecs/core/ecs_core.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "engine/world/world_areas.h"
 
 #include <math.h>
@@ -10,7 +12,57 @@
 #define MECH_ARRIVAL_RADIUS_PX       30.0f
 #define MECH_SEARCH_ROOM_INSET       24.0f
 #define MECH_SEARCH_NAV_FAIL_GIVE_UP 10
-#define MECH_ENGAGE_STOP_RANGE_PX    40.0f
+#define MECH_ENGAGE_STOP_RANGE_PX    32.0f
+#define MECH_ENGAGE_START_PAUSE_SEC   0.3f
+#define MECH_ENGAGE_SPOTTED_FX_SEC   0.45f
+#define MECH_ENGAGE_SPOTTED_PULSE_HZ 7.0f
+
+static void mech_apply_engage_spotted_fx(int idx, ai_task_mech_engaging_t* task, float dt)
+{
+    if (!task) return;
+
+    if (!task->spotted_fx_played) {
+        task->spotted_fx_played = true;
+        task->engage_start_pause_sec = MECH_ENGAGE_START_PAUSE_SEC;
+        task->spotted_fx_timer_sec = 0.0f;
+
+        if ((ecs_mask[idx] & CMP_MASK(CMP_POS)) != 0) {
+            (void)fx_anim_library_spawn(GAME_FX_ALERT, (gfx_vec2){ cmp_pos[idx].x, cmp_pos[idx].y });
+        }
+    } else {
+        task->spotted_fx_timer_sec += dt;
+    }
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) == 0) return;
+
+    const float t = task->spotted_fx_timer_sec / MECH_ENGAGE_SPOTTED_FX_SEC;
+    if (t >= 1.0f) {
+        cmp_spr[idx].fx.highlighted = false;
+        cmp_spr[idx].fx.front = false;
+        cmp_spr[idx].fx.highlight_thickness = 1;
+        cmp_spr[idx].fx.highlight_color = cmp_spr[idx].fx.highlight_base_color;
+        return;
+    }
+
+    const float wave = 0.5f + 0.5f * sinf(task->spotted_fx_timer_sec * 2.0f * 3.14159265358979323846f * MECH_ENGAGE_SPOTTED_PULSE_HZ);
+    const float fade = 1.0f - t;
+    const int alpha = (int)(70.0f + 150.0f * wave * fade);
+
+    cmp_spr[idx].fx.highlighted = true;
+    cmp_spr[idx].fx.front = true;
+    cmp_spr[idx].fx.highlight_thickness = 2 + (int)(wave * 2.0f);
+    cmp_spr[idx].fx.highlight_color = GFX_COLOR(255, 64, 64, alpha);
+}
+
+static void mech_clear_engage_fx(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) == 0) return;
+
+    cmp_spr[idx].fx.highlighted = false;
+    cmp_spr[idx].fx.front = false;
+    cmp_spr[idx].fx.highlight_thickness = 1;
+    cmp_spr[idx].fx.highlight_color = cmp_spr[idx].fx.highlight_base_color;
+}
 
 static void mech_stop(ecs_entity_t e, int idx)
 {
@@ -25,11 +77,14 @@ static void mech_stop(ecs_entity_t e, int idx)
 static void ai_mech_sleep_tick(int idx, ecs_entity_t e)
 {
     mech_stop(e, idx);
+    mech_clear_engage_fx(idx);
 }
 
 static void ai_mech_go_to_report_tick(int idx, ecs_entity_t e,
                                        ai_task_mech_go_to_report_t* task)
 {
+    mech_clear_engage_fx(idx);
+
     if (task->arrived) {
         mech_stop(e, idx);
         return;
@@ -58,6 +113,8 @@ static void ai_mech_search_report_tick(int idx, ecs_entity_t e,
                                         ai_task_mech_search_report_t* task,
                                         float dt)
 {
+    mech_clear_engage_fx(idx);
+
     task->search_timer += dt;
     if (task->search_timer >= task->search_duration_sec) {
         task->search_done = true;
@@ -114,9 +171,19 @@ static void ai_mech_search_report_tick(int idx, ecs_entity_t e,
 }
 
 static void ai_mech_engaging_tick(int idx, ecs_entity_t e,
-                                   ai_task_mech_engaging_t* task)
+                                   ai_task_mech_engaging_t* task,
+                                   float dt)
 {
     const cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
+
+    mech_apply_engage_spotted_fx(idx, task, dt);
+
+    if (task->engage_start_pause_sec > 0.0f) {
+        task->engage_start_pause_sec -= dt;
+        if (task->engage_start_pause_sec < 0.0f) task->engage_start_pause_sec = 0.0f;
+        mech_stop(e, idx);
+        return;
+    }
 
     if (facts->sight.visible_now && facts->sight.visible_target_loc.has_position) {
         task->target_loc = facts->sight.visible_target_loc;
@@ -126,7 +193,7 @@ static void ai_mech_engaging_tick(int idx, ecs_entity_t e,
         if (location_point_resolve_for_nav(&task->target_loc, &rx, &ry)) {
             float dx = rx - cmp_pos[idx].x;
             float dy = ry - cmp_pos[idx].y;
-            float stop_sq = task->stop_range_px * task->stop_range_px;
+            float stop_sq = MECH_ENGAGE_STOP_RANGE_PX * MECH_ENGAGE_STOP_RANGE_PX;
             if (dx * dx + dy * dy <= stop_sq) {
                 mech_stop(e, idx);
             } else {
@@ -183,10 +250,11 @@ void ai_task_execution_mech_tick(int idx, float dt)
             ai_mech_search_report_tick(idx, e, global, &task->mech_search_report, dt);
             break;
         case AI_TASK_MECH_ENGAGING:
-            ai_mech_engaging_tick(idx, e, &task->mech_engaging);
+            ai_mech_engaging_tick(idx, e, &task->mech_engaging, dt);
             break;
         default:
             mech_stop(e, idx);
+            mech_clear_engage_fx(idx);
             break;
     }
 }

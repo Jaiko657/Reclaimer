@@ -73,7 +73,40 @@
     <anim name="idle_nw">
       <frame col="0" row="6"/>
     </anim>
+    <anim name="charging_n" loop="false">
+      <frame col="3" row="3"/>
+      <frame col="4" row="3"/>
+    </anim>
+    <anim name="charging_ne" loop="false">
+      <frame col="3" row="7"/>
+      <frame col="4" row="7"/>
+    </anim>
+    <anim name="charging_e" loop="false">
+      <frame col="3" row="2"/>
+      <frame col="4" row="2"/>
+    </anim>
+    <anim name="charging_se" loop="false">
+      <frame col="3" row="4"/>
+      <frame col="4" row="4"/>
+    </anim>
+    <anim name="charging_s" loop="false">
+      <frame col="3" row="0"/>
+      <frame col="4" row="0"/>
+    </anim>
+    <anim name="charging_sw" loop="false">
+      <frame col="3" row="5"/>
+      <frame col="4" row="5"/>
+    </anim>
+    <anim name="charging_w" loop="false">
+      <frame col="3" row="1"/>
+      <frame col="4" row="1"/>
+    </anim>
+    <anim name="charging_nw" loop="false">
+      <frame col="3" row="6"/>
+      <frame col="4" row="6"/>
+    </anim>
   </component>
+  <component type="MECH_ACTION"/>
   <component type="NAME">
     <property name="value" value="enemy_mech"/>
   </component>

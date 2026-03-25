@@ -349,10 +349,8 @@ static void handle_get_entity_anim(const char* args)
     }
 
     const cmp_anim_t* a = &cmp_anim[i];
-    const char* anim_name = "";
-    if (a->current_anim >= 0 && a->current_anim < a->anim_count) {
-        anim_name = a->anim_names[a->current_anim];
-    }
+    const char* anim_name = ecs_anim_current_name(e);
+    if (!anim_name) anim_name = "";
 
     dbgcmd_replyf(
         "entity_anim: %u:%u -> anim=%d/%d name=\"%s\" frame=%d t=%.3f\n",

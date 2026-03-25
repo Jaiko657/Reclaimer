@@ -65,6 +65,7 @@ typedef enum {
     MECH_ACTION_NONE = 0,
     MECH_ACTION_STOMP,
     MECH_ACTION_KNOCKBACK,
+    MECH_ACTION_ZAP,
 } mech_action_type_t;
 
 typedef enum {
@@ -405,8 +406,10 @@ typedef struct {
 typedef struct {
     ai_task_type_t type; /* AI_TASK_MECH_ENGAGING */
     location_point_t target_loc;   /* last known player position, updated by execution */
-    float stop_range_px;           /* hold position when closer than this to player */
     bool lost_track;               /* execution sets when arrived at last_seen with no sight */
+    bool spotted_fx_played;        /* first-tick alert fx / pulse already fired */
+    float spotted_fx_timer_sec;    /* local pulse timer for the engage flash */
+    float engage_start_pause_sec;  /* one-shot opening pause when engage starts */
 } ai_task_mech_engaging_t;
 
 typedef union {
