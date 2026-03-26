@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="security_system">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/security_system.png" src="0,0,64,32" ox="32" oy="16"/>
+  <component type="COL" hx="12" hy="12"/>
+  <component type="TRIGGER" pad="24" target_mask="PLAYER"/>
+  <component type="BILLBOARD" text="[E] Disable Security" y_offset="-24" linger="0" state="inactive"/>
+  <component type="SECURITY_SYSTEM">
+    <property name="report_forwarding_entity" value="none"/>
+  </component>
+  <component type="NAME">
+    <property name="value" value="security_system"/>
+  </component>
+</prefab>

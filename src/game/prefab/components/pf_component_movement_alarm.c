@@ -63,7 +63,7 @@ static pf_post_spawn_job_result_t movement_alarm_link_base_job(void* raw_ctx)
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
-    const ComponentMask req = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS)
+    const ComponentMask req = CMP_MASK(CMP_SECURITY_NODE) | CMP_MASK(CMP_POS)
                             | CMP_MASK(CMP_PERCEPTION_INBOX);
     if ((ecs_mask[base_idx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
     if ((ecs_mask[alarm_idx] & CMP_MASK(CMP_MOVEMENT_ALARM)) == 0) {

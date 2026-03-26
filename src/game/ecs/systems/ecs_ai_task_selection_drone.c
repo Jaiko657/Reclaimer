@@ -63,7 +63,7 @@ static bool drone_base_reportable(ecs_entity_t base)
 {
     int base_idx = ent_index_checked(base);
     if (base_idx < 0 || !ecs_alive_idx(base_idx)) return false;
-    const ComponentMask need = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS)
+    const ComponentMask need = CMP_MASK(CMP_SECURITY_NODE) | CMP_MASK(CMP_POS)
                              | CMP_MASK(CMP_PERCEPTION_INBOX);
     return (ecs_mask[base_idx] & need) == need;
 }

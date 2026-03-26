@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<prefab name="base_station">
+<prefab name="security_node">
   <component type="POS" override="true"/>
   <component type="SPR" path="assets/images/props and items x1.png" src="0,0,16,16" ox="8" oy="8"/>
   <component type="COL" hx="4" hy="4"/>
-  <component type="AI_BASE">
-    <property name="mech_name" value="none"/>
+  <component type="SECURITY_NODE">
+    <property name="report_forwarding_entity" value="none"/>
   </component>
   <component type="NAME">
-    <property name="value" value="base_station"/>
+    <property name="value" value="security_node"/>
   </component>
 </prefab>

@@ -252,8 +252,17 @@ typedef struct {
 } cmp_ai_role_t;
 
 typedef struct {
-    ecs_entity_t mech_handle;
-} cmp_ai_base_t;
+    ecs_entity_t security_system_handle;
+} cmp_security_node_t;
+
+#define SECURITY_SYSTEM_MAX_MECHS 4
+
+typedef struct {
+    ecs_entity_t mech_handles[SECURITY_SYSTEM_MAX_MECHS];
+    int mech_count;
+    bool is_disabled;
+    float disable_timer;
+} cmp_security_system_t;
 
 /* ── Mech action system — runs after FSM to override nav ── */
 typedef struct {
@@ -614,7 +623,8 @@ extern ecs_component_t CMP_AI_HEARING;
 extern ecs_component_t CMP_AI_PATROL;
 extern ecs_component_t CMP_AI_ROLE;
 extern ecs_component_t CMP_AI_TASK;
-extern ecs_component_t CMP_AI_BASE;
+extern ecs_component_t CMP_SECURITY_NODE;
+extern ecs_component_t CMP_SECURITY_SYSTEM;
 extern ecs_component_t CMP_MECH_ACTION;
 extern ecs_component_t CMP_TARDAS;
 extern ecs_component_t CMP_RESOURCE;
@@ -644,7 +654,8 @@ extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
 extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
 extern cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
-extern cmp_ai_base_t cmp_ai_base[ECS_MAX_ENTITIES];
+extern cmp_security_node_t cmp_security_node[ECS_MAX_ENTITIES];
+extern cmp_security_system_t cmp_security_system[ECS_MAX_ENTITIES];
 extern cmp_mech_action_t cmp_mech_action[ECS_MAX_ENTITIES];
 extern cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
 extern cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
@@ -680,7 +691,8 @@ void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, fl
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
 void cmp_add_ai_role(ecs_entity_t e, ai_role_t role);
 void cmp_add_ai_task(ecs_entity_t e);
-void cmp_add_ai_base(ecs_entity_t e);
+void cmp_add_security_node(ecs_entity_t e);
+void cmp_add_security_system(ecs_entity_t e);
 void cmp_add_mech_action(ecs_entity_t e);
 void cmp_add_tardas(ecs_entity_t e);
 void cmp_add_conveyor(ecs_entity_t e, facing_t direction, float speed, bool block_player_input);

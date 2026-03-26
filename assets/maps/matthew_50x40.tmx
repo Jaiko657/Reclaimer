@@ -885,9 +885,10 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="87" name="metal" x="715.834" y="981.17" width="16" height="16">
+  <object id="87" name="security_system" x="763.834" y="823.17" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
+    <property name="entityprefab" value="../prefabs/security_system.ent"/>
+    <property name="report_forwarding_entity" value="mech"/>
    </properties>
   </object>
   <object id="88" name="plastic" x="878.5" y="980.5" width="16" height="16">
@@ -907,14 +908,14 @@
   </object>
   <object id="92" name="drone" x="742.666" y="992" width="16" height="16">
    <properties>
-    <property name="base_name" value="base"/>
+    <property name="base_name" value="node"/>
     <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
    </properties>
   </object>
-  <object id="93" name="base" x="700" y="832.667" width="16" height="16">
+  <object id="93" name="node" x="705" y="824.667" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/base_station.ent"/>
-    <property name="mech_name" value="mech"/>
+    <property name="entityprefab" value="../prefabs/security_node.ent"/>
+    <property name="report_forwarding_entity" value="security_system"/>
    </properties>
   </object>
   <object id="86" name="mech" x="663.499" y="862.333" width="16" height="16">

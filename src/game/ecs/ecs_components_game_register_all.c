@@ -9,7 +9,7 @@ void ecs_component_ai_hearing_register(void); // from ecs_component_ai_hearing.c
 void ecs_component_ai_patrol_register(void); // from ecs_component_ai_patrol.c
 void ecs_component_ai_role_register(void); // from ecs_component_ai_role.c
 void ecs_component_ai_task_register(void); // from ecs_component_ai_task.c
-void ecs_component_ai_base_register(void); // from ecs_component_ai_base.c
+void ecs_component_security_node_register(void); // from ecs_component_ai_base.c
 void ecs_component_mech_action_register(void); // from ecs_component_mech_action.c
 void ecs_component_tardas_register(void); // from ecs_component_tardas.c
 void ecs_component_opens_door_register(void); // from ecs_component_opens_door.c
@@ -29,6 +29,7 @@ void ecs_component_unloader_register(void); // from ecs_component_unloader.c
 void ecs_component_perception_inbox_register(void); // from ecs_component_perception_inbox.c
 void ecs_component_acid_emitter_register(void); // from ecs_component_acid_emitter.c
 void ecs_component_movement_alarm_register(void); // from ecs_component_movement_alarm.c
+void ecs_component_security_system_register(void); // from ecs_component_security_computer.c
 
 void ecs_components_game_register_all(void)
 {
@@ -41,7 +42,7 @@ void ecs_components_game_register_all(void)
     ecs_component_ai_patrol_register();
     ecs_component_ai_role_register();
     ecs_component_ai_task_register();
-    ecs_component_ai_base_register();
+    ecs_component_security_node_register();
     ecs_component_mech_action_register();
     ecs_component_tardas_register();
     ecs_component_opens_door_register();
@@ -61,4 +62,5 @@ void ecs_components_game_register_all(void)
     ecs_component_perception_inbox_register();
     ecs_component_acid_emitter_register();
     ecs_component_movement_alarm_register();
+    ecs_component_security_system_register();
 }

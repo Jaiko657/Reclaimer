@@ -20,9 +20,14 @@ typedef struct {
 bool pf_component_ai_task_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_task_t* out_cfg);
 
 typedef struct {
-    const char* mech_name;
-} pf_component_ai_base_t;
-bool pf_component_ai_base_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_base_t* out_cfg);
+    const char* report_forwarding_entity_name;
+} pf_component_security_node_t;
+bool pf_component_security_node_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_security_node_t* out_cfg);
+
+typedef struct {
+    const char* report_forwarding_entities; /* CSV of mech entity names */
+} pf_component_security_system_t;
+bool pf_component_security_system_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_security_system_t* out_cfg);
 
 typedef struct {
     float sight_range;
@@ -139,7 +144,8 @@ const pf_component_ops_t* pf_component_unpacker_ops(void);
 const pf_component_ops_t* pf_component_unloader_ops(void);
 const pf_component_ops_t* pf_component_ai_role_ops(void);
 const pf_component_ops_t* pf_component_ai_task_ops(void);
-const pf_component_ops_t* pf_component_ai_base_ops(void);
+const pf_component_ops_t* pf_component_security_node_ops(void);
+const pf_component_ops_t* pf_component_security_system_ops(void);
 const pf_component_ops_t* pf_component_mech_action_ops(void);
 const pf_component_ops_t* pf_component_tardas_ops(void);
 const pf_component_ops_t* pf_component_ai_facts_ops(void);

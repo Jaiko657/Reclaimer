@@ -12,7 +12,7 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_ai_patrol_ops());
     pf_register_set(pf_component_ai_role_ops());
     pf_register_set(pf_component_ai_task_ops());
-    pf_register_set(pf_component_ai_base_ops());
+    pf_register_set(pf_component_security_node_ops());
     pf_register_set(pf_component_mech_action_ops());
     pf_register_set(pf_component_tardas_ops());
     pf_register_set(pf_component_ai_facts_ops());
@@ -33,4 +33,5 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_unloader_ops());
     pf_register_set(pf_component_acid_emitter_ops());
     pf_register_set(pf_component_movement_alarm_ops());
+    pf_register_set(pf_component_security_system_ops());
 }

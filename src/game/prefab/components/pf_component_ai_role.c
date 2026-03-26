@@ -77,7 +77,7 @@ static pf_post_spawn_job_result_t ai_drone_link_base_job(void* raw_ctx)
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
-    const ComponentMask req = CMP_MASK(CMP_AI_BASE) | CMP_MASK(CMP_POS)
+    const ComponentMask req = CMP_MASK(CMP_SECURITY_NODE) | CMP_MASK(CMP_POS)
                             | CMP_MASK(CMP_PERCEPTION_INBOX);
     if ((ecs_mask[bidx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
     if ((ecs_mask[didx] & CMP_MASK(CMP_AI_ROLE)) == 0) return PF_POST_SPAWN_JOB_FAILED;

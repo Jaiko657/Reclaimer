@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="security_node">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/props and items x1.png" src="0,0,32,32" ox="16" oy="16"/>
+  <component type="COL" hx="4" hy="4"/>
+  <component type="SECURITY_NODE">
+    <property name="report_forwarding_entity" value="none"/>
+  </component>
+  <component type="NAME">
+    <property name="value" value="security_node"/>
+  </component>
+</prefab>
