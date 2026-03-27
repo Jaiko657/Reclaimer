@@ -31,6 +31,7 @@ const char* task_selection_task_name(ai_task_type_t task)
         case AI_TASK_MECH_GO_TO_REPORT: return "MECH_GO_TO_REPORT";
         case AI_TASK_MECH_SEARCH_REPORT:return "MECH_SEARCH_REPORT";
         case AI_TASK_MECH_ENGAGING:     return "MECH_ENGAGING";
+        case AI_TASK_MECH_RETURN_HOME:  return "MECH_RETURN_HOME";
         default:                     return "UNKNOWN";
     }
 }

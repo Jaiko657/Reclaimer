@@ -59,6 +59,7 @@ typedef enum {
     AI_TASK_MECH_GO_TO_REPORT,
     AI_TASK_MECH_SEARCH_REPORT,
     AI_TASK_MECH_ENGAGING,
+    AI_TASK_MECH_RETURN_HOME,
 } ai_task_type_t;
 
 typedef enum {
@@ -393,6 +394,7 @@ typedef struct {
 
 typedef struct {
     ai_task_type_t type; /* AI_TASK_MECH_SLEEP */
+    float pulse_phase_sec; /* accumulates while asleep for yellow highlight sine */
 } ai_task_mech_sleep_t;
 
 typedef struct {
@@ -421,6 +423,12 @@ typedef struct {
     float engage_start_pause_sec;  /* one-shot opening pause when engage starts */
 } ai_task_mech_engaging_t;
 
+typedef struct {
+    ai_task_type_t type; /* AI_TASK_MECH_RETURN_HOME */
+    location_point_t home;    /* snapshot from global.home at transition */
+    bool arrived_home;       /* execution sets true within arrival radius */
+} ai_task_mech_return_home_t;
+
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
     ai_task_patrol_t patrol;
@@ -440,6 +448,7 @@ typedef union {
     ai_task_mech_go_to_report_t mech_go_to_report;
     ai_task_mech_search_report_t mech_search_report;
     ai_task_mech_engaging_t mech_engaging;
+    ai_task_mech_return_home_t mech_return_home;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32

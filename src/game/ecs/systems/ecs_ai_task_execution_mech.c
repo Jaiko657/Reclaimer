@@ -16,6 +16,7 @@
 #define MECH_ENGAGE_START_PAUSE_SEC   0.3f
 #define MECH_ENGAGE_SPOTTED_FX_SEC   0.45f
 #define MECH_ENGAGE_SPOTTED_PULSE_HZ 7.0f
+#define MECH_SLEEP_PULSE_HZ          2.2f
 
 static void mech_apply_engage_spotted_fx(int idx, ai_task_mech_engaging_t* task, float dt)
 {
@@ -74,10 +75,66 @@ static void mech_stop(ecs_entity_t e, int idx)
     }
 }
 
-static void ai_mech_sleep_tick(int idx, ecs_entity_t e)
+/* Snap smoothed facing so nav_intent hysteresis does not leave a stale direction. */
+static void mech_snap_facing_south(int idx)
+{
+    if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) == 0) return;
+    cmp_vel[idx].facing.rawDir = DIR_SOUTH;
+    cmp_vel[idx].facing.facingDir = DIR_SOUTH;
+    cmp_vel[idx].facing.candidateDir = DIR_SOUTH;
+    cmp_vel[idx].facing.candidateTime = 0.0f;
+}
+
+static void ai_mech_sleep_tick(int idx, ecs_entity_t e, ai_task_mech_sleep_t* sleep, float dt)
 {
     mech_stop(e, idx);
     mech_clear_engage_fx(idx);
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) != 0) {
+        cmp_phys_body[idx].type = PHYS_STATIC;
+    }
+
+    sleep->pulse_phase_sec += dt;
+
+    if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) == 0) return;
+
+    const float wave = 0.5f + 0.5f * sinf(
+        sleep->pulse_phase_sec * 2.0f * 3.14159265358979323846f * MECH_SLEEP_PULSE_HZ);
+    const int alpha = (int)(120.0f + 105.0f * wave);
+    cmp_spr[idx].fx.highlighted = true;
+    cmp_spr[idx].fx.front = true;
+    cmp_spr[idx].fx.highlight_thickness = 2 + (int)(wave * 2.0f);
+    cmp_spr[idx].fx.highlight_color = GFX_COLOR(255, 220, 40, alpha);
+}
+
+static void ai_mech_return_home_tick(int idx, ecs_entity_t e,
+                                     ai_task_mech_return_home_t* task)
+{
+    mech_clear_engage_fx(idx);
+
+    if (task->arrived_home) {
+        mech_stop(e, idx);
+        return;
+    }
+
+    if (!location_point_strategic_valid(&task->home)) {
+        mech_stop(e, idx);
+        return;
+    }
+
+    cmp_nav_plan_set_goal_with_rule(e, task->home, NAV_GOAL_EXACT_POINT);
+
+    float rx = 0.0f, ry = 0.0f;
+    if (!location_point_resolve_for_nav(&task->home, &rx, &ry)) return;
+
+    float dx = rx - cmp_pos[idx].x;
+    float dy = ry - cmp_pos[idx].y;
+    /* Same epsilon as ai_mech_search_report_tick / nav goal reach: on the point, not a wide radius. */
+    if (dx * dx + dy * dy <= 1.0f) {
+        mech_snap_facing_south(idx);
+        task->arrived_home = true;
+        mech_stop(e, idx);
+    }
 }
 
 static void ai_mech_go_to_report_tick(int idx, ecs_entity_t e,
@@ -241,7 +298,7 @@ void ai_task_execution_mech_tick(int idx, float dt)
 
     switch (task->type) {
         case AI_TASK_MECH_SLEEP:
-            ai_mech_sleep_tick(idx, e);
+            ai_mech_sleep_tick(idx, e, &task->mech_sleep, dt);
             break;
         case AI_TASK_MECH_GO_TO_REPORT:
             ai_mech_go_to_report_tick(idx, e, &task->mech_go_to_report);
@@ -251,6 +308,9 @@ void ai_task_execution_mech_tick(int idx, float dt)
             break;
         case AI_TASK_MECH_ENGAGING:
             ai_mech_engaging_tick(idx, e, &task->mech_engaging, dt);
+            break;
+        case AI_TASK_MECH_RETURN_HOME:
+            ai_mech_return_home_tick(idx, e, &task->mech_return_home);
             break;
         default:
             mech_stop(e, idx);

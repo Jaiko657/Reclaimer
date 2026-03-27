@@ -130,10 +130,21 @@ void ai_task_transition(int idx, cmp_ai_task_t* task,
             case AI_TASK_MECH_ENGAGING:
                 next.mech_engaging = *(const ai_task_mech_engaging_t*)task_data;
                 break;
+            case AI_TASK_MECH_RETURN_HOME:
+                next.mech_return_home = *(const ai_task_mech_return_home_t*)task_data;
+                break;
             case AI_TASK_NONE:
             default:
                 break;
         }
+    }
+
+    /* Mech sleep forces PHYS_STATIC in execution; restore prefab default when waking. */
+    if (cmp_ai_role[idx].role == AI_ROLE_MECH
+        && task->type == AI_TASK_MECH_SLEEP
+        && target_task != AI_TASK_MECH_SLEEP
+        && (ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) != 0) {
+        cmp_phys_body[idx].type = cmp_phys_body[idx].default_type;
     }
 
     next.type = target_task;

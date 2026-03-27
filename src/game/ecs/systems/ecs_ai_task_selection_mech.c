@@ -9,6 +9,13 @@
 
 #define MECH_SEARCH_DURATION_SEC   8.0f
 
+static void ai_init_home_if_needed(int idx, ai_role_global_t* global)
+{
+    if (global->home_initialized) return;
+    global->home = location_point_from_world(cmp_pos[idx].x, cmp_pos[idx].y);
+    global->home_initialized = true;
+}
+
 static bool mech_start_engage_if_visible(int idx, cmp_ai_task_t* task,
                                          ai_role_global_t* global,
                                          const cmp_ai_facts_t* facts)
@@ -53,12 +60,23 @@ static ai_task_mech_search_report_t mech_make_search(int search_room)
     };
 }
 
+static ai_task_mech_return_home_t mech_make_return_home(const ai_role_global_t* global)
+{
+    return (ai_task_mech_return_home_t){
+        .type = AI_TASK_MECH_RETURN_HOME,
+        .home = global->home,
+        .arrived_home = false,
+    };
+}
+
 void ai_task_selection_mech_tick(int idx)
 {
     cmp_ai_task_t* task = &cmp_ai_task[idx];
     ai_role_global_t* global = &cmp_ai_role[idx].global;
     ai_role_mech_transient_t* tr = &cmp_ai_role[idx].transient.mech;
     const cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
+
+    ai_init_home_if_needed(idx, global);
 
     if (task->type == AI_TASK_NONE) {
         ai_task_mech_sleep_t sleep = { .type = AI_TASK_MECH_SLEEP };
@@ -106,12 +124,49 @@ void ai_task_selection_mech_tick(int idx)
             if (mech_start_engage_if_visible(idx, task, global, facts)) {
                 break;
             }
-            /* Search timer expired → go back to sleep. */
+            /* Search timer expired → walk home, then sleep. */
             if (task->mech_search_report.search_done) {
+                mech_clear_report(tr);
+                if (global->home_initialized
+                    && location_point_strategic_valid(&global->home)) {
+                    ai_task_mech_return_home_t ret = mech_make_return_home(global);
+                    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                                       "[%d] mech SEARCH_REPORT -> RETURN_HOME (search complete)", idx);
+                    ai_task_transition(idx, task, global, AI_TASK_MECH_RETURN_HOME, &ret);
+                } else {
+                    ai_task_mech_sleep_t sleep = { .type = AI_TASK_MECH_SLEEP };
+                    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                                       "[%d] mech SEARCH_REPORT -> SLEEP (search complete, no home)", idx);
+                    ai_task_transition(idx, task, global, AI_TASK_MECH_SLEEP, &sleep);
+                }
+            }
+            break;
+
+        case AI_TASK_MECH_RETURN_HOME:
+            if (mech_start_engage_if_visible(idx, task, global, facts)) {
+                break;
+            }
+            if (facts->report.reported_now && location_point_strategic_valid(&facts->report.report_loc)) {
+                tr->has_report = true;
+                tr->report_loc = facts->report.report_loc;
+                ai_task_mech_go_to_report_t go = {
+                    .type = AI_TASK_MECH_GO_TO_REPORT,
+                    .report_loc = tr->report_loc,
+                    .arrived = false,
+                };
+                TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                                   "[%d] mech RETURN_HOME -> GO_TO_REPORT (new report, room=%d)",
+                                   idx,
+                                   (int)location_area_room_for_graph(&tr->report_loc.area));
+                ai_task_transition(idx, task, global, AI_TASK_MECH_GO_TO_REPORT, &go);
+                awareness_indicator_push_mech_report(handle_from_index(idx));
+                break;
+            }
+            if (task->mech_return_home.arrived_home) {
                 ai_task_mech_sleep_t sleep = { .type = AI_TASK_MECH_SLEEP };
                 mech_clear_report(tr);
                 TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
-                                   "[%d] mech SEARCH_REPORT -> SLEEP (search complete)", idx);
+                                   "[%d] mech RETURN_HOME -> SLEEP (arrived)", idx);
                 ai_task_transition(idx, task, global, AI_TASK_MECH_SLEEP, &sleep);
             }
             break;

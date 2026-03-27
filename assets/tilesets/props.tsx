@@ -42,6 +42,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="7" duration="1550"/>
+   <frame tileid="8" duration="100"/>
+   <frame tileid="9" duration="100"/>
+   <frame tileid="10" duration="100"/>
+  </animation>
  </tile>
  <tile id="12">
   <properties>
@@ -201,6 +207,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="48" duration="1550"/>
+   <frame tileid="49" duration="100"/>
+   <frame tileid="50" duration="100"/>
+   <frame tileid="51" duration="100"/>
+  </animation>
  </tile>
  <tile id="53">
   <properties>
@@ -253,6 +265,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="58" duration="1555"/>
+   <frame tileid="59" duration="100"/>
+   <frame tileid="60" duration="100"/>
+   <frame tileid="61" duration="100"/>
+  </animation>
  </tile>
  <tile id="63">
   <properties>
@@ -425,11 +443,23 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="96" duration="1555"/>
+   <frame tileid="98" duration="110"/>
+   <frame tileid="100" duration="100"/>
+   <frame tileid="102" duration="100"/>
+  </animation>
  </tile>
  <tile id="105">
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="97" duration="1555"/>
+   <frame tileid="99" duration="110"/>
+   <frame tileid="101" duration="100"/>
+   <frame tileid="103" duration="100"/>
+  </animation>
  </tile>
  <tile id="106">
   <properties>
@@ -641,6 +671,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="144" duration="200"/>
+   <frame tileid="145" duration="200"/>
+   <frame tileid="146" duration="200"/>
+   <frame tileid="147" duration="200"/>
+  </animation>
  </tile>
  <tile id="149">
   <properties>
@@ -773,6 +809,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="168" duration="200"/>
+   <frame tileid="169" duration="200"/>
+   <frame tileid="170" duration="200"/>
+   <frame tileid="171" duration="200"/>
+  </animation>
  </tile>
  <tile id="173">
   <properties>
@@ -901,6 +943,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="192" duration="200"/>
+   <frame tileid="193" duration="200"/>
+   <frame tileid="194" duration="200"/>
+   <frame tileid="195" duration="200"/>
+  </animation>
  </tile>
  <tile id="197">
   <properties>
@@ -1019,6 +1067,12 @@
   <properties>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="216" duration="200"/>
+   <frame tileid="217" duration="200"/>
+   <frame tileid="218" duration="200"/>
+   <frame tileid="219" duration="200"/>
+  </animation>
  </tile>
  <tile id="221">
   <properties>
