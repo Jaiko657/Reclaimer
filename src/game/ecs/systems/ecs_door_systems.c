@@ -305,7 +305,7 @@ static void sys_doors_tick(float dt)
             t_ms = (float)primary_total;
         }
 
-        if (d->locked) {
+        if (d->locked && d->state == DOOR_CLOSED) {
             door_apply_locked_frame(d, DOOR_LOCKED_FRAME_INDEX);
         } else {
             door_apply_state(d, t_ms, play_forward);
