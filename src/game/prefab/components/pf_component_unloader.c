@@ -3,6 +3,7 @@
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/prefab/loading/pf_post_spawn_jobs.h"
 #include "engine/core/logger/logger.h"
+#include <stdio.h>
 #include <string.h>
 
 typedef struct {
@@ -10,22 +11,33 @@ typedef struct {
     char unpacker_name[64];
 } unloader_link_job_ctx_t;
 
-static pf_post_spawn_job_result_t unloader_link_job(void* raw_ctx)
+static pf_post_spawn_job_result_t unloader_link_job(void* raw_ctx,
+                                                     char* out_reason,
+                                                     size_t out_reason_size)
 {
     unloader_link_job_ctx_t* ctx = (unloader_link_job_ctx_t*)raw_ctx;
-    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ctx) {
+        snprintf(out_reason, out_reason_size, "missing job context");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if (!ecs_alive_handle(ctx->unloader)) return PF_POST_SPAWN_JOB_DONE;
 
     ecs_entity_t unpacker = ecs_null();
     if (!name_entity_map_get(ctx->unpacker_name, &unpacker)) {
+        snprintf(out_reason, out_reason_size,
+                 "unpacker_name '%s' could not be resolved", ctx->unpacker_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
     int uidx = ent_index_checked(ctx->unloader);
     int pidx = ent_index_checked(unpacker);
     if (uidx < 0 || pidx < 0 || !ecs_alive_idx(uidx) || !ecs_alive_idx(pidx)) {
+        snprintf(out_reason, out_reason_size,
+                 "unloader/unpacker entities not ready for '%s'", ctx->unpacker_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
     if ((ecs_mask[pidx] & CMP_MASK(CMP_UNPACKER)) == 0) {
+        snprintf(out_reason, out_reason_size,
+                 "target '%s' missing CMP_UNPACKER", ctx->unpacker_name);
         return PF_POST_SPAWN_JOB_FAILED;
     }
 

@@ -5,6 +5,7 @@
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "game/ecs/ecs_game.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #define MOVEMENT_ALARM_DEFAULT_WARMUP_SEC 0.45f
@@ -45,14 +46,21 @@ typedef struct {
     char base_name[64];
 } movement_alarm_link_base_ctx_t;
 
-static pf_post_spawn_job_result_t movement_alarm_link_base_job(void* raw_ctx)
+static pf_post_spawn_job_result_t movement_alarm_link_base_job(void* raw_ctx,
+                                                                char* out_reason,
+                                                                size_t out_reason_size)
 {
     movement_alarm_link_base_ctx_t* ctx = (movement_alarm_link_base_ctx_t*)raw_ctx;
-    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ctx) {
+        snprintf(out_reason, out_reason_size, "missing job context");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if (!ecs_alive_handle(ctx->alarm)) return PF_POST_SPAWN_JOB_DONE;
 
     ecs_entity_t base = ecs_null();
     if (!name_entity_map_get(ctx->base_name, &base)) {
+        snprintf(out_reason, out_reason_size,
+                 "base_name '%s' could not be resolved", ctx->base_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
@@ -60,13 +68,20 @@ static pf_post_spawn_job_result_t movement_alarm_link_base_job(void* raw_ctx)
     int base_idx = ent_index_checked(base);
     if (alarm_idx < 0 || base_idx < 0 ||
         !ecs_alive_idx(alarm_idx) || !ecs_alive_idx(base_idx)) {
+        snprintf(out_reason, out_reason_size,
+                 "alarm/base entities not ready for base_name '%s'", ctx->base_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
     const ComponentMask req = CMP_MASK(CMP_SECURITY_NODE) | CMP_MASK(CMP_POS)
                             | CMP_MASK(CMP_PERCEPTION_INBOX);
-    if ((ecs_mask[base_idx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
+    if ((ecs_mask[base_idx] & req) != req) {
+        snprintf(out_reason, out_reason_size,
+                 "base '%s' missing required components", ctx->base_name);
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if ((ecs_mask[alarm_idx] & CMP_MASK(CMP_MOVEMENT_ALARM)) == 0) {
+        snprintf(out_reason, out_reason_size, "alarm missing CMP_MOVEMENT_ALARM");
         return PF_POST_SPAWN_JOB_FAILED;
     }
 

@@ -3,6 +3,7 @@
 #include "engine/core/logger/logger.h"
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/prefab/loading/pf_post_spawn_jobs.h"
+#include <stdio.h>
 #include <string.h>
 
 #define SS_CSV_BUF_LEN 256
@@ -12,10 +13,15 @@ typedef struct {
     char report_forwarding_entities[SS_CSV_BUF_LEN];
 } ss_link_mechs_ctx_t;
 
-static pf_post_spawn_job_result_t ss_link_mechs_job(void* raw_ctx)
+static pf_post_spawn_job_result_t ss_link_mechs_job(void* raw_ctx,
+                                                     char* out_reason,
+                                                     size_t out_reason_size)
 {
     ss_link_mechs_ctx_t* ctx = (ss_link_mechs_ctx_t*)raw_ctx;
-    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ctx) {
+        snprintf(out_reason, out_reason_size, "missing job context");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if (!ecs_alive_handle(ctx->security_system)) return PF_POST_SPAWN_JOB_DONE;
 
     int ssidx = ent_index_checked(ctx->security_system);
@@ -42,15 +48,22 @@ static pf_post_spawn_job_result_t ss_link_mechs_job(void* raw_ctx)
                      SECURITY_SYSTEM_MAX_MECHS, token);
             } else {
                 ecs_entity_t mech = ecs_null();
-                if (!name_entity_map_get(token, &mech)) return PF_POST_SPAWN_JOB_NOT_READY;
+                if (!name_entity_map_get(token, &mech)) {
+                    snprintf(out_reason, out_reason_size,
+                             "report_forwarding_entity '%s' could not be resolved", token);
+                    return PF_POST_SPAWN_JOB_NOT_READY;
+                }
 
                 int midx = ent_index_checked(mech);
-                if (midx < 0 || !ecs_alive_idx(midx)) return PF_POST_SPAWN_JOB_NOT_READY;
+                if (midx < 0 || !ecs_alive_idx(midx)) {
+                    snprintf(out_reason, out_reason_size,
+                             "resolved mech '%s' is not ready", token);
+                    return PF_POST_SPAWN_JOB_NOT_READY;
+                }
 
                 if ((ecs_mask[midx] & CMP_MASK(CMP_PERCEPTION_INBOX)) == 0) {
-                    LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
-                         "SECURITY_SYSTEM: mech '%s' missing CMP_PERCEPTION_INBOX",
-                         token);
+                    snprintf(out_reason, out_reason_size,
+                             "mech '%s' missing CMP_PERCEPTION_INBOX", token);
                     return PF_POST_SPAWN_JOB_FAILED;
                 }
 

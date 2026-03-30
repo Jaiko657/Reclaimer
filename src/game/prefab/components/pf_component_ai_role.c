@@ -4,6 +4,7 @@
 #include "engine/services/name_entity_map/name_entity_map.h"
 #include "engine/prefab/loading/pf_post_spawn_jobs.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static bool parse_ai_role(const char* role_str, ai_role_t* out_role)
@@ -60,27 +61,43 @@ typedef struct {
     char         base_name[64];
 } ai_drone_link_base_ctx_t;
 
-static pf_post_spawn_job_result_t ai_drone_link_base_job(void* raw_ctx)
+static pf_post_spawn_job_result_t ai_drone_link_base_job(void* raw_ctx,
+                                                          char* out_reason,
+                                                          size_t out_reason_size)
 {
     ai_drone_link_base_ctx_t* ctx = (ai_drone_link_base_ctx_t*)raw_ctx;
-    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ctx) {
+        snprintf(out_reason, out_reason_size, "missing job context");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if (!ecs_alive_handle(ctx->drone)) return PF_POST_SPAWN_JOB_DONE;
 
     ecs_entity_t base = ecs_null();
     if (!name_entity_map_get(ctx->base_name, &base)) {
+        snprintf(out_reason, out_reason_size,
+                 "base_name '%s' could not be resolved", ctx->base_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
     int didx = ent_index_checked(ctx->drone);
     int bidx = ent_index_checked(base);
     if (didx < 0 || bidx < 0 || !ecs_alive_idx(didx) || !ecs_alive_idx(bidx)) {
+        snprintf(out_reason, out_reason_size,
+                 "drone/base entities not ready for base_name '%s'", ctx->base_name);
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
     const ComponentMask req = CMP_MASK(CMP_SECURITY_NODE) | CMP_MASK(CMP_POS)
                             | CMP_MASK(CMP_PERCEPTION_INBOX);
-    if ((ecs_mask[bidx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
-    if ((ecs_mask[didx] & CMP_MASK(CMP_AI_ROLE)) == 0) return PF_POST_SPAWN_JOB_FAILED;
+    if ((ecs_mask[bidx] & req) != req) {
+        snprintf(out_reason, out_reason_size,
+                 "base '%s' missing required components", ctx->base_name);
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
+    if ((ecs_mask[didx] & CMP_MASK(CMP_AI_ROLE)) == 0) {
+        snprintf(out_reason, out_reason_size, "drone missing CMP_AI_ROLE");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
 
     /* The role's transient memory is the canonical owner of `base`; tasks
        read it, EMP recovery preserves it, and prefab linking stamps it here. */

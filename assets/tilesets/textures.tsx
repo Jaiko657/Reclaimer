@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="textures" tilewidth="32" tileheight="32" tilecount="851" columns="37">
+<tileset version="1.10" tiledversion="1.12.0" name="textures" tilewidth="32" tileheight="32" tilecount="851" columns="37">
  <image source="../images/tileset x1.png" width="1184" height="736"/>
  <tile id="2">
   <properties>
@@ -335,6 +335,21 @@
   </properties>
  </tile>
  <tile id="342">
+  <properties>
+   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+  </properties>
+ </tile>
+ <tile id="345">
+  <properties>
+   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+  </properties>
+ </tile>
+ <tile id="346">
+  <properties>
+   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+  </properties>
+ </tile>
+ <tile id="347">
   <properties>
    <property name="collider" value="[1111],[1111],[1111],[0000]"/>
   </properties>

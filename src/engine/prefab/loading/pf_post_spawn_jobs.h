@@ -9,7 +9,8 @@ typedef enum {
     PF_POST_SPAWN_JOB_FAILED
 } pf_post_spawn_job_result_t;
 
-typedef pf_post_spawn_job_result_t (*pf_post_spawn_job_fn)(void* ctx);
+#define PF_POST_SPAWN_JOB_REASON_MAX 160
+typedef pf_post_spawn_job_result_t (*pf_post_spawn_job_fn)(void* ctx, char* out_reason, size_t out_reason_size);
 
 typedef enum {
     PF_POST_SPAWN_JOB_OPTS_NONE       = 0u,

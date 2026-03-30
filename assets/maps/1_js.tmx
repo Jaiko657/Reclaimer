@@ -1,0 +1,554 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="32" height="32" tilewidth="32" tileheight="32" infinite="0" nextlayerid="8" nextobjectid="46">
+ <tileset firstgid="1" source="../tilesets/textures.tsx"/>
+ <tileset firstgid="852" source="../tilesets/props.tsx"/>
+ <layer id="1" name="background" width="32" height="32">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,70,107,70,72,72,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,
+0,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,0,0,0,0,0,0,0,0,71,0,0,0,0,0,
+0,0,0,0,71,71,0,0,0,71,71,0,0,0,0,72,72,72,0,0,0,0,0,0,0,72,72,72,72,0,0,0,
+0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,0,0,0,0,0,0,0,72,72,72,72,0,0,0,
+0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,
+0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,
+0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,
+0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,
+0,0,0,0,71,71,0,0,0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,
+0,72,72,72,72,72,72,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,71,71,0,0,0,0,0,
+0,72,72,72,72,72,72,0,0,0,0,0,0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,
+0,72,72,72,72,72,72,0,0,0,72,72,72,72,72,72,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,
+0,72,72,72,72,72,72,0,0,0,72,72,72,72,72,72,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,
+0,72,72,72,72,72,72,0,0,0,72,72,72,72,72,72,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,
+0,72,72,72,72,72,72,0,0,0,72,72,72,72,72,72,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,0,
+0,0,0,71,71,0,0,0,0,0,72,72,72,72,72,72,0,0,0,0,72,72,72,72,72,72,0,71,71,0,0,0,
+0,0,72,72,72,72,72,0,0,0,0,0,71,71,0,0,0,0,0,0,0,0,0,0,0,0,72,72,72,72,72,0,
+0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,
+0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,
+0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,72,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="walls" width="32" height="32">
+  <properties>
+   <property name="collision" value="true"/>
+  </properties>
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,3,6,6,6,6,346,347,348,6,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,76,0,0,0,0,0,0,0,0,46,6,6,6,6,6,6,6,6,6,9,0,0,0,0,
+0,0,0,0,0,0,0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,0,0,0,0,0,0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,3,6,6,6,6,9,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,76,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,76,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,76,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,0,
+0,76,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,342,6,6,6,6,6,6,6,4,1332,378,9,0,0,0,
+0,373,6,4,1212,1213,378,6,374,1212,1213,6,6,8,6,336,0,84,0,0,0,0,0,0,0,76,0,0,84,0,0,0,
+0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,224,6,378,6,6,6,6,6,6,6,40,0,0,84,0,0,0,
+0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,
+0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,
+0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,
+0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,76,0,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,
+0,3,6,374,1212,1213,8,6,6,6,6,6,6,379,0,373,336,0,0,0,0,0,0,0,0,0,0,0,84,0,0,0,
+0,76,0,0,0,0,84,0,0,0,0,0,0,0,0,0,373,6,6,6,4,6,6,6,6,1212,1213,6,378,6,9,0,
+0,76,0,0,0,0,84,0,0,0,3,6,6,6,6,9,0,0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,
+0,76,0,0,0,0,84,0,0,0,76,0,0,0,0,84,0,0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,
+0,76,0,0,0,0,84,0,0,0,76,0,0,0,0,84,0,0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,
+0,76,0,0,0,0,84,0,0,0,76,0,0,0,0,84,0,0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,
+0,76,0,0,0,0,84,0,0,0,76,0,0,0,0,84,0,0,0,0,76,0,0,0,0,0,0,0,0,0,84,0,
+0,373,4,1212,1213,6,232,0,0,0,76,0,0,0,0,84,0,0,0,0,76,0,0,0,0,342,6,1212,1213,6,232,0,
+0,0,76,0,0,0,46,6,6,6,374,6,1212,1213,6,378,6,6,6,6,374,6,6,6,6,379,0,0,0,0,84,0,
+0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,
+0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,
+0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,
+0,0,373,6,6,6,6,6,336,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,0,
+0,0,0,0,0,0,0,0,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,342,6,6,6,6,6,379,0,
+0,0,0,0,0,0,0,0,373,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,379,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="3" name="decoration_door_trim" width="32" height="32">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,448,0,822,453,0,0,0,
+0,0,0,448,0,0,822,0,818,0,0,450,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,834,0,0,468,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,466,0,0,466,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,20,0,0,22,248,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,22,0,0,22,248,0,
+0,0,0,0,0,0,0,0,0,0,0,22,0,0,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="7" name="decoration_mech_trim" width="32" height="32">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,463,466,469,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="6" name="decoration_mech_containers" width="32" height="32">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,1048,0,1048,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,1072,0,1072,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="4" name="Areas" visible="0">
+  <object id="1" x="64" y="736" width="160" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="2" x="224" y="768" width="32" height="96">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="3" x="256" y="768" width="544" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="4" x="800" y="768" width="32" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="5" x="832" y="736" width="160" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+  <object id="6" x="320" y="576" width="192" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="1"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="deadend"/>
+   </properties>
+  </object>
+  <object id="7" x="640" y="544" width="192" height="192">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="7"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="8" x="832" y="544" width="160" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="7"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="9" x="32" y="512" width="192" height="192">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="3"/>
+    <property name="distance_from_start" type="int" value="1"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="12"/>
+    <property name="room_color" value="Red"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="10" x="480" y="352" width="32" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="4"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="6"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="11" x="512" y="352" width="288" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="4"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="6"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="12" x="800" y="288" width="128" height="224">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="4"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="6"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="13" x="96" y="320" width="352" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="5"/>
+    <property name="distance_from_start" type="int" value="2"/>
+    <property name="door_count" type="int" value="3"/>
+    <property name="importance" type="float" value="17"/>
+    <property name="room_color" value="Orange"/>
+    <property name="room_type" value="junction"/>
+   </properties>
+  </object>
+  <object id="14" x="32" y="160" width="192" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="6"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="1"/>
+    <property name="importance" type="float" value="0"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="deadend"/>
+   </properties>
+  </object>
+  <object id="15" x="256" y="32" width="224" height="256">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="7"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="7"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="16" x="480" y="32" width="96" height="288">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="7"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="7"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="17" x="576" y="64" width="320" height="192">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="7"/>
+    <property name="distance_from_start" type="int" value="3"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="7"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="corridor"/>
+   </properties>
+  </object>
+  <object id="18" x="832" y="256" width="32" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="4"/>
+    <property name="room_b" value="7"/>
+   </properties>
+  </object>
+  <object id="19" x="128" y="288" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="5"/>
+    <property name="room_b" value="6"/>
+   </properties>
+  </object>
+  <object id="20" x="288" y="288" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="5"/>
+    <property name="room_b" value="7"/>
+   </properties>
+  </object>
+  <object id="21" x="128" y="480" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="3"/>
+    <property name="room_b" value="5"/>
+   </properties>
+  </object>
+  <object id="22" x="800" y="512" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="2"/>
+    <property name="room_b" value="4"/>
+   </properties>
+  </object>
+  <object id="23" x="96" y="704" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="0"/>
+    <property name="room_b" value="3"/>
+   </properties>
+  </object>
+  <object id="24" x="864" y="704" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="0"/>
+    <property name="room_b" value="2"/>
+   </properties>
+  </object>
+  <object id="25" x="384" y="736" width="64" height="32">
+   <properties>
+    <property name="AreaType" value="door"/>
+    <property name="room_a" value="0"/>
+    <property name="room_b" value="1"/>
+   </properties>
+  </object>
+  <object id="40" name="mech_room_3" x="673" y="340" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="entities">
+  <object id="26" name="door_entity_4_7-a" x="832" y="256" width="32" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="26,8"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="27" name="door_entity_5_6-a" x="128" y="288" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="4,9;5,9"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="28" name="door_entity_5_7-a" x="288" y="288" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="9,9;10,9"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="29" name="door_entity_3_5-a" x="128" y="480" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="4,15;5,15"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="30" name="door_entity_2_4-a" x="800" y="512" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="25,16;26,16"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="31" name="door_entity_0_3-a" x="96" y="704" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="3,22;4,22"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="32" name="door_entity_0_2-a" x="864" y="704" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="27,22;28,22"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="33" name="door_entity_0_1-a" x="384" y="736" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="12,23;13,23"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="35" name="security_system_room_7" x="304.5" y="24" width="32" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/security_system.ent"/>
+    <property name="report_forwarding_entity" value="mech_room_7"/>
+   </properties>
+  </object>
+  <object id="36" name="drone_room_3" x="72.5" y="522.5" width="16" height="16">
+   <properties>
+    <property name="base_name" value="security_node_room_3"/>
+    <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
+   </properties>
+  </object>
+  <object id="37" name="security_node_room_3" x="64" y="512" width="32" height="2">
+   <properties>
+    <property name="entityprefab" value="../prefabs/security_node.ent"/>
+    <property name="report_forwarding_entity" value="security_system_room_7"/>
+   </properties>
+  </object>
+  <object id="38" name="thief_room_6" x="126" y="213" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_thief.ent"/>
+   </properties>
+  </object>
+  <object id="39" name="thief_room_1" x="392" y="616" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_thief.ent"/>
+   </properties>
+  </object>
+  <object id="41" name="mech_room_7" x="456.5" y="40.5" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
+   </properties>
+  </object>
+  <object id="43" name="drone_room_2" x="936.5" y="554.5" width="16" height="16">
+   <properties>
+    <property name="base_name" value="security_node_room_2"/>
+    <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
+   </properties>
+  </object>
+  <object id="44" name="security_node_room_2" x="928" y="544" width="32" height="2">
+   <properties>
+    <property name="entityprefab" value="../prefabs/security_node.ent"/>
+    <property name="report_forwarding_entity" value="security_system_room_7"/>
+   </properties>
+  </object>
+  <object id="45" name="player" x="73.4545" y="551.818" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/player.ent"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

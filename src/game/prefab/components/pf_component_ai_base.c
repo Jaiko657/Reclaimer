@@ -8,6 +8,7 @@
 
 typedef struct {
     ecs_entity_t node;
+    char node_name[64];
     char report_forwarding_entity[64];
 } security_node_link_job_ctx_t;
 
@@ -17,25 +18,44 @@ static bool security_node_target_name_is_none(const char* name)
     return strcmp(name, "none") == 0;
 }
 
-static pf_post_spawn_job_result_t security_node_link_security_system_job(void* raw_ctx)
+static pf_post_spawn_job_result_t security_node_link_security_system_job(void* raw_ctx,
+                                                                         char* out_reason,
+                                                                         size_t out_reason_size)
 {
     security_node_link_job_ctx_t* ctx = (security_node_link_job_ctx_t*)raw_ctx;
-    if (!ctx) return PF_POST_SPAWN_JOB_FAILED;
+    if (!ctx) {
+        snprintf(out_reason, out_reason_size, "missing job context");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
     if (!ecs_alive_handle(ctx->node)) return PF_POST_SPAWN_JOB_DONE;
 
     ecs_entity_t ss = ecs_null();
     if (!name_entity_map_get(ctx->report_forwarding_entity, &ss)) {
+        snprintf(out_reason, out_reason_size,
+                 "report_forwarding_entity '%s' could not be resolved for entity '%s'",
+                 ctx->report_forwarding_entity,
+                 ctx->node_name[0] ? ctx->node_name : "(unnamed)");
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
     int nidx = ent_index_checked(ctx->node);
     int ssidx = ent_index_checked(ss);
     if (nidx < 0 || ssidx < 0 || !ecs_alive_idx(nidx) || !ecs_alive_idx(ssidx)) {
+        snprintf(out_reason, out_reason_size,
+                 "entity/index not ready while linking '%s' for '%s'",
+                 ctx->report_forwarding_entity,
+                 ctx->node_name[0] ? ctx->node_name : "(unnamed)");
         return PF_POST_SPAWN_JOB_NOT_READY;
     }
 
     const ComponentMask req = CMP_MASK(CMP_SECURITY_SYSTEM) | CMP_MASK(CMP_PERCEPTION_INBOX);
-    if ((ecs_mask[ssidx] & req) != req) return PF_POST_SPAWN_JOB_FAILED;
+    if ((ecs_mask[ssidx] & req) != req) {
+        snprintf(out_reason, out_reason_size,
+                 "entity '%s' resolved for '%s' but lacks required components",
+                 ctx->report_forwarding_entity,
+                 ctx->node_name[0] ? ctx->node_name : "(unnamed)");
+        return PF_POST_SPAWN_JOB_FAILED;
+    }
 
     cmp_security_node[nidx].security_system_handle = ss;
     return PF_POST_SPAWN_JOB_DONE;
@@ -76,8 +96,12 @@ static void pf_component_security_node_apply(ecs_entity_t e, const void* compone
     }
     security_node_link_job_ctx_t ctx = {
         .node = e,
+        .node_name = {0},
         .report_forwarding_entity = {0}
     };
+    if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) != 0 && cmp_name[idx].name[0] != '\0') {
+        strncpy(ctx.node_name, cmp_name[idx].name, sizeof(ctx.node_name) - 1);
+    }
     strncpy(ctx.report_forwarding_entity, target_name, sizeof(ctx.report_forwarding_entity) - 1);
     if (!pf_post_spawn_jobs_enqueue_ex("security_node_link_security_system",
                                        security_node_link_security_system_job,

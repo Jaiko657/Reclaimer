@@ -13,6 +13,7 @@ typedef struct {
     void* ctx;
     size_t ctx_size;
     pf_post_spawn_job_opts_t opts;
+    char last_reason[PF_POST_SPAWN_JOB_REASON_MAX];
     bool done;
     bool failed;
 } pf_post_spawn_job_t;
@@ -69,6 +70,7 @@ bool pf_post_spawn_jobs_enqueue_ex(const char* label,
         .ctx = copied_ctx,
         .ctx_size = ctx_size,
         .opts = opts,
+        .last_reason = {0},
         .done = false,
         .failed = false
     };
@@ -80,13 +82,13 @@ bool pf_post_spawn_jobs_enqueue_ex(const char* label,
     }
 
     if ((opts & PF_POST_SPAWN_JOB_OPTS_EAGER_EXEC) != 0u) {
-        const pf_post_spawn_job_result_t eager = job.fn(job.ctx);
+        job.last_reason[0] = '\0';
+        const pf_post_spawn_job_result_t eager =
+            job.fn(job.ctx, job.last_reason, sizeof(job.last_reason));
         if (eager == PF_POST_SPAWN_JOB_DONE) {
             job.done = true;
         } else if (eager == PF_POST_SPAWN_JOB_FAILED) {
             job.failed = true;
-            LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
-                 "post_spawn_job '%s' failed during eager exec", job.label);
         }
     }
 
@@ -114,15 +116,15 @@ void pf_post_spawn_jobs_run(int max_passes, pf_post_spawn_jobs_report_t* out_rep
             pf_post_spawn_job_t* job = &s_jobs.data[i];
             if (job->done || job->failed) continue;
 
-            const pf_post_spawn_job_result_t r = job->fn(job->ctx);
+            job->last_reason[0] = '\0';
+            const pf_post_spawn_job_result_t r =
+                job->fn(job->ctx, job->last_reason, sizeof(job->last_reason));
             if (r == PF_POST_SPAWN_JOB_DONE) {
                 job->done = true;
                 progressed = true;
             } else if (r == PF_POST_SPAWN_JOB_FAILED) {
                 job->failed = true;
                 progressed = true;
-                LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
-                     "post_spawn_job '%s' failed", job->label);
             }
         }
 
@@ -141,8 +143,22 @@ void pf_post_spawn_jobs_run(int max_passes, pf_post_spawn_jobs_report_t* out_rep
     for (size_t i = 0; i < s_jobs.size; ++i) {
         const pf_post_spawn_job_t* job = &s_jobs.data[i];
         if (job->done) report.done++;
-        else if (job->failed) report.failed++;
-        else report.pending++;
+        else if (job->failed) {
+            report.failed++;
+            LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
+                 "post_spawn_job '%s' final failure%s%s",
+                 job->label,
+                 job->last_reason[0] ? ": " : "",
+                 job->last_reason[0] ? job->last_reason : "");
+        } else {
+            report.pending++;
+            LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
+                 "post_spawn_job '%s' unresolved after %d passes%s%s",
+                 job->label,
+                 report.passes,
+                 job->last_reason[0] ? ": " : "",
+                 job->last_reason[0] ? job->last_reason : "");
+        }
     }
 
     if (out_report) *out_report = report;
