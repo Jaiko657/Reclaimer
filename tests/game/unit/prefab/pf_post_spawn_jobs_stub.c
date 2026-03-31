@@ -39,7 +39,8 @@ bool test_pf_jobs_has_last(void)
 pf_post_spawn_job_result_t test_pf_jobs_run_last(void)
 {
     if (!g_last_job.queued || !g_last_job.fn) return PF_POST_SPAWN_JOB_FAILED;
-    return g_last_job.fn(g_last_job.ctx);
+    char reason[128] = {0};
+    return g_last_job.fn(g_last_job.ctx, reason, sizeof(reason));
 }
 
 void pf_post_spawn_jobs_init(void) {}
@@ -75,7 +76,8 @@ bool pf_post_spawn_jobs_enqueue_ex(const char* label,
         memcpy(g_last_job.ctx, ctx, ctx_size);
     }
     if (g_run_eager && (opts & PF_POST_SPAWN_JOB_OPTS_EAGER_EXEC) != 0u) {
-        (void)g_last_job.fn(g_last_job.ctx);
+        char reason[128] = {0};
+        (void)g_last_job.fn(g_last_job.ctx, reason, sizeof(reason));
     }
     return true;
 }

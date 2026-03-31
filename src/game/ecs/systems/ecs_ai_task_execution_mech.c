@@ -166,7 +166,7 @@ static void ai_mech_go_to_report_tick(int idx, ecs_entity_t e,
 }
 
 static void ai_mech_search_report_tick(int idx, ecs_entity_t e,
-                                        ai_role_global_t* global,
+                                        role_global_t* global,
                                         ai_task_mech_search_report_t* task,
                                         float dt)
 {
@@ -294,7 +294,7 @@ void ai_task_execution_mech_tick(int idx, float dt)
 {
     ecs_entity_t e = handle_from_index(idx);
     cmp_ai_task_t* task = &cmp_ai_task[idx];
-    ai_role_global_t* global = &cmp_ai_role[idx].global;
+    role_global_t* global = &cmp_role[idx].global;
 
     switch (task->type) {
         case AI_TASK_MECH_SLEEP:

@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-extern ecs_component_t CMP_PLAYER;
+extern ecs_component_t CMP_ROLE;
 
 void nav_dynamic_test_stub_reset(void);
 

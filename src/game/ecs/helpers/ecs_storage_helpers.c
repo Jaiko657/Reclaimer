@@ -98,7 +98,7 @@ ecs_entity_t ecs_storage_find_tardas(void)
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_STORAGE)) == 0) continue;
-        if (ecs_mask[i] & CMP_MASK(CMP_PLAYER)) continue;
+        if (ecs_role_is_player_idx(i)) continue;
         return handle_from_index(i);
     }
     return ecs_null();

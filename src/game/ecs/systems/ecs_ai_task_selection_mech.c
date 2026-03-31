@@ -9,7 +9,7 @@
 
 #define MECH_SEARCH_DURATION_SEC   8.0f
 
-static void ai_init_home_if_needed(int idx, ai_role_global_t* global)
+static void ai_init_home_if_needed(int idx, role_global_t* global)
 {
     if (global->home_initialized) return;
     global->home = location_point_from_world(cmp_pos[idx].x, cmp_pos[idx].y);
@@ -17,7 +17,7 @@ static void ai_init_home_if_needed(int idx, ai_role_global_t* global)
 }
 
 static bool mech_start_engage_if_visible(int idx, cmp_ai_task_t* task,
-                                         ai_role_global_t* global,
+                                         role_global_t* global,
                                          const cmp_ai_facts_t* facts)
 {
     if (!facts->sight.visible_now || !facts->sight.visible_target_loc.has_position) {
@@ -40,7 +40,7 @@ static bool mech_start_engage_if_visible(int idx, cmp_ai_task_t* task,
     return true;
 }
 
-static void mech_clear_report(ai_role_mech_transient_t* tr)
+static void mech_clear_report(role_mech_transient_t* tr)
 {
     tr->has_report = false;
     tr->report_loc = location_point_invalid();
@@ -60,7 +60,7 @@ static ai_task_mech_search_report_t mech_make_search(int search_room)
     };
 }
 
-static ai_task_mech_return_home_t mech_make_return_home(const ai_role_global_t* global)
+static ai_task_mech_return_home_t mech_make_return_home(const role_global_t* global)
 {
     return (ai_task_mech_return_home_t){
         .type = AI_TASK_MECH_RETURN_HOME,
@@ -72,8 +72,8 @@ static ai_task_mech_return_home_t mech_make_return_home(const ai_role_global_t* 
 void ai_task_selection_mech_tick(int idx)
 {
     cmp_ai_task_t* task = &cmp_ai_task[idx];
-    ai_role_global_t* global = &cmp_ai_role[idx].global;
-    ai_role_mech_transient_t* tr = &cmp_ai_role[idx].transient.mech;
+    role_global_t* global = &cmp_role[idx].global;
+    role_mech_transient_t* tr = &cmp_role[idx].transient.mech;
     const cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
 
     ai_init_home_if_needed(idx, global);

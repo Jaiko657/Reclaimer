@@ -11,22 +11,22 @@
    - Selection reads facts + current task-local progress.
    - Execution owns movement/effects and task-local timers. */
 
-ai_role_t ai_role_for_idx(int idx)
+role_t ai_role_for_idx(int idx)
 {
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0) {
-        return cmp_ai_role[idx].role;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_ROLE)) != 0) {
+        return cmp_role[idx].role;
     }
-    return AI_ROLE_NONE;
+    return ROLE_NONE;
 }
 
-ai_task_type_t ai_default_task_for_role(ai_role_t role)
+ai_task_type_t ai_default_task_for_role(role_t role)
 {
     switch (role) {
-        case AI_ROLE_DRONE:
+        case ROLE_DRONE:
             return AI_TASK_PATROL;
-        case AI_ROLE_THIEF:
+        case ROLE_THIEF:
             return AI_TASK_THIEF_PATROL;
-        case AI_ROLE_MECH:
+        case ROLE_MECH:
             return AI_TASK_MECH_SLEEP;
         default:
             return AI_TASK_NONE;
@@ -46,7 +46,7 @@ void ai_apply_state_reset_slot(int idx)
     s_last_logged_valid[idx] = false;
 }
 
-void ai_apply_state_for_task(int idx, ai_role_global_t* global, ai_task_type_t task)
+void ai_apply_state_for_task(int idx, role_global_t* global, ai_task_type_t task)
 {
     (void)global;
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
@@ -71,7 +71,7 @@ void ai_apply_state_for_task(int idx, ai_role_global_t* global, ai_task_type_t t
 #endif /* DEBUG_BUILD */
 
 void ai_task_transition(int idx, cmp_ai_task_t* task,
-                        ai_role_global_t* global, ai_task_type_t target_task,
+                        role_global_t* global, ai_task_type_t target_task,
                         const void* task_data)
 {
     cmp_ai_task_t next = {0};
@@ -140,7 +140,7 @@ void ai_task_transition(int idx, cmp_ai_task_t* task,
     }
 
     /* Mech sleep forces PHYS_STATIC in execution; restore prefab default when waking. */
-    if (cmp_ai_role[idx].role == AI_ROLE_MECH
+    if (cmp_role[idx].role == ROLE_MECH
         && task->type == AI_TASK_MECH_SLEEP
         && target_task != AI_TASK_MECH_SLEEP
         && (ecs_mask[idx] & CMP_MASK(CMP_PHYS_BODY)) != 0) {
@@ -159,14 +159,14 @@ void sys_ai_task_selection(float dt)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ai_task_entity_ready(idx)) continue;
 
-        switch (cmp_ai_role[idx].role) {
-            case AI_ROLE_DRONE:
+        switch (cmp_role[idx].role) {
+            case ROLE_DRONE:
                 ai_task_selection_drone_tick(idx);
                 break;
-            case AI_ROLE_THIEF:
+            case ROLE_THIEF:
                 ai_task_selection_thief_tick(idx);
                 break;
-            case AI_ROLE_MECH:
+            case ROLE_MECH:
                 ai_task_selection_mech_tick(idx);
                 break;
             default:

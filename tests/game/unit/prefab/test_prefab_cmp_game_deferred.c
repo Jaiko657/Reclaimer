@@ -79,79 +79,80 @@ void test_prefab_cmp_game_deferred_unloader_not_ready_then_ready(void)
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_DONE, test_pf_jobs_run_last());
 }
 
-void test_prefab_cmp_game_deferred_ai_base_build_requires_mech_name(void)
+void test_prefab_cmp_game_deferred_security_node_build_requires_report_forwarding_entity(void)
 {
     reset_deferred_state();
-    prefab_component_t comp = make_comp("AI_BASE", NULL, 0);
-    pf_component_ai_base_t out = {0};
-    TEST_ASSERT_FALSE(pf_component_ai_base_build(&comp, NULL, &out));
+    prefab_component_t comp = make_comp("SECURITY_NODE", NULL, 0);
+    pf_component_security_node_t out = {0};
+    TEST_ASSERT_FALSE(pf_component_security_node_build(&comp, NULL, &out));
 }
 
-void test_prefab_cmp_game_deferred_ai_base_build_success(void)
+void test_prefab_cmp_game_deferred_security_node_build_success(void)
 {
     reset_deferred_state();
-    prefab_kv_t props[] = {{.name = "mech_name", .value = "m1"}};
-    prefab_component_t comp = make_comp("AI_BASE", props, 1);
-    pf_component_ai_base_t out = {0};
-    TEST_ASSERT_TRUE(pf_component_ai_base_build(&comp, NULL, &out));
-    TEST_ASSERT_EQUAL_STRING("m1", out.mech_name);
+    prefab_kv_t props[] = {{.name = "report_forwarding_entity", .value = "s1"}};
+    prefab_component_t comp = make_comp("SECURITY_NODE", props, 1);
+    pf_component_security_node_t out = {0};
+    TEST_ASSERT_TRUE(pf_component_security_node_build(&comp, NULL, &out));
+    TEST_ASSERT_EQUAL_STRING("s1", out.report_forwarding_entity_name);
 }
 
-void test_prefab_cmp_game_deferred_ai_base_link_mask_failure(void)
+void test_prefab_cmp_game_deferred_security_node_link_mask_failure(void)
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(true, false);
-    pf_component_ai_base_t cfg = {.mech_name = "mechA"};
-    ecs_entity_t base = ecs_create();
-    pf_component_ai_base_ops()->apply(base, &cfg);
+    pf_component_security_node_t cfg = {.report_forwarding_entity_name = "securityA"};
+    ecs_entity_t node = ecs_create();
+    pf_component_security_node_ops()->apply(node, &cfg);
 
-    ecs_entity_t mech = ecs_create();
-    TEST_ASSERT_TRUE(test_name_map_bind("mechA", mech));
+    ecs_entity_t security_system = ecs_create();
+    cmp_add_perception_inbox(security_system);
+    TEST_ASSERT_TRUE(test_name_map_bind("securityA", security_system));
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_FAILED, test_pf_jobs_run_last());
 }
 
-void test_prefab_cmp_game_deferred_ai_base_link_success(void)
+void test_prefab_cmp_game_deferred_security_node_link_success(void)
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(true, false);
-    pf_component_ai_base_t cfg = {.mech_name = "mechGood"};
-    ecs_entity_t base = ecs_create();
-    pf_component_ai_base_ops()->apply(base, &cfg);
+    pf_component_security_node_t cfg = {.report_forwarding_entity_name = "securityGood"};
+    ecs_entity_t node = ecs_create();
+    pf_component_security_node_ops()->apply(node, &cfg);
 
-    ecs_entity_t report_target = ecs_create();
-    cmp_add_perception_inbox(report_target);
-    cmp_add_position(report_target, 0.0f, 0.0f);
-    TEST_ASSERT_TRUE(test_name_map_bind("mechGood", report_target));
+    ecs_entity_t security_system = ecs_create();
+    cmp_add_security_system(security_system);
+    cmp_add_perception_inbox(security_system);
+    TEST_ASSERT_TRUE(test_name_map_bind("securityGood", security_system));
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_DONE, test_pf_jobs_run_last());
 
-    int bidx = ent_index_checked(base);
-    TEST_ASSERT_EQUAL_UINT32(report_target.idx, cmp_ai_base[bidx].mech_handle.idx);
+    int nidx = ent_index_checked(node);
+    TEST_ASSERT_EQUAL_UINT32(security_system.idx, cmp_security_node[nidx].security_system_handle.idx);
 }
 
-void test_prefab_cmp_game_deferred_ai_base_apply_missing_mech_name_destroys_entity(void)
+void test_prefab_cmp_game_deferred_security_node_apply_missing_target_name_destroys_entity(void)
 {
     reset_deferred_state();
-    pf_component_ai_base_t cfg = {.mech_name = NULL};
+    pf_component_security_node_t cfg = {.report_forwarding_entity_name = NULL};
     ecs_entity_t e = ecs_create();
-    pf_component_ai_base_ops()->apply(e, &cfg);
+    pf_component_security_node_ops()->apply(e, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(e));
 }
 
-void test_prefab_cmp_game_deferred_ai_base_queue_failure_destroys_entity(void)
+void test_prefab_cmp_game_deferred_security_node_queue_failure_destroys_entity(void)
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(false, false);
-    pf_component_ai_base_t cfg = {.mech_name = "m1"};
+    pf_component_security_node_t cfg = {.report_forwarding_entity_name = "s1"};
     ecs_entity_t e = ecs_create();
-    pf_component_ai_base_ops()->apply(e, &cfg);
+    pf_component_security_node_ops()->apply(e, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(e));
 }
 
 /* Shadow of the real pf_component_ai_role_cfg_t (private to its TU). We only
-   rely on the leading {ai_role_t, const char*} layout; apply() ignores the
+   rely on the leading {role_t, const char*} layout; apply() ignores the
    rest. */
 typedef struct {
-    ai_role_t   role;
+    role_t   role;
     const char* base_name;
     char        _pad[64];
 } test_pf_component_ai_role_cfg_t;
@@ -159,9 +160,9 @@ typedef struct {
 void test_prefab_cmp_game_deferred_ai_role_drone_missing_base_destroys_entity(void)
 {
     reset_deferred_state();
-    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = NULL};
+    test_pf_component_ai_role_cfg_t cfg = {.role = ROLE_DRONE, .base_name = NULL};
     ecs_entity_t drone = ecs_create();
-    pf_component_ai_role_ops()->apply(drone, &cfg);
+    pf_component_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(drone));
 }
 
@@ -169,9 +170,9 @@ void test_prefab_cmp_game_deferred_ai_role_drone_queue_failure_destroys_entity(v
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(false, false);
-    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = "base1"};
+    test_pf_component_ai_role_cfg_t cfg = {.role = ROLE_DRONE, .base_name = "base1"};
     ecs_entity_t drone = ecs_create();
-    pf_component_ai_role_ops()->apply(drone, &cfg);
+    pf_component_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_FALSE(ecs_alive_handle(drone));
 }
 
@@ -179,18 +180,18 @@ void test_prefab_cmp_game_deferred_ai_role_drone_link_not_ready_then_success(voi
 {
     reset_deferred_state();
     test_pf_jobs_set_behavior(true, false);
-    test_pf_component_ai_role_cfg_t cfg = {.role = AI_ROLE_DRONE, .base_name = "base_later"};
+    test_pf_component_ai_role_cfg_t cfg = {.role = ROLE_DRONE, .base_name = "base_later"};
     ecs_entity_t drone = ecs_create();
-    pf_component_ai_role_ops()->apply(drone, &cfg);
+    pf_component_role_ops()->apply(drone, &cfg);
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_NOT_READY, test_pf_jobs_run_last());
 
     ecs_entity_t base = ecs_create();
-    cmp_add_ai_base(base);
+    cmp_add_security_node(base);
     cmp_add_position(base, 1.0f, 2.0f);
     cmp_add_perception_inbox(base);
     TEST_ASSERT_TRUE(test_name_map_bind("base_later", base));
     TEST_ASSERT_EQUAL_INT(PF_POST_SPAWN_JOB_DONE, test_pf_jobs_run_last());
 
     int didx = ent_index_checked(drone);
-    TEST_ASSERT_EQUAL_UINT32(base.idx, cmp_ai_role[didx].transient.drone.base.idx);
+    TEST_ASSERT_EQUAL_UINT32(base.idx, cmp_role[didx].transient.drone.base.idx);
 }

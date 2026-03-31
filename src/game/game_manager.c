@@ -236,10 +236,8 @@ static void game_manager_freeze_player_motion(void)
 
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        if ((ecs_mask[e] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL)))
-            != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL))) {
-            continue;
-        }
+        if (!ecs_role_is_player_idx(e)) continue;
+        if ((ecs_mask[e] & CMP_MASK(CMP_VEL)) == 0) continue;
         cmp_vel[e].x = 0.0f;
         cmp_vel[e].y = 0.0f;
     }

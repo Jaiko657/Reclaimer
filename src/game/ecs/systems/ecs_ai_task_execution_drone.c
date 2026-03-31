@@ -50,7 +50,7 @@ static void ai_task_drone_spot_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task
 }
 
 static void ai_task_drone_radio_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
-                                     const ai_role_drone_transient_t* tr)
+                                     const role_drone_transient_t* tr)
 {
     ai_task_drone_go_to_base_t* radio = &task->go_to_base;
     const float k_drone_arrival_radius_px = 20.0f;
@@ -108,7 +108,7 @@ static void ai_task_drone_wait_tick(ecs_entity_t e, cmp_ai_task_t* task, float d
 }
 
 static void ai_task_drone_return_tick(int idx, ecs_entity_t e, cmp_ai_task_t* task,
-                                      const ai_role_drone_transient_t* tr)
+                                      const role_drone_transient_t* tr)
 {
     ai_task_drone_return_home_t* ret = &task->return_home;
     const float k_drone_arrival_radius_px = 20.0f;
@@ -137,8 +137,8 @@ void ai_task_execution_drone_tick(int idx, float dt)
 {
     ecs_entity_t e = handle_from_index(idx);
     cmp_ai_task_t* task = &cmp_ai_task[idx];
-    ai_role_global_t* ai = &cmp_ai_role[idx].global;
-    ai_role_drone_transient_t* tr = &cmp_ai_role[idx].transient.drone;
+    role_global_t* ai = &cmp_role[idx].global;
+    role_drone_transient_t* tr = &cmp_role[idx].transient.drone;
     const cmp_ai_patrol_t* patrol =
         ((ecs_mask[idx] & CMP_MASK(CMP_AI_PATROL)) != 0) ? &cmp_ai_patrol[idx] : NULL;
 

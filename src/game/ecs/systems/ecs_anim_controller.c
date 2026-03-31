@@ -118,12 +118,10 @@ static void sys_anim_controller_impl(void)
 
         /* Drones always play their hover animation regardless of speed,
            switching between blue (calm) and red (alerted) based on AI state. */
-        bool is_drone = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
-                        cmp_ai_role[idx].role == AI_ROLE_DRONE;
-        bool is_mech = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
-                       cmp_ai_role[idx].role == AI_ROLE_MECH;
-        bool is_thief = (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
-                        cmp_ai_role[idx].role == AI_ROLE_THIEF;
+        const bool has_role = (ecs_mask[idx] & CMP_MASK(CMP_ROLE)) != 0;
+        bool is_drone = has_role && cmp_role[idx].role == ROLE_DRONE;
+        bool is_mech = has_role && cmp_role[idx].role == ROLE_MECH;
+        bool is_thief = has_role && cmp_role[idx].role == ROLE_THIEF;
 
         char anim_name[ANIM_NAME_MAX];
         if (is_drone) {
@@ -153,8 +151,8 @@ static void sys_anim_controller_impl(void)
             const float IDLE_SQ = 0.1f * 0.1f;
             const char* state = (speed2 < IDLE_SQ) ? "idle" : "walk";
             const char* prefix = "";
-            if ((ecs_mask[idx] & CMP_MASK(CMP_PLAYER)) != 0) {
-                prefix = player_anim_prefix_for_holding(cmp_player[idx].currently_holding);
+            if (ecs_role_is_player_idx(idx)) {
+                prefix = player_anim_prefix_for_holding(cmp_role[idx].transient.player.currently_holding);
             }
             snprintf(anim_name, ANIM_NAME_MAX, "%s%s_%s", prefix, state, k_dir_suffix[dir]);
         }

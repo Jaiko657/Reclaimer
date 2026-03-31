@@ -94,7 +94,6 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/backends/headless/input.c");
     nob_da_append(&sources, "src/backends/headless/input_tables.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
-    nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_conveyor_rider.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_liftable.c");

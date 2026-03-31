@@ -97,7 +97,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/debug/debug_str/debug_str_name.c");
     nob_da_append(&sources, "src/engine/debug/debug_str/debug_str_spr.c");
     nob_da_append(&sources, "src/engine/debug/debug_str/debug_str_trigger.c");
-    nob_da_append(&sources, "src/game/debug/debug_str/debug_str_player.c");
+    nob_da_append(&sources, "src/game/debug/debug_str/debug_str_role.c");
     nob_da_append(&sources, "src/game/debug/debug_str/debug_str_recycle_bin.c");
     nob_da_append(&sources, "src/game/debug/debug_str/debug_str_conveyor.c");
     nob_da_append(&sources, "src/game/debug/debug_str/debug_str_conveyor_rider.c");

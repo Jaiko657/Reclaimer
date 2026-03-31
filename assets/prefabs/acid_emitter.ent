@@ -2,7 +2,7 @@
 <prefab name="acid_emitter">
   <component type="POS"/>
   <component type="COL" override="true"/>
-  <component type="TRIGGER" pad="16" target_mask="PLAYER"/>
+  <component type="TRIGGER" pad="16" target_mask="ROLE"/>
   <component type="ACID_EMITTER" room_id="-1"/>
   <component type="NAME">
     <property name="value" value="acid_emitter"/>

@@ -42,7 +42,22 @@ static void assert_tag_ops_applies(const pf_component_ops_t* ops, ComponentMask 
 
 void test_prefab_cmp_game_misc_tag_components_apply_mask_bits(void)
 {
-    assert_tag_ops_applies(pf_component_player_ops(), CMP_MASK(CMP_PLAYER));
+    {
+        typedef struct {
+            role_t role;
+            const char* base_name;
+        } test_role_cfg_t;
+        const pf_component_ops_t* role_ops = pf_component_role_ops();
+        prefab_kv_t props[] = {{.name = "role", .value = "player"}};
+        prefab_component_t comp = make_comp("ROLE", props, 1);
+        test_role_cfg_t cfg = {0};
+        TEST_ASSERT_TRUE(role_ops->build(&comp, NULL, &cfg));
+        ecs_entity_t e = ecs_create();
+        role_ops->apply(e, &cfg);
+        int idx = ent_index_checked(e);
+        TEST_ASSERT_TRUE((ecs_mask[idx] & CMP_MASK(CMP_ROLE)) != 0);
+        TEST_ASSERT_EQUAL_INT(ROLE_PLAYER, cmp_role[idx].role);
+    }
     assert_tag_ops_applies(pf_component_opens_door_ops(), CMP_MASK(CMP_OPENS_DOOR));
     assert_tag_ops_applies(pf_component_gun_charger_ops(), CMP_MASK(CMP_GUN_CHARGER));
     assert_tag_ops_applies(pf_component_unpacker_ops(), CMP_MASK(CMP_UNPACKER));

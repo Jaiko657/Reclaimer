@@ -5,7 +5,7 @@
 #include "engine/world/world_map.h"
 #include "game/services/navigation/location_point.h"
 
-void ecs_component_player_register(void);
+void ecs_component_role_register(void);
 void ecs_component_grav_gun_register(void);
 void ecs_component_liftable_register(void);
 void ecs_component_nav_intent_register(void);
@@ -15,7 +15,7 @@ void ecs_component_doors_register(void);
 static void init_runtime_components(void)
 {
     ecs_init();
-    ecs_component_player_register();
+    ecs_component_role_register();
     ecs_component_grav_gun_register();
     ecs_component_liftable_register();
     ecs_component_nav_intent_register();
@@ -89,21 +89,21 @@ void test_prefab_runtime_destroy_grav_gun_and_liftable_clears_player_refs(void)
     ecs_entity_t gun = ecs_create();
     ecs_entity_t liftable = ecs_create();
 
-    cmp_add_player(player);
+    cmp_add_role(player, ROLE_PLAYER);
     cmp_add_grav_gun(gun);
     cmp_add_liftable(liftable);
-    cmp_player[player.idx].held_gun = gun;
-    cmp_player[player.idx].held_liftable = liftable;
-    cmp_player[player.idx].currently_holding = PLAYER_HOLDING_GRAV_GUN;
+    cmp_role[player.idx].transient.player.held_gun = gun;
+    cmp_role[player.idx].transient.player.held_liftable = liftable;
+    cmp_role[player.idx].transient.player.currently_holding = PLAYER_HOLDING_GRAV_GUN;
 
     ecs_destroy(gun);
-    TEST_ASSERT_EQUAL_UINT32(ecs_null().idx, cmp_player[player.idx].held_gun.idx);
-    TEST_ASSERT_EQUAL_UINT32(ecs_null().gen, cmp_player[player.idx].held_gun.gen);
-    TEST_ASSERT_EQUAL_INT(PLAYER_HOLDING_NOTHING, cmp_player[player.idx].currently_holding);
+    TEST_ASSERT_EQUAL_UINT32(ecs_null().idx, cmp_role[player.idx].transient.player.held_gun.idx);
+    TEST_ASSERT_EQUAL_UINT32(ecs_null().gen, cmp_role[player.idx].transient.player.held_gun.gen);
+    TEST_ASSERT_EQUAL_INT(PLAYER_HOLDING_NOTHING, cmp_role[player.idx].transient.player.currently_holding);
 
     ecs_destroy(liftable);
-    TEST_ASSERT_EQUAL_UINT32(ecs_null().idx, cmp_player[player.idx].held_liftable.idx);
-    TEST_ASSERT_EQUAL_UINT32(ecs_null().gen, cmp_player[player.idx].held_liftable.gen);
+    TEST_ASSERT_EQUAL_UINT32(ecs_null().idx, cmp_role[player.idx].transient.player.held_liftable.idx);
+    TEST_ASSERT_EQUAL_UINT32(ecs_null().gen, cmp_role[player.idx].transient.player.held_liftable.gen);
     world_shutdown();
     ecs_shutdown();
 }

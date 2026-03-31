@@ -14,10 +14,11 @@ uint32_t ecs_next_gen[ECS_MAX_ENTITIES];
 cmp_phys_body_t cmp_phys_body[ECS_MAX_ENTITIES];
 cmp_collider_t cmp_col[ECS_MAX_ENTITIES];
 cmp_position_t cmp_pos[ECS_MAX_ENTITIES];
+cmp_role_t cmp_role[ECS_MAX_ENTITIES];
 cmp_acid_emitter_t cmp_acid_emitter[ECS_MAX_ENTITIES];
 ecs_component_t CMP_POS = 0;
 ecs_component_t CMP_COL = 4;
-ecs_component_t CMP_PLAYER = 9;
+ecs_component_t CMP_ROLE = 9;
 ecs_component_t CMP_ACID_EMITTER = 55;
 systems_registration_call_t g_systems_registration_calls[64];
 int g_systems_registration_call_count = 0;
@@ -392,6 +393,24 @@ void sys_game_manager_input_adapt(float dt, const input_t* in)
 }
 
 void sys_movement_alarm_tick_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_security_system_tick_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_security_system_broadcast_adapt(float dt, const input_t* in)
+{
+    (void)dt;
+    (void)in;
+}
+
+void sys_security_node_broadcast_adapt(float dt, const input_t* in)
 {
     (void)dt;
     (void)in;

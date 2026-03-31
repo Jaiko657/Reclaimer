@@ -44,7 +44,7 @@ static void freecam_enter(void)
 {
     ecs_entity_t player = ecs_find_player();
     int pi = ent_index_checked(player);
-    if (pi < 0 || !(ecs_mask[pi] & CMP_MASK(CMP_PLAYER))) return;
+    if (!ecs_role_is_player_idx(pi)) return;
 
     g_saved_camera_config = camera_get_config();
 

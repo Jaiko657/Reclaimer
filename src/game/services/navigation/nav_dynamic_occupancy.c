@@ -87,7 +87,7 @@ static bool nav_dynamic_candidate_mask_matches(int idx)
     const ComponentMask req = CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY);
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return false;
     if (!ecs_alive_idx(idx)) return false;
-    if ((ecs_mask[idx] & CMP_MASK(CMP_PLAYER)) != 0) return false;
+    if (ecs_role_is_player_idx(idx)) return false;
     if ((ecs_mask[idx] & req) != req) return false;
     if (!cmp_phys_body[idx].created) return false;
     if (cmp_col[idx].hx <= 0.0f || cmp_col[idx].hy <= 0.0f) return false;

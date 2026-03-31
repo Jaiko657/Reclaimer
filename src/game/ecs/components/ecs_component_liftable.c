@@ -8,10 +8,10 @@ static void ecs_liftable_on_destroy(int idx)
     ecs_entity_t liftable = handle_from_index(idx);
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
-        if (cmp_player[i].held_liftable.idx == liftable.idx &&
-            cmp_player[i].held_liftable.gen == liftable.gen) {
-            cmp_player[i].held_liftable = ecs_null();
+        if (!ecs_role_is_player_idx(i)) continue;
+        if (cmp_role[i].transient.player.held_liftable.idx == liftable.idx &&
+            cmp_role[i].transient.player.held_liftable.gen == liftable.gen) {
+            cmp_role[i].transient.player.held_liftable = ecs_null();
         }
     }
 }

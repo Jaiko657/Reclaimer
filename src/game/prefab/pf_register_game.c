@@ -6,11 +6,10 @@
 // Register all game related prefabs parsing ops for each game component
 void pf_components_game_register_all(void)
 {
-    pf_register_set(pf_component_player_ops());
     pf_register_set(pf_component_ai_sight_ops());
     pf_register_set(pf_component_ai_hearing_ops());
     pf_register_set(pf_component_ai_patrol_ops());
-    pf_register_set(pf_component_ai_role_ops());
+    pf_register_set(pf_component_role_ops());
     pf_register_set(pf_component_ai_task_ops());
     pf_register_set(pf_component_security_node_ops());
     pf_register_set(pf_component_mech_action_ops());

@@ -2,9 +2,9 @@
 
 #if DEBUG_BUILD
 
-void debug_str_register_player(void);
 void debug_str_register_resource(void);
 void debug_str_register_storage(void);
+void debug_str_register_role(void);
 void debug_str_register_recycle_bin(void);
 void debug_str_register_liftable(void);
 void debug_str_register_conveyor(void);
@@ -24,9 +24,9 @@ void debug_str_register_perception_inbox(void);
 
 void debug_str_game_register_all(void)
 {
-    debug_str_register_player();
     debug_str_register_resource();
     debug_str_register_storage();
+    debug_str_register_role();
     debug_str_register_recycle_bin();
     debug_str_register_liftable();
     debug_str_register_conveyor();

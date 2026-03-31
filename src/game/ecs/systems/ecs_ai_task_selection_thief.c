@@ -7,7 +7,7 @@
 #include "engine/world/world_areas.h"
 #include "engine/services/room_graph/room_graph.h"
 
-static void ai_init_home_if_needed(int idx, ai_role_global_t* global)
+static void ai_init_home_if_needed(int idx, role_global_t* global)
 {
     if (global->home_initialized) return;
     global->home = location_point_from_world(cmp_pos[idx].x, cmp_pos[idx].y);
@@ -45,7 +45,7 @@ static bool thief_dead_end_predicate_excluding_room(int room_id, void* user)
     return thief_room_is_dead_end(room_id);
 }
 
-static void thief_clear_steal_mission(ai_role_thief_transient_t* tr)
+static void thief_clear_steal_mission(role_thief_transient_t* tr)
 {
     tr->steal_mission_active = false;
     tr->tardas_target = ecs_null();
@@ -54,14 +54,14 @@ static void thief_clear_steal_mission(ai_role_thief_transient_t* tr)
     tr->resources_dropped = false;
 }
 
-static void thief_clear_noise_state(ai_role_thief_transient_t* tr)
+static void thief_clear_noise_state(role_thief_transient_t* tr)
 {
     tr->noise_location = location_point_invalid();
 }
 
 static void ai_task_selection_thief_phase1(int idx, cmp_ai_task_t* task,
-                                           ai_role_global_t* global,
-                                           ai_role_thief_transient_t* tr,
+                                           role_global_t* global,
+                                           role_thief_transient_t* tr,
                                            const cmp_ai_facts_t* facts)
 {
     ai_init_home_if_needed(idx, global);
@@ -160,8 +160,8 @@ void ai_task_selection_thief_tick(int idx)
 {
     cmp_ai_task_t* task = &cmp_ai_task[idx];
     cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
-    ai_role_global_t* global = &cmp_ai_role[idx].global;
-    ai_role_thief_transient_t* tr = &cmp_ai_role[idx].transient.thief;
+    role_global_t* global = &cmp_role[idx].global;
+    role_thief_transient_t* tr = &cmp_role[idx].transient.thief;
 
     if (task->type == AI_TASK_NONE) {
         ai_task_thief_patrol_t patrol = {

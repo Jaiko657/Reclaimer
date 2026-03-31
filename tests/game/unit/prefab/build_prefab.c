@@ -150,7 +150,6 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/engine/prefab/components/pf_component_trigger.c");
     nob_da_append(&sources, "src/engine/prefab/components/pf_component_billboard.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_liftable.c");
-    nob_da_append(&sources, "src/game/prefab/components/pf_component_player.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_ai_sight.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_ai_hearing.c");
     nob_da_append(&sources, "src/game/prefab/components/pf_component_nav_intent.c");
@@ -176,7 +175,6 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/prefab/components/pf_component_acid_emitter.c");
     nob_da_append(&sources, "src/game/ecs/ecs_game.c");
     nob_da_append(&sources, "src/game/ecs/ecs_components_game_register_all.c");
-    nob_da_append(&sources, "src/game/ecs/components/ecs_component_player.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_nav_intent.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_nav_plan.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_ai_facts.c");

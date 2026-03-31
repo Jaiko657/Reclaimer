@@ -95,7 +95,7 @@ void test_debug_hotkeys_inspect_click_logs_components(void)
     int idx = 1;
     g_ecs_alive[idx] = true;
     ecs_mask[idx] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_PHYS_BODY) |
-                    CMP_MASK(CMP_SPR) | CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_STORAGE) |
+                    CMP_MASK(CMP_SPR) | CMP_MASK(CMP_ANIM) | CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_STORAGE) |
                     CMP_MASK(CMP_TRIGGER) | CMP_MASK(CMP_BILLBOARD) | CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_DOOR);
 
     cmp_pos[idx].x = 5.0f;

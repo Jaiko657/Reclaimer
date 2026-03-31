@@ -39,10 +39,8 @@ void sys_player_controller(float dt, const input_t* in)
     if (game_manager_should_block_input()) {
         for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
             if (!ecs_alive_idx(e)) continue;
-            if ((ecs_mask[e] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL)))
-                != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL))) {
-                continue;
-            }
+            if (!ecs_role_is_player_idx(e)) continue;
+            if ((ecs_mask[e] & CMP_MASK(CMP_VEL)) == 0) continue;
             cmp_vel[e].x = 0.0f;
             cmp_vel[e].y = 0.0f;
         }
@@ -53,7 +51,8 @@ void sys_player_controller(float dt, const input_t* in)
 
     for (int e = 0; e < ECS_MAX_ENTITIES; ++e) {
         if (!ecs_alive_idx(e)) continue;
-        if ((ecs_mask[e] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL))) != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL))) continue;
+        if (!ecs_role_is_player_idx(e)) continue;
+        if ((ecs_mask[e] & CMP_MASK(CMP_VEL)) == 0) continue;
         if ((ecs_mask[e] & CMP_MASK(CMP_CONVEYOR_RIDER)) && cmp_conveyor_rider[e].active_count > 0 &&
             cmp_conveyor_rider[e].block_player_input) {
             cmp_vel[e].x = 0.0f;

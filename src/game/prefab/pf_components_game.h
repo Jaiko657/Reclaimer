@@ -41,6 +41,7 @@ typedef struct {
     float hearing_range;
     bool  hear_doors;
     float hear_doors_radius;
+    uint32_t hear_door_source_mask;
 } pf_component_ai_hearing_t;
 bool pf_component_ai_hearing_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_ai_hearing_t* out_ai_hearing);
 
@@ -124,7 +125,6 @@ bool pf_component_movement_alarm_build(const prefab_component_t* comp, const pf_
 
 const pf_component_ops_t* pf_component_acid_emitter_ops(void);
 const pf_component_ops_t* pf_component_movement_alarm_ops(void);
-const pf_component_ops_t* pf_component_player_ops(void);
 const pf_component_ops_t* pf_component_ai_sight_ops(void);
 const pf_component_ops_t* pf_component_ai_hearing_ops(void);
 const pf_component_ops_t* pf_component_ai_patrol_ops(void);
@@ -142,7 +142,7 @@ const pf_component_ops_t* pf_component_noise_maker_ops(void);
 const pf_component_ops_t* pf_component_gun_charger_ops(void);
 const pf_component_ops_t* pf_component_unpacker_ops(void);
 const pf_component_ops_t* pf_component_unloader_ops(void);
-const pf_component_ops_t* pf_component_ai_role_ops(void);
+const pf_component_ops_t* pf_component_role_ops(void);
 const pf_component_ops_t* pf_component_ai_task_ops(void);
 const pf_component_ops_t* pf_component_security_node_ops(void);
 const pf_component_ops_t* pf_component_security_system_ops(void);

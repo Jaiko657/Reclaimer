@@ -3,6 +3,7 @@
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
 #include "engine/services/effects/fx_anim_library.h"
+#include "game/game_manager.h"
 #include "game/services/doors/door_registry.h"
 
 #include <stdarg.h>
@@ -23,15 +24,14 @@ cmp_trigger_t cmp_trigger[ECS_MAX_ENTITIES];
 cmp_billboard_t cmp_billboard[ECS_MAX_ENTITIES];
 cmp_name_t cmp_name[ECS_MAX_ENTITIES];
 
-cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
 cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
 cmp_ai_facts_t cmp_ai_facts[ECS_MAX_ENTITIES];
 cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
 cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
-cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
-cmp_ai_base_t cmp_ai_base[ECS_MAX_ENTITIES];
+cmp_role_t cmp_role[ECS_MAX_ENTITIES];
+cmp_security_node_t cmp_security_node[ECS_MAX_ENTITIES];
 cmp_mech_action_t cmp_mech_action[ECS_MAX_ENTITIES];
 cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
 cmp_conveyor_t cmp_conveyor[ECS_MAX_ENTITIES];
@@ -58,7 +58,7 @@ ecs_component_t CMP_PHYS_BODY = 5;
 ecs_component_t CMP_TRIGGER = 6;
 ecs_component_t CMP_BILLBOARD = 7;
 ecs_component_t CMP_NAME = 8;
-ecs_component_t CMP_PLAYER = 9;
+ecs_component_t CMP_ROLE = 17;
 ecs_component_t CMP_NAV_INTENT = 10;
 ecs_component_t CMP_NAV_PLAN = 11;
 ecs_component_t CMP_AI_TASK_LEGACY = 12;
@@ -66,9 +66,8 @@ ecs_component_t CMP_AI_FACTS = 13;
 ecs_component_t CMP_AI_SIGHT = 14;
 ecs_component_t CMP_AI_HEARING = 15;
 ecs_component_t CMP_AI_PATROL = 16;
-ecs_component_t CMP_AI_ROLE = 17;
 ecs_component_t CMP_AI_TASK = 18;
-ecs_component_t CMP_AI_BASE = 19;
+ecs_component_t CMP_SECURITY_NODE = 19;
 ecs_component_t CMP_MECH_ACTION = 20;
 ecs_component_t CMP_TARDAS = 21;
 ecs_component_t CMP_RESOURCE = 22;
@@ -145,6 +144,8 @@ static ecs_entity_t g_nav_goal_last_entity;
 static float g_nav_goal_last_x;
 static float g_nav_goal_last_y;
 static float g_nav_goal_last_speed;
+static int g_game_over_calls;
+static game_over_reason_t g_last_game_over_reason;
 
 static bool g_world_has_map;
 static const world_map_t *g_world_map;
@@ -174,16 +175,15 @@ void ecs_game_systems_stubs_reset(void)
     memset(cmp_trigger, 0, sizeof(cmp_trigger));
     memset(cmp_billboard, 0, sizeof(cmp_billboard));
     memset(cmp_name, 0, sizeof(cmp_name));
-    memset(cmp_player, 0, sizeof(cmp_player));
     memset(cmp_nav_intent, 0, sizeof(cmp_nav_intent));
     memset(cmp_nav_plan, 0, sizeof(cmp_nav_plan));
     memset(cmp_ai_facts, 0, sizeof(cmp_ai_facts));
     memset(cmp_ai_sight, 0, sizeof(cmp_ai_sight));
     memset(cmp_ai_hearing, 0, sizeof(cmp_ai_hearing));
     memset(cmp_ai_patrol, 0, sizeof(cmp_ai_patrol));
-    memset(cmp_ai_role, 0, sizeof(cmp_ai_role));
+    memset(cmp_role, 0, sizeof(cmp_role));
     memset(cmp_ai_task, 0, sizeof(cmp_ai_task));
-    memset(cmp_ai_base, 0, sizeof(cmp_ai_base));
+    memset(cmp_security_node, 0, sizeof(cmp_security_node));
     memset(cmp_mech_action, 0, sizeof(cmp_mech_action));
     memset(cmp_conveyor, 0, sizeof(cmp_conveyor));
     memset(cmp_conveyor_rider, 0, sizeof(cmp_conveyor_rider));
@@ -255,6 +255,8 @@ void ecs_game_systems_stubs_reset(void)
     g_nav_goal_last_x = 0.0f;
     g_nav_goal_last_y = 0.0f;
     g_nav_goal_last_speed = 0.0f;
+    g_game_over_calls = 0;
+    g_last_game_over_reason = REASON_MECH_SHOCK;
 
     g_world_has_map = false;
     g_world_map = NULL;
@@ -389,6 +391,8 @@ ecs_entity_t ecs_game_systems_stub_nav_goal_last_entity(void) { return g_nav_goa
 float ecs_game_systems_stub_nav_goal_last_x(void) { return g_nav_goal_last_x; }
 float ecs_game_systems_stub_nav_goal_last_y(void) { return g_nav_goal_last_y; }
 float ecs_game_systems_stub_nav_goal_last_speed(void) { return g_nav_goal_last_speed; }
+int ecs_game_systems_stub_game_over_calls(void) { return g_game_over_calls; }
+game_over_reason_t ecs_game_systems_stub_last_game_over_reason(void) { return g_last_game_over_reason; }
 
 void ecs_game_systems_stub_set_world_has_map(bool has_map)
 {
@@ -658,6 +662,26 @@ bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, f
     return true;
 }
 
+void cmp_nav_intent_clear(ecs_entity_t e)
+{
+    int idx = ent_index_checked(e);
+    if (idx < 0) return;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_NAV_INTENT)) == 0) return;
+    cmp_nav_intent[idx].status = NAV_INTENT_NONE;
+    cmp_nav_intent[idx].goal_x = cmp_pos[idx].x;
+    cmp_nav_intent[idx].goal_y = cmp_pos[idx].y;
+    cmp_nav_intent[idx].nav_room_id = -1;
+    cmp_nav_intent[idx].nav_exit_room_id = -1;
+}
+
+void cmp_nav_plan_clear(ecs_entity_t e)
+{
+    int idx = ent_index_checked(e);
+    if (idx < 0) return;
+    cmp_nav_plan[idx] = (cmp_nav_plan_t){0};
+    cmp_nav_plan[idx].goal_rule = NAV_GOAL_EXACT_POINT;
+}
+
 bool world_has_map(void)
 {
     return g_world_has_map;
@@ -704,6 +728,12 @@ bool door_registry_connector_center(int connector_id, float* out_x, float* out_y
 bool game_manager_should_block_input(void)
 {
     return false;
+}
+
+void game_manager_game_over(game_over_reason_t reason)
+{
+    ++g_game_over_calls;
+    g_last_game_over_reason = reason;
 }
 
 void door_registry_update_entity(ecs_entity_t e)

@@ -7,7 +7,7 @@
 #include "game/ecs/ecs_game.h"
 #include "debug_str_stubs.h"
 
-void debug_str_register_player(void);
+void debug_str_register_role(void);
 void debug_str_register_recycle_bin(void);
 void debug_str_register_conveyor(void);
 void debug_str_register_conveyor_rider(void);
@@ -31,18 +31,19 @@ void test_debug_str_game_constants_and_guards(void)
     char short_recycle[8];
 
     debug_str_stub_reset();
-    debug_str_register_player();
+    debug_str_register_role();
     debug_str_register_recycle_bin();
 
-    TEST_ASSERT_TRUE_MESSAGE(debug_str_component(CMP_PLAYER, k_entity, out, sizeof(out)), "player full");
-    TEST_ASSERT_EQUAL_STRING("PLAYER()", out);
-    TEST_ASSERT_FALSE(debug_str_component(CMP_PLAYER, k_entity, NULL, sizeof(out)));
-    TEST_ASSERT_FALSE(debug_str_component(CMP_PLAYER, k_entity, out, 0));
+    cmp_role[k_entity.idx].role = ROLE_PLAYER;
+    TEST_ASSERT_TRUE_MESSAGE(debug_str_component(CMP_ROLE, k_entity, out, sizeof(out)), "player full");
+    TEST_ASSERT_EQUAL_STRING("ROLE(PLAYER)", out);
+    TEST_ASSERT_FALSE(debug_str_component(CMP_ROLE, k_entity, NULL, sizeof(out)));
+    TEST_ASSERT_FALSE(debug_str_component(CMP_ROLE, k_entity, out, 0));
 
     memset(short_player, 'X', sizeof(short_player));
-    TEST_ASSERT_TRUE_MESSAGE(debug_str_component(CMP_PLAYER, k_entity, short_player, sizeof(short_player)), "player short");
+    TEST_ASSERT_TRUE_MESSAGE(debug_str_component(CMP_ROLE, k_entity, short_player, sizeof(short_player)), "player short");
     TEST_ASSERT_EQUAL_CHAR('\0', short_player[sizeof(short_player) - 1]);
-    TEST_ASSERT_TRUE(strlen(short_player) < strlen("PLAYER()"));
+    TEST_ASSERT_TRUE(strlen(short_player) < strlen("ROLE(PLAYER)"));
 
     TEST_ASSERT_TRUE_MESSAGE(debug_str_component(CMP_RECYCLE_BIN, k_entity, out, sizeof(out)), "recycle full");
     TEST_ASSERT_EQUAL_STRING("RECYCLE_BIN()", out);
@@ -203,7 +204,7 @@ void test_debug_str_game_ai_sight_hearing_patrol_formatters(void)
     cmp_ai_sight[2].sight_fov_deg = 115.0f;
     cmp_ai_sight[2].room_chase = true;
     cmp_ai_sight[2].sight_grace_timer = 0.35f;
-    cmp_ai_sight[2].target_mask = (ComponentMask)CMP_MASK(CMP_PLAYER);
+    cmp_ai_sight[2].target_mask = (ComponentMask)CMP_MASK(CMP_ROLE);
     TEST_ASSERT_TRUE(debug_str_component(CMP_AI_SIGHT, e, out, sizeof(out)));
     TEST_ASSERT_EQUAL_STRING("AI_SIGHT(range=8.5, fov=115.0, room_chase=1, grace=0.35, mask=0x0000000000000080)", out);
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_SIGHT, e, NULL, sizeof(out)));
@@ -218,7 +219,7 @@ void test_debug_str_game_ai_sight_hearing_patrol_formatters(void)
     cmp_ai_hearing[2].hear_doors = false;
     cmp_ai_hearing[2].hear_doors_radius = 4.5f;
     TEST_ASSERT_TRUE(debug_str_component(CMP_AI_HEARING, e, out, sizeof(out)));
-    TEST_ASSERT_EQUAL_STRING("AI_HEARING(range=11.0, hear_doors=0, door_radius=4.5)", out);
+    TEST_ASSERT_EQUAL_STRING("AI_HEARING(range=11.0, hear_doors=0, door_radius=4.5, door_sources=0x0)", out);
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_HEARING, e, NULL, sizeof(out)));
     TEST_ASSERT_FALSE(debug_str_component(CMP_AI_HEARING, e, out, 0));
 

@@ -12,6 +12,7 @@ uint32_t        ecs_gen[ECS_MAX_ENTITIES];
 uint32_t        ecs_next_gen[ECS_MAX_ENTITIES];
 cmp_position_t  cmp_pos[ECS_MAX_ENTITIES];
 cmp_velocity_t  cmp_vel[ECS_MAX_ENTITIES];
+cmp_role_t      cmp_role[ECS_MAX_ENTITIES];
 cmp_anim_t      cmp_anim[ECS_MAX_ENTITIES];
 cmp_sprite_t    cmp_spr[ECS_MAX_ENTITIES];
 cmp_collider_t  cmp_col[ECS_MAX_ENTITIES];
@@ -22,6 +23,7 @@ ecs_component_t CMP_VEL = 1;
 ecs_component_t CMP_SPR = 2;
 ecs_component_t CMP_COL = 3;
 ecs_component_t CMP_PHYS_BODY = 4;
+ecs_component_t CMP_ROLE = 5;
 
 static ecs_entity_t g_player = {0, 0};
 

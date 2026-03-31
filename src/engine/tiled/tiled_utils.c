@@ -98,6 +98,49 @@ bool tiled_str_ieq(const char* a, const char* b) {
     return *a == '\0' && *b == '\0';
 }
 
+static char *tiled_prestrip_xml_comments(const char *input, size_t input_len, size_t *out_len) {
+    if (!input || !out_len) return NULL;
+
+    char *out = (char *)malloc(input_len + 1);
+    if (!out) return NULL;
+
+    size_t i = 0;
+    size_t w = 0;
+    while (i < input_len) {
+        if (i + 3 < input_len &&
+            input[i] == '<' &&
+            input[i + 1] == '!' &&
+            input[i + 2] == '-' &&
+            input[i + 3] == '-') {
+            size_t j = i + 4;
+            bool found_end = false;
+            while (j + 2 < input_len) {
+                if (input[j] == '-' && input[j + 1] == '-' && input[j + 2] == '>') {
+                    i = j + 3;
+                    found_end = true;
+                    break;
+                }
+                ++j;
+            }
+
+            if (!found_end) {
+                LOGC(LOGCAT_TILE, LOG_LVL_WARN, "tiled: unterminated XML comment while pre-stripping");
+                while (i < input_len) {
+                    out[w++] = input[i++];
+                }
+                break;
+            }
+            continue;
+        }
+
+        out[w++] = input[i++];
+    }
+
+    out[w] = '\0';
+    *out_len = w;
+    return out;
+}
+
 char *tiled_scan_attr_in_file(const char *path, const char *tag, const char *attr) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
@@ -147,29 +190,35 @@ struct xml_document *tiled_load_xml_document(const char *path) {
     buf[read] = '\0';
     n = read;
 
+    size_t prestrip_len = 0;
+    char *prestripped = tiled_prestrip_xml_comments(buf, n, &prestrip_len);
+    free(buf);
+    if (!prestripped) return NULL;
+    n = prestrip_len;
+
     size_t offset = 0;
-    if (n >= 3 && (unsigned char)buf[0] == 0xEF && (unsigned char)buf[1] == 0xBB && (unsigned char)buf[2] == 0xBF) {
+    if (n >= 3 && (unsigned char)prestripped[0] == 0xEF && (unsigned char)prestripped[1] == 0xBB && (unsigned char)prestripped[2] == 0xBF) {
         offset = 3;
     }
-    if (n > offset + 5 && strncmp(buf + offset, "<?xml", 5) == 0) {
-        char *pi_end = strstr(buf + offset, "?>");
+    if (n > offset + 5 && strncmp(prestripped + offset, "<?xml", 5) == 0) {
+        char *pi_end = strstr(prestripped + offset, "?>");
         if (pi_end) {
-            offset = (size_t)((pi_end - buf) + 2);
+            offset = (size_t)((pi_end - prestripped) + 2);
         }
     }
 
     size_t trimmed = (offset <= n) ? (n - offset) : 0;
     if (trimmed == 0) {
-        free(buf);
+        free(prestripped);
         return NULL;
     }
     char *clean = (char *)malloc(trimmed);
     if (!clean) {
-        free(buf);
+        free(prestripped);
         return NULL;
     }
-    memcpy(clean, buf + offset, trimmed);
-    free(buf);
+    memcpy(clean, prestripped + offset, trimmed);
+    free(prestripped);
 
     return xml_parse_document((uint8_t *)clean, trimmed);
 }

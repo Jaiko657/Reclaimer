@@ -13,7 +13,7 @@
 #include "engine/tiled/tiled_types.h"
 
 void ecs_component_noise_maker_register(void);
-void ecs_component_ai_role_register(void);
+void ecs_component_role_register(void);
 void ecs_component_ai_task_register(void);
 void ecs_component_doors_register(void);
 void ecs_component_nav_intent_register(void);
@@ -35,7 +35,7 @@ void setUp(void)
 {
     ecs_core_stub_reset();
     ecs_init();
-    ecs_component_ai_role_register();
+    ecs_component_role_register();
     ecs_component_ai_task_register();
     ecs_component_doors_register();
     ecs_component_noise_maker_register();
@@ -248,13 +248,13 @@ void test_helpers_validate_handles_and_clampf(void)
 void test_cmp_add_trigger_and_phys_body(void)
 {
     ecs_entity_t e = ecs_create();
-    cmp_add_trigger(e, 2.5f, CMP_MASK(CMP_PLAYER), TRIGGER_MATCH_ALL);
+    cmp_add_trigger(e, 2.5f, CMP_MASK(CMP_ROLE), TRIGGER_MATCH_ALL);
 
     int idx = ent_index_checked(e);
     TEST_ASSERT_TRUE(idx >= 0);
     TEST_ASSERT_TRUE(ecs_mask[idx] & CMP_MASK(CMP_TRIGGER));
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.5f, cmp_trigger[idx].pad);
-    TEST_ASSERT_EQUAL_UINT64(CMP_MASK(CMP_PLAYER), cmp_trigger[idx].target_mask);
+    TEST_ASSERT_EQUAL_UINT64(CMP_MASK(CMP_ROLE), cmp_trigger[idx].target_mask);
 
     cmp_add_position(e, 1.0f, 1.0f);
     cmp_add_size(e, 2.0f, 3.0f);
@@ -416,7 +416,7 @@ void test_sys_billboards_updates_from_proximity_and_filters(void)
     ecs_entity_t trigger = ecs_create();
     cmp_add_position(trigger, 0.0f, 0.0f);
     cmp_add_size(trigger, 1.0f, 1.0f);
-    cmp_add_trigger(trigger, 0.0f, CMP_MASK(CMP_PLAYER), TRIGGER_MATCH_ALL);
+    cmp_add_trigger(trigger, 0.0f, CMP_MASK(CMP_ROLE), TRIGGER_MATCH_ALL);
     cmp_add_billboard(trigger, "Hi", 0.0f, 0.0f, BILLBOARD_INACTIVE);
 
     ecs_entity_t matched = ecs_create();
@@ -424,7 +424,7 @@ void test_sys_billboards_updates_from_proximity_and_filters(void)
     cmp_add_size(matched, 1.0f, 1.0f);
     int matched_idx = ent_index_checked(matched);
     TEST_ASSERT_TRUE(matched_idx >= 0);
-    ecs_mask[matched_idx] |= CMP_MASK(CMP_PLAYER);
+    ecs_mask[matched_idx] |= CMP_MASK(CMP_ROLE);
 
     input_t in = {0};
     sys_prox_build_adapt(0.0f, &in);

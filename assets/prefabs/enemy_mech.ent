@@ -10,9 +10,9 @@
   </component>
   <component type="OPENS_DOOR"/>
   <component type="AI_SIGHT" sight_range="100" sight_fov_deg="120" room_chase="false">
-    <property name="target_mask" value="CMP_PLAYER"/>
+    <property name="target_mask" value="CMP_ROLE"/>
   </component>
-  <component type="AI_ROLE" role="mech"/>
+  <component type="ROLE" role="mech"/>
   <component type="AI_TASK"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="1"/>

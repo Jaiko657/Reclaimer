@@ -80,6 +80,10 @@ void ecs_component_movement_alarm_register(void)
 {
 }
 
+void ecs_component_security_system_register(void)
+{
+}
+
 bool ecs_storage_add_resource(ecs_entity_t e, resource_type_t type, int count)
 {
     (void)e; (void)type; (void)count;
@@ -100,6 +104,8 @@ ecs_entity_t ecs_storage_find_player(void)
 
 ecs_component_t CMP_MOVEMENT_ALARM = 63;
 cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
+ecs_component_t CMP_SECURITY_SYSTEM = 64;
+cmp_security_system_t cmp_security_system[ECS_MAX_ENTITIES];
 
 const char* resource_type_to_string(resource_type_t type)
 {
@@ -130,4 +136,12 @@ resource_type_t cmp_resource_type_from_index(int idx)
 {
     (void)idx;
     return RESOURCE_TYPE_PLASTIC;
+}
+
+void cmp_add_security_system(ecs_entity_t e)
+{
+    int idx = ent_index_checked(e);
+    if (idx < 0) return;
+    cmp_security_system[idx] = (cmp_security_system_t){0};
+    ecs_mask[idx] |= CMP_MASK(CMP_SECURITY_SYSTEM);
 }

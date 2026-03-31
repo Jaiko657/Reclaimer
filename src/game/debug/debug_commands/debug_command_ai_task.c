@@ -72,11 +72,11 @@ static void handle_get_ai_task(const char* args)
         return;
     }
     int idx = ent_index_checked(e);
-    if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0) {
-        dbgcmd_replyf("ai_task: entity has no AI_ROLE component\n");
+    if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_ROLE)) == 0) {
+        dbgcmd_replyf("ai_task: entity has no ROLE component\n");
         return;
     }
-    const ai_role_global_t* rt = &cmp_ai_role[idx].global;
+    const role_global_t* rt = &cmp_role[idx].global;
     const cmp_ai_facts_t* facts = (ecs_mask[idx] & CMP_MASK(CMP_AI_FACTS))
                                   ? &cmp_ai_facts[idx] : NULL;
     const char* ent_name = "(unnamed)";
@@ -114,8 +114,8 @@ static void handle_set_ai_task(const char* args)
     }
     int idx = ent_index_checked(e);
     if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) == 0
-        || (ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0) {
-        dbgcmd_replyf("ai_task: entity missing AI_TASK/AI_ROLE\n");
+        || (ecs_mask[idx] & CMP_MASK(CMP_ROLE)) == 0) {
+        dbgcmd_replyf("ai_task: entity missing AI_TASK/ROLE\n");
         return;
     }
     p = skip_ws(p);
@@ -126,9 +126,9 @@ static void handle_set_ai_task(const char* args)
     }
     if (new_task == AI_TASK_PATROL) {
         ai_task_patrol_t patrol = ai_task_patrol_data();
-        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global, new_task, &patrol);
+        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_role[idx].global, new_task, &patrol);
     } else {
-        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global, new_task, NULL);
+        ai_task_transition(idx, &cmp_ai_task[idx], &cmp_role[idx].global, new_task, NULL);
     }
     dbgcmd_replyf("ai_task: forced %u:%u to task=%s\n", e.idx, e.gen, ai_mode_name_str(new_task));
 }
@@ -139,7 +139,7 @@ static void handle_run_ai_list(const char* args)
     int count = 0;
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
-        if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) == 0) continue;
+        if ((ecs_mask[idx] & CMP_MASK(CMP_ROLE)) == 0) continue;
         const char* ent_name = "(unnamed)";
         if ((ecs_mask[idx] & CMP_MASK(CMP_NAME)) && cmp_name[idx].name[0])
             ent_name = cmp_name[idx].name;

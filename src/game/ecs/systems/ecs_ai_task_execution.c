@@ -15,13 +15,13 @@
    - Never mutates cmp_ai_facts_t and never changes task->type. All task
      transitions are owned by sys_ai_task_selection. */
 
-static uint32_t ai_rand_next(ai_role_global_t* ai)
+static uint32_t ai_rand_next(role_global_t* ai)
 {
     ai->rng_state = ai->rng_state * 1664525u + 1013904223u;
     return ai->rng_state;
 }
 
-static float ai_rand_unit(ai_role_global_t* ai)
+static float ai_rand_unit(role_global_t* ai)
 {
     return (float)(ai_rand_next(ai) & 0x00ffffffu) / 16777215.0f;
 }
@@ -64,7 +64,7 @@ static bool ai_patrol_point_reached(int idx, int goal_room, float goal_x, float 
     return dx * dx + dy * dy <= 1.0f;
 }
 
-static float ai_patrol_pause_duration(const cmp_ai_patrol_t* patrol, ai_role_global_t* ai)
+static float ai_patrol_pause_duration(const cmp_ai_patrol_t* patrol, role_global_t* ai)
 {
     if (patrol->patrol_pause_max_sec <= patrol->patrol_pause_min_sec) {
         return patrol->patrol_pause_min_sec;
@@ -75,7 +75,7 @@ static float ai_patrol_pause_duration(const cmp_ai_patrol_t* patrol, ai_role_glo
 }
 
 static bool ai_choose_patrol_room(int current_room, const cmp_ai_patrol_t* patrol,
-                                  ai_role_global_t* ai, const ai_task_patrol_t* task_patrol,
+                                  role_global_t* ai, const ai_task_patrol_t* task_patrol,
                                   int* out_room)
 {
     if (!room_graph_ready() || !out_room) return false;
@@ -126,7 +126,7 @@ static bool ai_choose_patrol_room(int current_room, const cmp_ai_patrol_t* patro
 }
 
 static void ai_choose_patrol_goal(int idx, int current_room, const cmp_ai_patrol_t* patrol,
-                                  ai_role_global_t* ai, ai_task_patrol_t* task_patrol)
+                                  role_global_t* ai, ai_task_patrol_t* task_patrol)
 {
     int patrol_room = -1;
     if (!ai_choose_patrol_room(current_room, patrol, ai, task_patrol, &patrol_room)) return;
@@ -155,7 +155,7 @@ static void ai_patrol_clear_search(ai_task_patrol_t* task_patrol)
     task_patrol->search_y = 0.0f;
 }
 
-static bool ai_patrol_choose_search_point(room_id_t room_id, ai_role_global_t* ai,
+static bool ai_patrol_choose_search_point(room_id_t room_id, role_global_t* ai,
                                           ai_task_patrol_t* task_patrol)
 {
     if (!ai || !task_patrol || room_id < 0) return false;
@@ -172,7 +172,7 @@ static bool ai_patrol_choose_search_point(room_id_t room_id, ai_role_global_t* a
     return true;
 }
 
-static void ai_patrol_search_room_tick(int idx, ecs_entity_t e, ai_role_global_t* ai,
+static void ai_patrol_search_room_tick(int idx, ecs_entity_t e, role_global_t* ai,
                                        ai_task_patrol_t* task_patrol,
                                        room_id_t search_room)
 {
@@ -224,7 +224,7 @@ static void ai_patrol_search_room_tick(int idx, ecs_entity_t e, ai_role_global_t
         NAV_GOAL_REACHABLE_NEAR_POINT);
 }
 
-void ai_task_patrol_tick(int idx, ecs_entity_t e, ai_role_global_t* ai,
+void ai_task_patrol_tick(int idx, ecs_entity_t e, role_global_t* ai,
                          const cmp_ai_patrol_t* patrol,
                          float dt)
 {
@@ -305,16 +305,16 @@ void sys_ai_task_execution(float dt)
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ai_task_entity_ready(idx)) continue;
 
-        ai_apply_state_for_task(idx, &cmp_ai_role[idx].global, cmp_ai_task[idx].type);
+        ai_apply_state_for_task(idx, &cmp_role[idx].global, cmp_ai_task[idx].type);
 
-        switch (cmp_ai_role[idx].role) {
-            case AI_ROLE_DRONE:
+        switch (cmp_role[idx].role) {
+            case ROLE_DRONE:
                 ai_task_execution_drone_tick(idx, dt);
                 break;
-            case AI_ROLE_THIEF:
+            case ROLE_THIEF:
                 ai_task_execution_thief_tick(idx, dt);
                 break;
-            case AI_ROLE_MECH:
+            case ROLE_MECH:
                 ai_task_execution_mech_tick(idx, dt);
                 break;
             default:

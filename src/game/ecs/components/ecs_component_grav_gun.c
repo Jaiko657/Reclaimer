@@ -8,10 +8,10 @@ static void ecs_grav_gun_on_destroy(int idx)
     ecs_entity_t gun = handle_from_index(idx);
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_MASK(CMP_PLAYER)) == 0) continue;
-        if (cmp_player[i].held_gun.idx == gun.idx && cmp_player[i].held_gun.gen == gun.gen) {
-            cmp_player[i].held_gun = ecs_null();
-            cmp_player[i].currently_holding = PLAYER_HOLDING_NOTHING;
+        if (!ecs_role_is_player_idx(i)) continue;
+        if (cmp_role[i].transient.player.held_gun.idx == gun.idx && cmp_role[i].transient.player.held_gun.gen == gun.gen) {
+            cmp_role[i].transient.player.held_gun = ecs_null();
+            cmp_role[i].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         }
     }
 }

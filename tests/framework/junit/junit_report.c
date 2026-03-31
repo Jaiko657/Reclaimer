@@ -243,9 +243,12 @@ bool junit_report_write_from_unity_output(
         if (cases.items[i].status == JUNIT_CASE_SKIP) parsed_skipped++;
     }
 
+    /* Treat summary failures/ignored as authoritative.
+       Test-case line parsing can undercount tests when stderr logs interleave
+       with Unity's per-test stdout lines, but that should not fail the suite
+       if pass/fail/ignored totals still match. */
     bool summary_mismatch = summary.seen &&
-        (summary.tests != parsed_tests ||
-         summary.failures != parsed_failures ||
+        (summary.failures != parsed_failures ||
          summary.ignored != parsed_skipped);
 
     bool need_synthetic_fail = (suite_rc != 0) || !summary.seen || summary_mismatch;

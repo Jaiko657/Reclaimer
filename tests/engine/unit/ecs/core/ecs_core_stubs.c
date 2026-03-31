@@ -25,6 +25,8 @@
 /* Lightweight AI_TASK for ecs_anim_controller (full component file not linked here). */
 ecs_component_t CMP_AI_TASK;
 cmp_ai_task_t cmp_ai_task[ECS_MAX_ENTITIES];
+ecs_component_t CMP_MECH_ACTION = 20;
+cmp_mech_action_t cmp_mech_action[ECS_MAX_ENTITIES];
 cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
 ecs_component_t CMP_MOVEMENT_ALARM = 63;
 ecs_component_t CMP_OPENS_DOOR = 35;

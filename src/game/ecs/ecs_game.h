@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "engine/ecs/ecs_engine.h"
@@ -32,11 +33,25 @@ typedef enum {
 } nav_intent_status_t;
 
 typedef enum {
-    AI_ROLE_NONE = 0,
-    AI_ROLE_DRONE,
-    AI_ROLE_THIEF,
-    AI_ROLE_MECH,
-} ai_role_t;
+    ROLE_NONE = 0,
+    ROLE_PLAYER,
+    ROLE_DRONE,
+    ROLE_THIEF,
+    ROLE_MECH,
+} role_t;
+
+typedef enum {
+    AI_HEARING_SOURCE_UNKNOWN = 1u << 0,
+    AI_HEARING_SOURCE_DRONE   = 1u << 1,
+    AI_HEARING_SOURCE_THIEF   = 1u << 2,
+    AI_HEARING_SOURCE_MECH    = 1u << 3,
+    AI_HEARING_SOURCE_PLAYER  = 1u << 4,
+    AI_HEARING_SOURCE_ALL     = AI_HEARING_SOURCE_UNKNOWN
+                              | AI_HEARING_SOURCE_DRONE
+                              | AI_HEARING_SOURCE_THIEF
+                              | AI_HEARING_SOURCE_MECH
+                              | AI_HEARING_SOURCE_PLAYER,
+} ai_hearing_source_mask_t;
 
 typedef enum {
     AI_TASK_NONE = 0,
@@ -81,12 +96,13 @@ typedef enum {
     PLAYER_HOLDING_GRAV_GUN = 1,
 } player_holding_t;
 
-// ===== Game component storage types =====
 typedef struct {
     ecs_entity_t held_gun;
     ecs_entity_t held_liftable;
     player_holding_t currently_holding;
-} cmp_player_t;
+} role_player_transient_t;
+
+// ===== Game component storage types =====
 
 typedef struct {
     float goal_x;
@@ -175,16 +191,16 @@ typedef struct {
 
 /* ── Role "global" — shared shape every role uses ──
  *    home is lazily initialised from spawn pos by task selection;
- *    rng_state seeds per-entity from cmp_add_ai_role.
+ *    rng_state seeds per-entity from cmp_add_role.
  *    Global state is read/written by systems regardless of role. */
 typedef struct {
     uint32_t         rng_state;
     location_point_t home;
     bool             home_initialized;
-} ai_role_global_t;
+} role_global_t;
 
-/* ── Role transient — drone only (for now) ──
- *    Lifetime: populated when selection enters SPOT, consumed through
+/* ── Role transient data
+ *    Drone lifetime: populated when selection enters SPOT, consumed through
  *    SPOT → RADIO → WAIT → RETURN, cleared when returning to PATROL. */
 typedef struct {
     /* Set once at prefab link time, never mutated after. */
@@ -196,7 +212,7 @@ typedef struct {
     location_point_t sighted_loc;
     location_point_t return_loc;
     bool             return_loc_valid;
-} ai_role_drone_transient_t;
+} role_drone_transient_t;
 
 typedef struct {
     /* Phase 1 state: sound pursuit */
@@ -210,18 +226,19 @@ typedef struct {
     /* Runaway details */
     location_point_t hideout_location;
     bool             resources_dropped;
-} ai_role_thief_transient_t;
+} role_thief_transient_t;
 
 typedef struct {
     location_point_t report_loc;
     bool             has_report;
-} ai_role_mech_transient_t;
+} role_mech_transient_t;
 
 typedef union {
-    ai_role_drone_transient_t drone;
-    ai_role_thief_transient_t thief;
-    ai_role_mech_transient_t  mech;
-} ai_role_transient_t;
+    role_player_transient_t player;
+    role_drone_transient_t drone;
+    role_thief_transient_t thief;
+    role_mech_transient_t  mech;
+} role_transient_t;
 
 typedef struct {
     /* Sight detection parameters */
@@ -229,7 +246,7 @@ typedef struct {
     float sight_fov_deg;       /* 360 = full circle */
     bool  room_chase;           /* only pursue if player in same room/door */
     float sight_grace_timer;   /* extends FOV grace after losing sight */
-    ComponentMask target_mask;  /* which entities to look for (e.g. CMP_MASK(CMP_PLAYER)) */
+    ComponentMask target_mask;  /* which entities to look for (e.g. CMP_MASK(CMP_ROLE)) */
 } cmp_ai_sight_t;
 
 typedef struct {
@@ -237,6 +254,7 @@ typedef struct {
     float hearing_range;        /* 0 = unlimited */
     bool  hear_doors;
     float hear_doors_radius;    /* 0 = unlimited */
+    uint32_t hear_door_source_mask; /* bitmask of ai_hearing_source_mask_t */
 } cmp_ai_hearing_t;
 
 typedef struct {
@@ -247,10 +265,10 @@ typedef struct {
 } cmp_ai_patrol_t;
 
 typedef struct {
-    ai_role_t           role;
-    ai_role_global_t    global;
-    ai_role_transient_t transient;
-} cmp_ai_role_t;
+    role_t           role;
+    role_global_t    global;
+    role_transient_t transient;
+} cmp_role_t;
 
 typedef struct {
     ecs_entity_t security_system_handle;
@@ -275,7 +293,7 @@ typedef struct {
 
 /* Task variants — tagged union for the currently selected objective.
    Switching task type discards the previous variant payload. Shared controller
-   state that survives a switch belongs in cmp_ai_role_t.transient.<role>, not here. */
+   state that survives a switch belongs in cmp_role_t.transient.<role>, not here. */
 typedef struct {
     ai_task_type_t type; /* AI_TASK_PATROL */
     room_id_t goal_room;
@@ -299,7 +317,7 @@ typedef struct {
 typedef struct {
     ai_task_type_t type; /* AI_TASK_DRONE_RADIO */
     /* Mission payload (sighted/sighted_loc/return_loc/base) lives on
-       cmp_ai_role.transient.drone. Execution sets these "done" flags;
+       cmp_role.transient.drone. Execution sets these "done" flags;
        selection reads them to decide the next task. */
     bool done_radio;   /* arrived at base and ally report pushed */
 } ai_task_drone_go_to_base_t;
@@ -623,14 +641,13 @@ typedef enum {
 } ai_log_flags_t;
 
 // ===== Game component ids =====
-extern ecs_component_t CMP_PLAYER;
 extern ecs_component_t CMP_NAV_INTENT;
 extern ecs_component_t CMP_NAV_PLAN;
 extern ecs_component_t CMP_AI_FACTS;
 extern ecs_component_t CMP_AI_SIGHT;
 extern ecs_component_t CMP_AI_HEARING;
 extern ecs_component_t CMP_AI_PATROL;
-extern ecs_component_t CMP_AI_ROLE;
+extern ecs_component_t CMP_ROLE;
 extern ecs_component_t CMP_AI_TASK;
 extern ecs_component_t CMP_SECURITY_NODE;
 extern ecs_component_t CMP_SECURITY_SYSTEM;
@@ -655,14 +672,13 @@ extern ecs_component_t CMP_ACID_EMITTER;
 extern ecs_component_t CMP_MOVEMENT_ALARM;
 
 // ===== Game component storage =====
-extern cmp_player_t cmp_player[ECS_MAX_ENTITIES];
 extern cmp_nav_intent_t cmp_nav_intent[ECS_MAX_ENTITIES];
 extern cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
 extern cmp_ai_facts_t cmp_ai_facts[ECS_MAX_ENTITIES];
 extern cmp_ai_sight_t cmp_ai_sight[ECS_MAX_ENTITIES];
 extern cmp_ai_hearing_t cmp_ai_hearing[ECS_MAX_ENTITIES];
 extern cmp_ai_patrol_t cmp_ai_patrol[ECS_MAX_ENTITIES];
-extern cmp_ai_role_t cmp_ai_role[ECS_MAX_ENTITIES];
+extern cmp_role_t cmp_role[ECS_MAX_ENTITIES];
 extern cmp_security_node_t cmp_security_node[ECS_MAX_ENTITIES];
 extern cmp_security_system_t cmp_security_system[ECS_MAX_ENTITIES];
 extern cmp_mech_action_t cmp_mech_action[ECS_MAX_ENTITIES];
@@ -686,7 +702,6 @@ extern cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
 
 void ecs_game_shutdown(void);
 
-void cmp_add_player(ecs_entity_t e);
 void cmp_add_nav_intent(ecs_entity_t e);
 void cmp_nav_intent_clear(ecs_entity_t e);
 bool cmp_nav_intent_set_goal_world(ecs_entity_t e, float goal_x, float goal_y, float move_speed);
@@ -696,9 +711,10 @@ void cmp_nav_plan_set_goal_with_rule(ecs_entity_t e, location_point_t goal, nav_
 void cmp_nav_plan_clear(ecs_entity_t e);
 void cmp_add_ai_facts(ecs_entity_t e);
 void cmp_add_ai_sight(ecs_entity_t e, float sight_range, float sight_fov_deg, bool room_chase, ComponentMask target_mask);
-void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors, float hear_doors_radius);
+void cmp_add_ai_hearing(ecs_entity_t e, float hearing_range, bool hear_doors,
+                        float hear_doors_radius, uint32_t hear_door_source_mask);
 void cmp_add_ai_patrol(ecs_entity_t e, int patrol_hops, float patrol_pause_min_sec, float patrol_pause_max_sec);
-void cmp_add_ai_role(ecs_entity_t e, ai_role_t role);
+void cmp_add_role(ecs_entity_t e, role_t role);
 void cmp_add_ai_task(ecs_entity_t e);
 void cmp_add_security_node(ecs_entity_t e);
 void cmp_add_security_system(ecs_entity_t e);
@@ -736,6 +752,24 @@ static inline bool ecs_empable_is_disabled_idx(int idx)
     return idx >= 0 &&
            (ecs_mask[idx] & CMP_MASK(CMP_EMPABLE)) != 0 &&
            cmp_empable[idx].disabled_timer > 0.0f;
+}
+
+static inline bool ecs_role_is_player_idx(int idx)
+{
+    return idx >= 0 && idx < ECS_MAX_ENTITIES &&
+           (ecs_mask[idx] & CMP_MASK(CMP_ROLE)) != 0 &&
+           cmp_role[idx].role == ROLE_PLAYER;
+}
+
+static inline bool ecs_role_is_player_entity(ecs_entity_t e)
+{
+    return ecs_role_is_player_idx(ent_index_checked(e));
+}
+
+static inline role_player_transient_t* ecs_player_state_mut(int idx)
+{
+    if (!ecs_role_is_player_idx(idx)) return NULL;
+    return &cmp_role[idx].transient.player;
 }
 
 // ===== AI debug logging (sight + FSM + nav_plan, toggled together) =====

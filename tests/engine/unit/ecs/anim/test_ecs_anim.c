@@ -53,9 +53,9 @@ void setUp(void)
     CMP_BILLBOARD = 6;
     CMP_NAME = 7;
     CMP_PHYS_BODY = 8;
-    CMP_PLAYER = 9;
+    CMP_ROLE = 9;
     CMP_GRAV_GUN = 10;
-    CMP_AI_ROLE = 11;
+    CMP_ROLE = 11;
     CMP_AI_TASK = 12;
     CMP_MOVEMENT_ALARM = 13;
 
@@ -64,7 +64,7 @@ void setUp(void)
     memset(cmp_anim, 0, sizeof(cmp_anim));
     memset(cmp_vel, 0, sizeof(cmp_vel));
     memset(cmp_spr, 0, sizeof(cmp_spr));
-    memset(cmp_player, 0, sizeof(cmp_player));
+    memset(cmp_role, 0, sizeof(cmp_role));
     memset(cmp_movement_alarm, 0, sizeof(cmp_movement_alarm));
     ecs_anim_reset_allocator();
 }
@@ -161,7 +161,8 @@ void test_sys_anim_controller_uses_grav_gun_anim_names_for_player_holding_state(
     cmp_vel[0].facing.facingDir = DIR_EAST;
     cmp_vel[0].x = 0.0f;
     cmp_vel[0].y = 0.0f;
-    cmp_player[0].currently_holding = PLAYER_HOLDING_GRAV_GUN;
+    cmp_role[0].role = ROLE_PLAYER;
+    cmp_role[0].transient.player.currently_holding = PLAYER_HOLDING_GRAV_GUN;
 
     char names[MAX_ANIMS][ANIM_NAME_MAX] = {0};
     for (int n = 0; n < MAX_ANIMS; ++n) {
@@ -242,8 +243,8 @@ void test_sys_anim_controller_sets_drone_hover_blue_and_red_variants(void)
     ecs_anim_set_names(drone, 4, (const char [4][ANIM_NAME_MAX]){
         "hover_blue_e", "hover_red_e", "hover_blue_n", "hover_red_n"
     });
-    ecs_mask[0] |= CMP_MASK(CMP_VEL) | CMP_MASK(CMP_AI_ROLE) | CMP_MASK(CMP_AI_TASK);
-    cmp_ai_role[0].role = AI_ROLE_DRONE;
+    ecs_mask[0] |= CMP_MASK(CMP_VEL) | CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_AI_TASK);
+    cmp_role[0].role = ROLE_DRONE;
     cmp_ai_task[0].type = AI_TASK_PATROL;
     cmp_vel[0].facing.facingDir = DIR_EAST;
     cmp_vel[0].x = 99.0f;

@@ -4,6 +4,7 @@
 #include "engine/ecs/core/ecs_registry.h"
 #include "engine/services/room_entity_map/room_entity_map.h"
 #include "engine/world/world_areas.h"
+#include "game/ecs/ecs_game.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -17,11 +18,12 @@ uint32_t ecs_gen[ECS_MAX_ENTITIES];
 cmp_position_t cmp_pos[ECS_MAX_ENTITIES];
 cmp_collider_t cmp_col[ECS_MAX_ENTITIES];
 cmp_phys_body_t cmp_phys_body[ECS_MAX_ENTITIES];
+cmp_role_t cmp_role[ECS_MAX_ENTITIES];
 
 ecs_component_t CMP_POS = 0;
 ecs_component_t CMP_COL = 1;
 ecs_component_t CMP_PHYS_BODY = 2;
-ecs_component_t CMP_PLAYER = 3;
+ecs_component_t CMP_ROLE = 3;
 
 bool ecs_alive_idx(int i)
 {
@@ -52,6 +54,7 @@ void nav_dynamic_test_stub_reset(void)
     memset(cmp_pos, 0, sizeof(cmp_pos));
     memset(cmp_col, 0, sizeof(cmp_col));
     memset(cmp_phys_body, 0, sizeof(cmp_phys_body));
+    memset(cmp_role, 0, sizeof(cmp_role));
 
     g_tiles_w = 4;
     g_tiles_h = 1;

@@ -6,7 +6,7 @@
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/world/world_areas.h"
 
-static void ai_init_home_if_needed(int idx, ai_role_global_t* global)
+static void ai_init_home_if_needed(int idx, role_global_t* global)
 {
     if (global->home_initialized) return;
     global->home = location_point_from_world(cmp_pos[idx].x, cmp_pos[idx].y);
@@ -21,8 +21,8 @@ static bool drone_task_is_phase_locked(ai_task_type_t type)
 }
 
 static void drone_select_spot(int idx, cmp_ai_task_t* task,
-                              ai_role_global_t* global,
-                              ai_role_drone_transient_t* tr,
+                              role_global_t* global,
+                              role_drone_transient_t* tr,
                               const cmp_ai_facts_t* facts)
 {
     location_point_t return_loc = location_point_from_world(cmp_pos[idx].x, cmp_pos[idx].y);
@@ -50,7 +50,7 @@ static void drone_select_spot(int idx, cmp_ai_task_t* task,
 }
 
 /* Clear drone mission memory on any return-to-PATROL edge (arrival or abort). */
-static void drone_clear_mission(ai_role_drone_transient_t* tr)
+static void drone_clear_mission(role_drone_transient_t* tr)
 {
     tr->mission_active    = false;
     tr->sighted           = ecs_null();
@@ -69,8 +69,8 @@ static bool drone_base_reportable(ecs_entity_t base)
 }
 
 static void ai_drone_policy_tick(int idx, cmp_ai_task_t* task,
-                                 ai_role_global_t* global,
-                                 ai_role_drone_transient_t* tr,
+                                 role_global_t* global,
+                                 role_drone_transient_t* tr,
                                  const cmp_ai_facts_t* facts)
 {
     if (task->type == AI_TASK_NONE) {
@@ -179,8 +179,8 @@ static void ai_drone_policy_tick(int idx, cmp_ai_task_t* task,
 void ai_task_selection_drone_tick(int idx)
 {
     cmp_ai_task_t* task = &cmp_ai_task[idx];
-    ai_role_global_t* global = &cmp_ai_role[idx].global;
-    ai_role_drone_transient_t* tr = &cmp_ai_role[idx].transient.drone;
+    role_global_t* global = &cmp_role[idx].global;
+    role_drone_transient_t* tr = &cmp_role[idx].transient.drone;
     const cmp_ai_facts_t* facts = &cmp_ai_facts[idx];
 
     ai_init_home_if_needed(idx, global);

@@ -1,13 +1,12 @@
 #include "game/ecs/ecs_components_game_register_all.h"
 
-void ecs_component_player_register(void); // from ecs_component_player.c
 void ecs_component_nav_intent_register(void); // from ecs_component_nav_intent.c
 void ecs_component_nav_plan_register(void); // from ecs_component_nav_plan.c
 void ecs_component_ai_facts_register(void); // from ecs_component_ai_facts.c
 void ecs_component_ai_sight_register(void); // from ecs_component_ai_sight.c
 void ecs_component_ai_hearing_register(void); // from ecs_component_ai_hearing.c
 void ecs_component_ai_patrol_register(void); // from ecs_component_ai_patrol.c
-void ecs_component_ai_role_register(void); // from ecs_component_ai_role.c
+void ecs_component_role_register(void); // from ecs_component_ai_role.c
 void ecs_component_ai_task_register(void); // from ecs_component_ai_task.c
 void ecs_component_security_node_register(void); // from ecs_component_ai_base.c
 void ecs_component_mech_action_register(void); // from ecs_component_mech_action.c
@@ -33,14 +32,13 @@ void ecs_component_security_system_register(void); // from ecs_component_securit
 
 void ecs_components_game_register_all(void)
 {
-    ecs_component_player_register();
     ecs_component_nav_intent_register();
     ecs_component_nav_plan_register();
     ecs_component_ai_facts_register();
     ecs_component_ai_sight_register();
     ecs_component_ai_hearing_register();
     ecs_component_ai_patrol_register();
-    ecs_component_ai_role_register();
+    ecs_component_role_register();
     ecs_component_ai_task_register();
     ecs_component_security_node_register();
     ecs_component_mech_action_register();

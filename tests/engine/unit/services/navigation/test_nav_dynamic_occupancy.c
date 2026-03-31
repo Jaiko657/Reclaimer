@@ -126,7 +126,7 @@ void test_nav_dynamic_occ_excludes_player_tag(void)
     nav_dynamic_test_stub_reset();
 
     stub_blocker(5, 24.0f, 16.0f, 4.0f, 4.0f);
-    ecs_mask[5] |= CMP_MASK(CMP_PLAYER);
+    ecs_mask[5] |= CMP_MASK(CMP_ROLE);
 
     nav_dynamic_occupancy_t occ;
     nav_dynamic_occupancy_init(&occ);

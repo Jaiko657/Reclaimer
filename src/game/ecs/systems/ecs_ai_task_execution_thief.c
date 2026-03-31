@@ -13,7 +13,7 @@
 
 #include <math.h>
 
-static void ai_thief_patrol_tick(int idx, ecs_entity_t e, ai_role_global_t* global,
+static void ai_thief_patrol_tick(int idx, ecs_entity_t e, role_global_t* global,
                                  const cmp_ai_patrol_t* patrol, float dt)
 {
     /* Reuse the shared patrol executor */
@@ -227,7 +227,7 @@ void ai_task_execution_thief_tick(int idx, float dt)
 {
     ecs_entity_t e = handle_from_index(idx);
     cmp_ai_task_t* task = &cmp_ai_task[idx];
-    cmp_ai_role_t* role = &cmp_ai_role[idx];
+    cmp_role_t* role = &cmp_role[idx];
 
     if ((ecs_mask[idx] & CMP_MASK(CMP_AI_PATROL)) == 0) {
         return;

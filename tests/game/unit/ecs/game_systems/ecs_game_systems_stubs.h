@@ -6,6 +6,7 @@
 #include "engine/world/world_map.h"
 #include "game/ecs/ecs_game.h"
 #include "engine/ecs/ecs_proximity.h"
+#include "game/game_manager.h"
 
 void ecs_game_systems_stubs_reset(void);
 
@@ -60,6 +61,8 @@ ecs_entity_t ecs_game_systems_stub_nav_goal_last_entity(void);
 float ecs_game_systems_stub_nav_goal_last_x(void);
 float ecs_game_systems_stub_nav_goal_last_y(void);
 float ecs_game_systems_stub_nav_goal_last_speed(void);
+int ecs_game_systems_stub_game_over_calls(void);
+game_over_reason_t ecs_game_systems_stub_last_game_over_reason(void);
 
 void ecs_game_systems_stub_set_world_has_map(bool has_map);
 void ecs_game_systems_stub_set_world_map(const world_map_t *map);

@@ -12,11 +12,11 @@
   <component type="AI_SIGHT" sight_range="40" sight_fov_deg="180" room_chase="false">
     <property name="target_mask" value="CMP_TARDAS"/>
   </component>
-  <component type="AI_HEARING" hearing_range="200" hear_doors="true" hear_doors_radius="60"/>
-  <component type="AI_PATROL" patrol_hops="4" patrol_pause_min_sec="3.0" patrol_pause_max_sec="5.0"/>
+  <component type="AI_HEARING" hearing_range="200" hear_doors="true" hear_doors_radius="100" hear_door_sources="mech,player"/>
+  <component type="AI_PATROL" patrol_hops="3" patrol_pause_min_sec="4.0" patrol_pause_max_sec="10.0"/>
   <component type="AI_FACTS"/>
   <component type="PERCEPTION_INBOX"/>
-  <component type="AI_ROLE" role="thief"/>
+  <component type="ROLE" role="thief"/>
   <component type="AI_TASK"/>
   <component type="NAV_INTENT"/>
   <component type="NAV_PLAN" two_phase="1"/>

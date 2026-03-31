@@ -17,7 +17,7 @@ static prefab_component_t make_comp(const char* type_name, prefab_kv_t* props, s
 }
 
 typedef struct {
-    ai_role_t   role;
+    role_t   role;
     const char* base_name;
     /* Extra slack so the real cfg struct can grow without breaking these
        tests that pass their own buffer through build(). */
@@ -163,19 +163,19 @@ void test_prefab_cmp_game_parse_ai_sight_hearing_patrol_role_apply(void)
         {.name = "base_name", .value = "base"},
     };
     test_pf_component_ai_role_cfg_t role = {0};
-    role.role = AI_ROLE_NONE;
-    prefab_component_t role_comp = make_comp("AI_ROLE", role_props, 2);
-    TEST_ASSERT_TRUE(pf_component_ai_role_ops()->build(&role_comp, NULL, &role));
-    TEST_ASSERT_EQUAL_INT(AI_ROLE_DRONE, role.role);
+    role.role = ROLE_NONE;
+    prefab_component_t role_comp = make_comp("ROLE", role_props, 2);
+    TEST_ASSERT_TRUE(pf_component_role_ops()->build(&role_comp, NULL, &role));
+    TEST_ASSERT_EQUAL_INT(ROLE_DRONE, role.role);
 }
 
 void test_prefab_cmp_game_parse_ai_role_drone_requires_base_name(void)
 {
     prefab_kv_t props[] = {{.name = "role", .value = "drone"}};
     test_pf_component_ai_role_cfg_t role = {0};
-    role.role = AI_ROLE_NONE;
-    prefab_component_t comp = make_comp("AI_ROLE", props, 1);
-    TEST_ASSERT_FALSE(pf_component_ai_role_ops()->build(&comp, NULL, &role));
+    role.role = ROLE_NONE;
+    prefab_component_t comp = make_comp("ROLE", props, 1);
+    TEST_ASSERT_FALSE(pf_component_role_ops()->build(&comp, NULL, &role));
 }
 
 void test_prefab_cmp_game_parse_ai_hearing_defaults_and_ops(void)
@@ -210,10 +210,10 @@ void test_prefab_cmp_game_parse_ai_role_mech_and_apply(void)
 {
     prefab_kv_t props[] = {{.name = "role", .value = "mech"}};
     test_pf_component_ai_role_cfg_t role = {0};
-    role.role = AI_ROLE_NONE;
-    prefab_component_t comp = make_comp("AI_ROLE", props, 1);
-    TEST_ASSERT_TRUE(pf_component_ai_role_ops()->build(&comp, NULL, &role));
-    TEST_ASSERT_EQUAL_INT(AI_ROLE_MECH, role.role);
+    role.role = ROLE_NONE;
+    prefab_component_t comp = make_comp("ROLE", props, 1);
+    TEST_ASSERT_TRUE(pf_component_role_ops()->build(&comp, NULL, &role));
+    TEST_ASSERT_EQUAL_INT(ROLE_MECH, role.role);
 }
 
 void test_prefab_cmp_game_parse_ai_task_build_rejects_null_out(void)
@@ -228,10 +228,10 @@ void test_prefab_cmp_game_parse_ai_role_drone_build_captures_base_name(void)
         {.name = "role", .value = "drone"},
         {.name = "base_name", .value = "base-a"},
     };
-    prefab_component_t comp = make_comp("AI_ROLE", props, 2);
+    prefab_component_t comp = make_comp("ROLE", props, 2);
     test_pf_component_ai_role_cfg_t role = {0};
-    TEST_ASSERT_TRUE(pf_component_ai_role_ops()->build(&comp, NULL, &role));
-    TEST_ASSERT_EQUAL_INT(AI_ROLE_DRONE, role.role);
+    TEST_ASSERT_TRUE(pf_component_role_ops()->build(&comp, NULL, &role));
+    TEST_ASSERT_EQUAL_INT(ROLE_DRONE, role.role);
     TEST_ASSERT_EQUAL_STRING("base-a", role.base_name);
 }
 

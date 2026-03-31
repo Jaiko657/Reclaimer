@@ -15,20 +15,20 @@ static bool player_has_grav_gun(ecs_entity_t player)
 {
     // Validate the player entity and its held gun pointer; clear stale state if invalid.
     int player_idx = ent_index_checked(player);
-    if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) return false;
+    if (player_idx < 0 || !ecs_role_is_player_idx(player_idx)) return false;
 
-    ecs_entity_t gun = cmp_player[player_idx].held_gun;
+    ecs_entity_t gun = cmp_role[player_idx].transient.player.held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         return false;
     }
     if (!cmp_grav_gun[gun_idx].held ||
         cmp_grav_gun[gun_idx].holder.idx != player.idx ||
         cmp_grav_gun[gun_idx].holder.gen != player.gen) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         return false;
     }
     return true;
@@ -69,8 +69,8 @@ static bool billboard_filter_player_targeting(int trigger_idx, int matched_idx, 
     // Special-case gun chargers: show only if the player holds a gun and the charger is empty.
     (void)data;
     if (trigger_idx < 0 || matched_idx < 0) return false;
-    if ((cmp_trigger[trigger_idx].target_mask & CMP_MASK(CMP_PLAYER)) == 0) return true;
-    if ((ecs_mask[matched_idx] & CMP_MASK(CMP_PLAYER)) == 0) return false;
+    if ((cmp_trigger[trigger_idx].target_mask & CMP_MASK(CMP_ROLE)) == 0) return true;
+    if (!ecs_role_is_player_idx(matched_idx)) return false;
     if (ecs_mask[trigger_idx] & CMP_MASK(CMP_GUN_CHARGER)) {
         ecs_entity_t stored = cmp_gun_charger[trigger_idx].stored_gun;
         const bool charger_empty = !ecs_alive_handle(stored);
@@ -84,7 +84,7 @@ static bool billboard_filter_resource_targeting(int trigger_idx, int matched_idx
     // Filter: for non-player triggers, only allow held resources intended for storage.
     (void)data;
     if (trigger_idx < 0 || matched_idx < 0) return false;
-    if ((cmp_trigger[trigger_idx].target_mask & CMP_MASK(CMP_PLAYER)) != 0) return true;
+    if ((cmp_trigger[trigger_idx].target_mask & CMP_MASK(CMP_ROLE)) != 0) return true;
     return resource_held_for_storage(matched_idx);
 }
 

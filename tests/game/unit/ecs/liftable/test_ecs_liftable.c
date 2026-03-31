@@ -22,7 +22,7 @@ void setUp(void)
     CMP_SPR = 2;
     CMP_COL = 3;
     CMP_PHYS_BODY = 4;
-    CMP_PLAYER = 5;
+    CMP_ROLE = 5;
     CMP_LIFTABLE = 6;
     CMP_GRAV_GUN = 7;
     CMP_GUN_CHARGER = 8;
@@ -52,7 +52,7 @@ void setUp(void)
     memset(ecs_gen, 0, sizeof(ecs_gen));
     memset(cmp_pos, 0, sizeof(cmp_pos));
     memset(cmp_vel, 0, sizeof(cmp_vel));
-    memset(cmp_player, 0, sizeof(cmp_player));
+    memset(cmp_role, 0, sizeof(cmp_role));
     memset(cmp_liftable, 0, sizeof(cmp_liftable));
     memset(cmp_grav_gun, 0, sizeof(cmp_grav_gun));
     memset(cmp_phys_body, 0, sizeof(cmp_phys_body));
@@ -67,7 +67,8 @@ void tearDown(void)
 void test_grav_gun_grab_and_release(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_PHYS_BODY);
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_PHYS_BODY);
+    cmp_role[0].role = ROLE_PLAYER;
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
     const unsigned int player_bit = phys_tag_bit("player");
     cmp_phys_body[0].category_bits = player_bit;
@@ -87,7 +88,7 @@ void test_grav_gun_grab_and_release(void)
     cmp_grav_gun[2].holder = (ecs_entity_t){0, 1};
     cmp_grav_gun[2].charge = 1.0f;
     cmp_grav_gun[2].max_charge = 1.0f;
-    cmp_player[0].held_gun = (ecs_entity_t){2, 1};
+    cmp_role[0].transient.player.held_gun = (ecs_entity_t){2, 1};
 
     grav_gun_stub_set_player((ecs_entity_t){0, 1});
 
@@ -112,7 +113,8 @@ void test_grav_gun_grab_and_release(void)
 void test_grav_gun_motion_updates_velocity(void)
 {
     ecs_gen[0] = 1;
-    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_PHYS_BODY);
+    ecs_mask[0] = CMP_MASK(CMP_POS) | CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_PHYS_BODY);
+    cmp_role[0].role = ROLE_PLAYER;
     cmp_pos[0] = (cmp_position_t){ 0.0f, 0.0f };
 
     ecs_gen[1] = 1;
@@ -132,7 +134,7 @@ void test_grav_gun_motion_updates_velocity(void)
     cmp_grav_gun[2].holder = (ecs_entity_t){0, 1};
     cmp_grav_gun[2].charge = 1.0f;
     cmp_grav_gun[2].max_charge = 1.0f;
-    cmp_player[0].held_gun = (ecs_entity_t){2, 1};
+    cmp_role[0].transient.player.held_gun = (ecs_entity_t){2, 1};
 
     input_t in = {0};
     in.down = (1ull << ACT_MOUSE_L);

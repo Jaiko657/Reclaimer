@@ -7,17 +7,17 @@ bool ecs_grav_gun_get_charge(float* out_charge, float* out_max)
 {
     ecs_entity_t player = ecs_find_player();
     int player_idx = ent_index_checked(player);
-    if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) {
+    if (player_idx < 0 || !ecs_role_is_player_idx(player_idx)) {
         if (out_charge) *out_charge = 0.0f;
         if (out_max) *out_max = 0.0f;
         return false;
     }
 
-    ecs_entity_t gun = cmp_player[player_idx].held_gun;
+    ecs_entity_t gun = cmp_role[player_idx].transient.player.held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         if (out_charge) *out_charge = 0.0f;
         if (out_max) *out_max = 0.0f;
         return false;
@@ -25,8 +25,8 @@ bool ecs_grav_gun_get_charge(float* out_charge, float* out_max)
     if (!cmp_grav_gun[gun_idx].held ||
         cmp_grav_gun[gun_idx].holder.idx != player.idx ||
         cmp_grav_gun[gun_idx].holder.gen != player.gen) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         if (out_charge) *out_charge = 0.0f;
         if (out_max) *out_max = 0.0f;
         return false;
@@ -45,12 +45,10 @@ bool ecs_grav_gun_get_heat_ui(grav_gun_heat_ui_t* out_view)
 
     ecs_entity_t player = ecs_find_player();
     int player_idx = ent_index_checked(player);
-    if (player_idx < 0 || (ecs_mask[player_idx] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS))) !=
-                              (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS))) {
-        return false;
-    }
+    if (!ecs_role_is_player_idx(player_idx)) return false;
+    if ((ecs_mask[player_idx] & CMP_MASK(CMP_POS)) == 0) return false;
 
-    ecs_entity_t gun = cmp_player[player_idx].held_gun;
+    ecs_entity_t gun = cmp_role[player_idx].transient.player.held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
         return false;
@@ -68,7 +66,7 @@ bool ecs_grav_gun_get_heat_ui(grav_gun_heat_ui_t* out_view)
     }
 
     bool draining = false;
-    ecs_entity_t liftable = cmp_player[player_idx].held_liftable;
+    ecs_entity_t liftable = cmp_role[player_idx].transient.player.held_liftable;
     int liftable_idx = ent_index_checked(liftable);
     if (liftable_idx >= 0 &&
         (ecs_mask[liftable_idx] & CMP_MASK(CMP_LIFTABLE)) != 0 &&

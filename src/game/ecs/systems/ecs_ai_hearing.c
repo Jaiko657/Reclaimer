@@ -133,9 +133,33 @@ static bool door_rooms_for_connector(int connector_id, room_id_t* out_a, room_id
     return true;
 }
 
+static uint32_t hearing_source_mask_for_entity(ecs_entity_t source_entity)
+{
+    int source_idx = ent_index_checked(source_entity);
+    if (source_idx < 0 || !ecs_alive_idx(source_idx)) {
+        return AI_HEARING_SOURCE_UNKNOWN;
+    }
+
+    if (ecs_role_is_player_idx(source_idx)) {
+        return AI_HEARING_SOURCE_PLAYER;
+    }
+
+    if ((ecs_mask[source_idx] & CMP_MASK(CMP_ROLE)) == 0) {
+        return AI_HEARING_SOURCE_UNKNOWN;
+    }
+
+    switch (cmp_role[source_idx].role) {
+        case ROLE_DRONE: return AI_HEARING_SOURCE_DRONE;
+        case ROLE_THIEF: return AI_HEARING_SOURCE_THIEF;
+        case ROLE_MECH:  return AI_HEARING_SOURCE_MECH;
+        default:            return AI_HEARING_SOURCE_UNKNOWN;
+    }
+}
+
 static void process_door_event(const hearing_door_event_t* door_ev)
 {
     if (!door_ev) return;
+    const uint32_t source_mask = hearing_source_mask_for_entity(door_ev->source_entity);
 
     for (int idx = 0; idx < ECS_MAX_ENTITIES; ++idx) {
         if (!ecs_alive_idx(idx)) continue;
@@ -145,6 +169,7 @@ static void process_door_event(const hearing_door_event_t* door_ev)
         if (ecs_empable_is_disabled_idx(idx)) continue;
 
         if (!cmp_ai_hearing[idx].hear_doors) continue;
+        if ((cmp_ai_hearing[idx].hear_door_source_mask & source_mask) == 0u) continue;
 
         float ax = cmp_pos[idx].x;
         float ay = cmp_pos[idx].y;

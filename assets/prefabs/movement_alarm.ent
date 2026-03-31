@@ -3,7 +3,7 @@
   <component type="POS" override="true"/>
   <component type="SPR" path="assets/images/sensor_bot.png" src="0,0,32,32" ox="16" oy="16"/>
   <component type="COL" hx="8" hy="8"/>
-  <component type="TRIGGER" pad="16" target_mask="PLAYER"/>
+  <component type="TRIGGER" pad="16" target_mask="ROLE"/>
   <component type="ANIM" frame_w="32" frame_h="32" fps="4">
     <anim name="sensor_sleep_idle">
       <frame col="0" row="1"/>

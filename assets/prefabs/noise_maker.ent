@@ -9,7 +9,7 @@
     <property name="mass" value="1.5"/>
     <property name="category" value="resource"/>
   </component>
-  <component type="TRIGGER" pad="8" target_mask="PLAYER"/>
+  <component type="TRIGGER" pad="8" target_mask="ROLE"/>
   <component type="BILLBOARD" text="E to pick up thumper" y_offset="-10" linger="0.10" state="inactive"/>
   <component type="NOISE_MAKER" delay_sec="3" active_sec="3" room_hops="1" pulse_interval_sec="0.5" initial_state="disabled"/>
   <component type="NAME">

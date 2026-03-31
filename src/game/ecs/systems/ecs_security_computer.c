@@ -19,14 +19,14 @@ static bool security_system_player_in_trigger(int ss_idx)
     while (ecs_prox_enter_next(&it, &v)) {
         if (v.trigger_owner.idx != owner.idx || v.trigger_owner.gen != owner.gen) continue;
         int mi = ent_index_checked(v.matched_entity);
-        if (mi >= 0 && (ecs_mask[mi] & CMP_MASK(CMP_PLAYER))) return true;
+        if (ecs_role_is_player_idx(mi)) return true;
     }
 
     it = ecs_prox_stay_begin();
     while (ecs_prox_stay_next(&it, &v)) {
         if (v.trigger_owner.idx != owner.idx || v.trigger_owner.gen != owner.gen) continue;
         int mi = ent_index_checked(v.matched_entity);
-        if (mi >= 0 && (ecs_mask[mi] & CMP_MASK(CMP_PLAYER))) return true;
+        if (ecs_role_is_player_idx(mi)) return true;
     }
 
     return false;

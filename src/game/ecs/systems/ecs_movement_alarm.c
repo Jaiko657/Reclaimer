@@ -16,7 +16,7 @@ static bool movement_alarm_player_in_trigger(int alarm_idx, ecs_entity_t* out_pl
     while (ecs_prox_enter_next(&it, &v)) {
         if (v.trigger_owner.idx != owner.idx || v.trigger_owner.gen != owner.gen) continue;
         int mi = ent_index_checked(v.matched_entity);
-        if (mi >= 0 && (ecs_mask[mi] & CMP_MASK(CMP_PLAYER))) {
+        if (ecs_role_is_player_idx(mi)) {
             if (out_player) *out_player = v.matched_entity;
             return true;
         }
@@ -26,7 +26,7 @@ static bool movement_alarm_player_in_trigger(int alarm_idx, ecs_entity_t* out_pl
     while (ecs_prox_stay_next(&it, &v)) {
         if (v.trigger_owner.idx != owner.idx || v.trigger_owner.gen != owner.gen) continue;
         int mi = ent_index_checked(v.matched_entity);
-        if (mi >= 0 && (ecs_mask[mi] & CMP_MASK(CMP_PLAYER))) {
+        if (ecs_role_is_player_idx(mi)) {
             if (out_player) *out_player = v.matched_entity;
             return true;
         }
@@ -40,10 +40,9 @@ static bool movement_alarm_player_moving(ecs_entity_t player, float velocity_thr
 {
     int idx = ent_index_checked(player);
     if (idx < 0 || !ecs_alive_idx(idx)) return false;
-    if ((ecs_mask[idx] & (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_POS)))
-        != (CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_POS))) {
-        return false;
-    }
+    if (!ecs_role_is_player_idx(idx)) return false;
+    if ((ecs_mask[idx] & (CMP_MASK(CMP_VEL) | CMP_MASK(CMP_POS)))
+        != (CMP_MASK(CMP_VEL) | CMP_MASK(CMP_POS))) return false;
 
     float speed2 = cmp_vel[idx].x * cmp_vel[idx].x + cmp_vel[idx].y * cmp_vel[idx].y;
     if (speed2 < velocity_threshold * velocity_threshold) return false;

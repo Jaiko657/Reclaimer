@@ -149,6 +149,8 @@ void sys_ai_sight_impl(float dt)
         for (int target_idx = 0; target_idx < ECS_MAX_ENTITIES; ++target_idx) {
             if (!ecs_alive_idx(target_idx) || target_idx == idx) continue;
             if ((ecs_mask[target_idx] & sight->target_mask) == 0) continue;
+            if ((sight->target_mask & CMP_MASK(CMP_ROLE)) != 0 &&
+                !ecs_role_is_player_idx(target_idx)) continue;
             if ((ecs_mask[target_idx] & CMP_MASK(CMP_POS)) == 0) continue;
 
             target_ent = handle_from_index(target_idx);

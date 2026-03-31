@@ -35,7 +35,8 @@ void test_room_tracker_sets_doorway_visibility_when_player_is_in_door(void)
 {
     static const area_door_t door = { .room_a = 3, .room_b = 4 };
 
-    make_entity(1, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS));
+    make_entity(1, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_POS));
+    cmp_role[1].role = ROLE_PLAYER;
     cmp_pos[1] = (cmp_position_t){ .x = 12.0f, .y = 24.0f };
     ecs_game_systems_stub_set_door_result(&door);
 
@@ -51,7 +52,8 @@ void test_room_tracker_sets_current_room_and_ignores_non_room_results(void)
 {
     make_entity(0, CMP_MASK(CMP_POS));
     cmp_pos[0] = (cmp_position_t){ .x = 1.0f, .y = 2.0f };
-    make_entity(2, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS));
+    make_entity(2, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_POS));
+    cmp_role[2].role = ROLE_PLAYER;
     cmp_pos[2] = (cmp_position_t){ .x = 8.0f, .y = 9.0f };
 
     ecs_game_systems_stub_set_room_result(WORLD_AREAS_POINT_IN_ROOM, 7);
@@ -61,7 +63,8 @@ void test_room_tracker_sets_current_room_and_ignores_non_room_results(void)
     TEST_ASSERT_EQUAL_INT(7, ecs_game_systems_stub_visibility_last_current_room());
 
     ecs_game_systems_stubs_reset();
-    make_entity(2, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_POS));
+    make_entity(2, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_POS));
+    cmp_role[2].role = ROLE_PLAYER;
     ecs_game_systems_stub_set_room_result(WORLD_AREAS_POINT_OUTSIDE, ROOM_ID_INVALID);
 
     sys_room_tracker_adapt(0.0f, NULL);
@@ -292,7 +295,8 @@ void test_recycler_anim_destroys_entity_when_target_height_is_reached(void)
 void test_player_controller_handles_no_input_and_default_speed(void)
 {
     input_t in = {0};
-    make_entity(80, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL));
+    make_entity(80, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_VEL));
+    cmp_role[80].role = ROLE_PLAYER;
     cmp_vel[80].facing.facingDir = DIR_WEST;
 
     ecs_game_systems_stub_set_move_axis(0.0f, 0.0f);
@@ -310,7 +314,8 @@ void test_player_controller_handles_no_input_and_default_speed(void)
 
 void test_player_controller_sets_diagonal_velocity_and_updates_facing_after_threshold(void)
 {
-    make_entity(81, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL));
+    make_entity(81, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_VEL));
+    cmp_role[81].role = ROLE_PLAYER;
     cmp_vel[81].move_speed = 200.0f;
     cmp_vel[81].facing.facingDir = DIR_SOUTH;
     cmp_vel[81].facing.candidateDir = DIR_SOUTH;
@@ -332,7 +337,8 @@ void test_player_controller_sets_diagonal_velocity_and_updates_facing_after_thre
 
 void test_player_controller_stops_for_freecam_and_blocking_conveyor(void)
 {
-    make_entity(82, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL));
+    make_entity(82, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_VEL));
+    cmp_role[82].role = ROLE_PLAYER;
     cmp_vel[82].x = 9.0f;
     cmp_vel[82].y = 4.0f;
     cmp_vel[82].facing.facingDir = DIR_EAST;
@@ -351,7 +357,8 @@ void test_player_controller_stops_for_freecam_and_blocking_conveyor(void)
     TEST_ASSERT_EQUAL_FLOAT(0.0f, cmp_vel[82].facing.candidateTime);
 
     ecs_game_systems_stubs_reset();
-    make_entity(83, CMP_MASK(CMP_PLAYER) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_CONVEYOR_RIDER));
+    make_entity(83, CMP_MASK(CMP_ROLE) | CMP_MASK(CMP_VEL) | CMP_MASK(CMP_CONVEYOR_RIDER));
+    cmp_role[83].role = ROLE_PLAYER;
     cmp_conveyor_rider[83].active_count = 1;
     cmp_conveyor_rider[83].block_player_input = true;
     ecs_game_systems_stub_set_move_axis(1.0f, 0.0f);
@@ -398,10 +405,10 @@ void test_mech_action_attack_applies_knockback_and_progresses_cooldown(void)
 
     sys_mech_action_adapt(0.1f, NULL);
 
-    TEST_ASSERT_TRUE(cmp_vel[91].x > 0.0f);
-    TEST_ASSERT_EQUAL_FLOAT(0.0f, cmp_vel[91].y);
+    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_game_over_calls());
+    TEST_ASSERT_EQUAL_INT(REASON_MECH_SHOCK, ecs_game_systems_stub_last_game_over_reason());
     TEST_ASSERT_EQUAL_INT(MECH_ATTACK_PHASE_COOLDOWN, cmp_mech_action[92].attack_phase);
-    TEST_ASSERT_EQUAL_FLOAT(1.0f, cmp_mech_action[92].phase_timer);
+    TEST_ASSERT_EQUAL_FLOAT(2.0f, cmp_mech_action[92].phase_timer);
 
     cmp_mech_action[92].phase_timer = 0.01f;
     sys_mech_action_adapt(0.1f, NULL);

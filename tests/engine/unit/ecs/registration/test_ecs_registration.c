@@ -53,12 +53,14 @@ void test_systems_registration_orders_and_hooks(void)
 
     TEST_ASSERT_TRUE(g_systems_init_seq > 0);
 
-    TEST_ASSERT_EQUAL_INT(57, g_systems_registration_call_count);
+    TEST_ASSERT_EQUAL_INT(59, g_systems_registration_call_count);
     assert_registration_exists(PHASE_INPUT, -100, "game_manager_input");
     assert_registration_exists(PHASE_INPUT, -95, "player_controller");
     assert_registration_exists(PHASE_PHYSICS, 56, "game_manager_tick");
+    assert_registration_exists(PHASE_PHYSICS, 56, "security_system_tick");
     assert_registration_exists(PHASE_PHYSICS, 57, "movement_alarm_tick");
-    assert_registration_exists(PHASE_PHYSICS, 59, "ai_base_broadcast");
+    assert_registration_exists(PHASE_PHYSICS, 59, "security_node_broadcast");
+    assert_registration_exists(PHASE_PHYSICS, 60, "security_system_broadcast");
     assert_registration_exists(PHASE_PRE_RENDER, 150, "game_manager_present");
     assert_registration_exists(PHASE_SIM_POST, 295, "doors_tick");
     assert_registration_exists(PHASE_SIM_POST, 300, "acid_emitter_tick");

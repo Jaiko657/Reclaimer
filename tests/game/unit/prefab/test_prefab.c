@@ -83,7 +83,7 @@ void test_prefab_load_parses_all_component_types_and_varieties(void)
         "      <frame col=\"2\" row=\"1\"/>\n"
         "    </anim>\n"
         "  </component>\n"
-        "  <component type=\"PLAYER\"/>\n"
+        "  <component type=\"ROLE\" role=\"player\"/>\n"
         "  <component type=\"COL\" hx=\"8\" hy=\"9\"/>\n"
         "  <component type=\"LIFTABLE\"><property name=\"pickup_distance\" value=\"40\"/></component>\n"
         "  <component type=\"TRIGGER\" pad=\"0\" target_mask=\"RESOURCE|COL\"/>\n"
@@ -113,9 +113,9 @@ void test_prefab_load_parses_all_component_types_and_varieties(void)
     TEST_ASSERT_EQUAL_STRING("tex.png", find_prop(spr, "path"));
     TEST_ASSERT_EQUAL_STRING("0,0,16,16", find_prop(spr, "src"));
 
-    const prefab_component_t *player = find_comp(&p, CMP_PLAYER);
+    const prefab_component_t *player = find_comp(&p, CMP_ROLE);
     TEST_ASSERT_NOT_NULL(player);
-    TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)player->prop_count);
+    TEST_ASSERT_EQUAL_STRING("player", find_prop(player, "role"));
 
     const prefab_component_t *anim = find_comp(&p, CMP_ANIM);
     TEST_ASSERT_NOT_NULL(anim);
@@ -219,7 +219,7 @@ void test_prefab_load_parses_component_override_flag(void)
     setup_prefab_fixture_path(dir, sizeof(dir), path, sizeof(path));
     write_text_file(path,
         "<prefab name=\"x\">"
-        "<component type=\"PLAYER\" override=\"true\"/>"
+        "<component type=\"ROLE\" role=\"player\" override=\"true\"/>"
         "</prefab>");
 
     prefab_t p = {0};

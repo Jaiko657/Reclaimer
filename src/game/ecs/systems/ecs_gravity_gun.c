@@ -58,40 +58,40 @@ static void sprite_clear_component(int idx);
 
 static void sync_player_holding_state(int player_idx)
 {
-    if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) return;
+    if (player_idx < 0 || !ecs_role_is_player_idx(player_idx)) return;
 
     player_holding_t holding = PLAYER_HOLDING_NOTHING;
-    ecs_entity_t gun = cmp_player[player_idx].held_gun;
+    ecs_entity_t gun = cmp_role[player_idx].transient.player.held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx >= 0 && (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) != 0 &&
         cmp_grav_gun[gun_idx].held &&
         player_tools_is_selected(PLAYER_TOOL_GRAV_GUN)) {
         holding = PLAYER_HOLDING_GRAV_GUN;
     }
-    cmp_player[player_idx].currently_holding = holding;
+    cmp_role[player_idx].transient.player.currently_holding = holding;
 }
 
 static int player_held_gun_index(ecs_entity_t player)
 {
     int player_idx = ent_index_checked(player);
-    if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) return -1;
+    if (player_idx < 0 || !ecs_role_is_player_idx(player_idx)) return -1;
 
-    ecs_entity_t gun = cmp_player[player_idx].held_gun;
+    ecs_entity_t gun = cmp_role[player_idx].transient.player.held_gun;
     int gun_idx = ent_index_checked(gun);
     if (gun_idx < 0 || (ecs_mask[gun_idx] & CMP_MASK(CMP_GRAV_GUN)) == 0) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     if (!cmp_grav_gun[gun_idx].held) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     if (cmp_grav_gun[gun_idx].holder.idx != player.idx ||
         cmp_grav_gun[gun_idx].holder.gen != player.gen) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
         return -1;
     }
     return gun_idx;
@@ -100,18 +100,18 @@ static int player_held_gun_index(ecs_entity_t player)
 static int player_held_liftable_index(ecs_entity_t player)
 {
     int player_idx = ent_index_checked(player);
-    if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) == 0) return -1;
+    if (player_idx < 0 || !ecs_role_is_player_idx(player_idx)) return -1;
 
-    ecs_entity_t liftable = cmp_player[player_idx].held_liftable;
+    ecs_entity_t liftable = cmp_role[player_idx].transient.player.held_liftable;
     int liftable_idx = ent_index_checked(liftable);
     if (liftable_idx < 0 || (ecs_mask[liftable_idx] & CMP_MASK(CMP_LIFTABLE)) == 0) {
-        cmp_player[player_idx].held_liftable = ecs_null();
+        cmp_role[player_idx].transient.player.held_liftable = ecs_null();
         return -1;
     }
     if (cmp_liftable[liftable_idx].state != GRAV_GUN_STATE_HELD ||
         cmp_liftable[liftable_idx].holder.idx != player.idx ||
         cmp_liftable[liftable_idx].holder.gen != player.gen) {
-        cmp_player[player_idx].held_liftable = ecs_null();
+        cmp_role[player_idx].transient.player.held_liftable = ecs_null();
         return -1;
     }
     return liftable_idx;
@@ -203,8 +203,8 @@ static void tool_pickup(int gun_idx, ecs_entity_t player, int player_idx)
     cmp_grav_gun[gun_idx].held = true;
     cmp_grav_gun[gun_idx].holder = player;
     cmp_grav_gun[gun_idx].toast_pending = false;
-    if (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) {
-        cmp_player[player_idx].held_gun = handle_from_index(gun_idx);
+    if (ecs_role_is_player_idx(player_idx)) {
+        cmp_role[player_idx].transient.player.held_gun = handle_from_index(gun_idx);
     }
     if ((ecs_mask[gun_idx] & CMP_MASK(CMP_POS)) != 0) {
         cmp_pos[gun_idx].x = cmp_pos[player_idx].x;
@@ -218,9 +218,9 @@ static void tool_drop(int gun_idx, int player_idx)
 {
     cmp_grav_gun[gun_idx].held = false;
     cmp_grav_gun[gun_idx].holder = ecs_null();
-    if (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+    if (ecs_role_is_player_idx(player_idx)) {
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
     }
     cmp_add_position((ecs_entity_t){ .idx = (uint32_t)gun_idx, .gen = ecs_gen[gun_idx] },
                      cmp_pos[player_idx].x, cmp_pos[player_idx].y);
@@ -250,9 +250,9 @@ static void tool_place_in_charger(int gun_idx, int player_idx, int charger_idx)
 {
     cmp_grav_gun[gun_idx].held = false;
     cmp_grav_gun[gun_idx].holder = ecs_null();
-    if (ecs_mask[player_idx] & CMP_MASK(CMP_PLAYER)) {
-        cmp_player[player_idx].held_gun = ecs_null();
-        cmp_player[player_idx].currently_holding = PLAYER_HOLDING_NOTHING;
+    if (ecs_role_is_player_idx(player_idx)) {
+        cmp_role[player_idx].transient.player.held_gun = ecs_null();
+        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
     }
     if (ecs_mask[gun_idx] & CMP_MASK(CMP_POS)) {
         ecs_mask[gun_idx] &= ~CMP_MASK(CMP_POS);
@@ -413,8 +413,8 @@ static void begin_hold(int idx, ecs_entity_t holder, gfx_vec2 mouse_world)
     g->hold_vel_x = 0.0f;
     g->hold_vel_y = 0.0f;
     int holder_idx = ent_index_checked(holder);
-    if (holder_idx >= 0 && (ecs_mask[holder_idx] & CMP_MASK(CMP_PLAYER))) {
-        cmp_player[holder_idx].held_liftable = handle_from_index(idx);
+    if (holder_idx >= 0 && ecs_role_is_player_idx(holder_idx)) {
+        cmp_role[holder_idx].transient.player.held_liftable = handle_from_index(idx);
     }
 
     if ((ecs_mask[idx] & CMP_MASK(CMP_VEL)) == 0) {
@@ -504,8 +504,8 @@ static void release_hold(int idx, grav_gun_drop_reason_t reason)
 
     ecs_entity_t holder = g->holder;
     int holder_idx = ent_index_checked(holder);
-    if (holder_idx >= 0 && (ecs_mask[holder_idx] & CMP_MASK(CMP_PLAYER))) {
-        cmp_player[holder_idx].held_liftable = ecs_null();
+    if (holder_idx >= 0 && ecs_role_is_player_idx(holder_idx)) {
+        cmp_role[holder_idx].transient.player.held_liftable = ecs_null();
     }
     g->holder = ecs_null();
     g->state = GRAV_GUN_STATE_FREE;
@@ -715,16 +715,16 @@ static void sys_grav_gun_motion_impl(float dt, const input_t* in)
         int liftable_idx = -1;
         if (gun->held && ecs_alive_handle(gun->holder)) {
             holder_idx = ent_index_checked(gun->holder);
-            if (holder_idx >= 0 && (ecs_mask[holder_idx] & CMP_MASK(CMP_PLAYER))) {
+            if (holder_idx >= 0 && ecs_role_is_player_idx(holder_idx)) {
                 sync_player_holding_state(holder_idx);
-                ecs_entity_t liftable = cmp_player[holder_idx].held_liftable;
+                ecs_entity_t liftable = cmp_role[holder_idx].transient.player.held_liftable;
                 liftable_idx = ent_index_checked(liftable);
                 if (liftable_idx >= 0 &&
                     (ecs_mask[liftable_idx] & CMP_MASK(CMP_LIFTABLE)) != 0 &&
                     cmp_liftable[liftable_idx].state == GRAV_GUN_STATE_HELD) {
                     draining = !gun->overheated;
                 } else {
-                    cmp_player[holder_idx].held_liftable = ecs_null();
+                    cmp_role[holder_idx].transient.player.held_liftable = ecs_null();
                     sync_player_holding_state(holder_idx);
                 }
             }

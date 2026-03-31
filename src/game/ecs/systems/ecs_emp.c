@@ -28,16 +28,16 @@ static void emp_reset_ai_post_disable(int idx)
         cmp_nav_intent_clear(handle_from_index(idx));
     }
 
-    if ((ecs_mask[idx] & CMP_MASK(CMP_AI_ROLE)) != 0 &&
+    if ((ecs_mask[idx] & CMP_MASK(CMP_ROLE)) != 0 &&
         (ecs_mask[idx] & CMP_MASK(CMP_AI_TASK)) != 0) {
-        switch (cmp_ai_role[idx].role) {
-            case AI_ROLE_DRONE:
+        switch (cmp_role[idx].role) {
+            case ROLE_DRONE:
                 {
                     /* EMP recovery: force PATROL. `base` stays on the role's
                        transient memory and survives the wipe; clear any
                        in-flight mission memory so a freshly woken drone
                        doesn't think it's mid-report. */
-                    ai_role_drone_transient_t* tr = &cmp_ai_role[idx].transient.drone;
+                    role_drone_transient_t* tr = &cmp_role[idx].transient.drone;
                     tr->mission_active   = false;
                     tr->sighted          = ecs_null();
                     tr->sighted_loc      = location_point_invalid();
@@ -45,11 +45,11 @@ static void emp_reset_ai_post_disable(int idx)
                     tr->return_loc_valid = false;
 
                     ai_task_patrol_t patrol = ai_task_patrol_data();
-                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_ai_role[idx].global,
+                    ai_task_transition(idx, &cmp_ai_task[idx], &cmp_role[idx].global,
                                        AI_TASK_PATROL, &patrol);
                 };
                 break;
-            case AI_ROLE_NONE:
+            case ROLE_NONE:
             default:
                 break;
         }
