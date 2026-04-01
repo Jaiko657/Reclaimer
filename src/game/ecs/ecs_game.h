@@ -581,6 +581,15 @@ typedef struct {
 } cmp_acid_emitter_t;
 
 typedef enum {
+    LEVEL_PORTAL_NEXT = 0,
+    LEVEL_PORTAL_RETURN_HUB,
+} level_portal_kind_t;
+
+typedef struct {
+    level_portal_kind_t kind;
+} cmp_level_portal_t;
+
+typedef enum {
     ALARM_STATE_PASSIVE = 0,
     ALARM_STATE_WARMUP,
     ALARM_STATE_ACTIVE,
@@ -669,6 +678,7 @@ extern ecs_component_t CMP_UNLOADER;
 extern ecs_component_t CMP_OPENS_DOOR;
 extern ecs_component_t CMP_PERCEPTION_INBOX;
 extern ecs_component_t CMP_ACID_EMITTER;
+extern ecs_component_t CMP_LEVEL_PORTAL;
 extern ecs_component_t CMP_MOVEMENT_ALARM;
 
 // ===== Game component storage =====
@@ -698,6 +708,7 @@ extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
 extern cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
 extern cmp_acid_emitter_t cmp_acid_emitter[ECS_MAX_ENTITIES];
+extern cmp_level_portal_t cmp_level_portal[ECS_MAX_ENTITIES];
 extern cmp_movement_alarm_t cmp_movement_alarm[ECS_MAX_ENTITIES];
 
 void ecs_game_shutdown(void);
@@ -737,6 +748,7 @@ void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
 void cmp_add_opens_door(ecs_entity_t e);
 void cmp_add_perception_inbox(ecs_entity_t e);
 void cmp_add_acid_emitter(ecs_entity_t e, int room_id);
+void cmp_add_level_portal(ecs_entity_t e, level_portal_kind_t kind);
 void cmp_add_movement_alarm(ecs_entity_t e, float warmup_sec, float active_sec,
                             float cooldown_sec, float velocity_threshold);
 bool cmp_perception_inbox_push(int listener_idx, const perception_event_t* ev);

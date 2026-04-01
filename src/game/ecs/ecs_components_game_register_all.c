@@ -27,6 +27,7 @@ void ecs_component_unpacker_register(void); // from ecs_component_unpacker.c
 void ecs_component_unloader_register(void); // from ecs_component_unloader.c
 void ecs_component_perception_inbox_register(void); // from ecs_component_perception_inbox.c
 void ecs_component_acid_emitter_register(void); // from ecs_component_acid_emitter.c
+void ecs_component_level_portal_register(void); // from ecs_component_level_portal.c
 void ecs_component_movement_alarm_register(void); // from ecs_component_movement_alarm.c
 void ecs_component_security_system_register(void); // from ecs_component_security_computer.c
 
@@ -59,6 +60,7 @@ void ecs_components_game_register_all(void)
     ecs_component_unloader_register();
     ecs_component_perception_inbox_register();
     ecs_component_acid_emitter_register();
+    ecs_component_level_portal_register();
     ecs_component_movement_alarm_register();
     ecs_component_security_system_register();
 }

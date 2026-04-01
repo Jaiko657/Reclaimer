@@ -14,6 +14,13 @@ void  visibility_set_in_doorway(int room_a, int room_b);
 // Registered as PHASE_PRE_RENDER system; advances transition_t.
 void  visibility_tick(float dt);
 
+// Global screen fade used for scene transitions.
+void  visibility_fade_out(float duration_sec);
+void  visibility_fade_in(float duration_sec);
+void  visibility_set_global_fade_alpha(float alpha);
+float visibility_global_fade_duration(void);
+float visibility_global_fade_alpha(void);
+
 // Renderer queries — call these per tile/entity.
 // room_id == -1 (no room assigned) always returns true / 1.0f.
 bool  visibility_is_room_visible(int room_id);

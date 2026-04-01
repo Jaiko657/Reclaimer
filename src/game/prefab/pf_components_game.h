@@ -115,6 +115,11 @@ typedef struct {
 bool pf_component_acid_emitter_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_acid_emitter_t* out);
 
 typedef struct {
+    level_portal_kind_t kind;
+} pf_component_level_portal_t;
+bool pf_component_level_portal_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_level_portal_t* out);
+
+typedef struct {
     const char* base_name;
     float warmup_sec;
     float active_sec;
@@ -124,6 +129,7 @@ typedef struct {
 bool pf_component_movement_alarm_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_movement_alarm_t* out);
 
 const pf_component_ops_t* pf_component_acid_emitter_ops(void);
+const pf_component_ops_t* pf_component_level_portal_ops(void);
 const pf_component_ops_t* pf_component_movement_alarm_ops(void);
 const pf_component_ops_t* pf_component_ai_sight_ops(void);
 const pf_component_ops_t* pf_component_ai_hearing_ops(void);

@@ -18,6 +18,7 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_perception_inbox_ops());
     pf_register_set(pf_component_nav_intent_ops());
     pf_register_set(pf_component_nav_plan_ops());
+    pf_register_set(pf_component_level_portal_ops());
     pf_register_set(pf_component_opens_door_ops());
     pf_register_set(pf_component_resource_ops());
     pf_register_set(pf_component_storage_ops());

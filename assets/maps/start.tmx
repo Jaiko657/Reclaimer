@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="107">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="109">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="20" height="20">
@@ -30,7 +30,7 @@
   </properties>
   <data encoding="csv">
    <chunk x="0" y="0" width="16" height="16">
-3,6,1236,1237,9,0,0,0,0,0,0,0,0,0,0,0,
+3,6,1212,1213,9,0,0,0,0,0,0,0,0,0,0,0,
 76,0,0,0,84,0,39,6,47,0,0,0,0,0,0,0,
 335,4,1332,8,269,270,40,0,84,0,0,0,0,0,0,0,
 0,76,0,45,0,0,0,0,84,0,0,0,0,0,0,0,
@@ -133,14 +133,9 @@
     <property name="entityprefab" value="../prefabs/tardas.ent"/>
    </properties>
   </object>
-  <object id="56" name="plastic" x="200" y="109" width="16" height="16">
+  <object id="56" name="plastic" x="234.667" y="111" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/plastic.ent"/>
-   </properties>
-  </object>
-  <object id="57" name="metal" x="259" y="168" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
+    <property name="entityprefab" value="../prefabs/material_plastic.ent"/>
    </properties>
   </object>
   <object id="58" name="gravity_gun" x="74" y="120" width="14" height="7">
@@ -148,44 +143,24 @@
     <property name="entityprefab" value="../prefabs/gravity_gun.ent"/>
    </properties>
   </object>
-  <object id="61" name="plastic" x="249" y="99" width="16" height="16">
+  <object id="61" name="bio" x="254.333" y="110.667" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/plastic.ent"/>
+    <property name="entityprefab" value="../prefabs/material_bio.ent"/>
    </properties>
   </object>
-  <object id="62" name="metal" x="232" y="120" width="16" height="16">
+  <object id="62" name="glass" x="215.667" y="111" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
+    <property name="entityprefab" value="../prefabs/material_glass.ent"/>
    </properties>
   </object>
-  <object id="63" name="plastic" x="228" y="140" width="16" height="16">
+  <object id="64" name="metal" x="190.667" y="111" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/plastic.ent"/>
+    <property name="entityprefab" value="../prefabs/material_ferus.ent"/>
    </properties>
   </object>
-  <object id="64" name="metal" x="218" y="97" width="16" height="16">
+  <object id="66" name="copper" x="172" y="112" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
-   </properties>
-  </object>
-  <object id="65" name="plastic" x="254" y="139" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/plastic.ent"/>
-   </properties>
-  </object>
-  <object id="66" x="172" y="112" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
-   </properties>
-  </object>
-  <object id="67" name="plastic" x="208" y="140" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/plastic.ent"/>
-   </properties>
-  </object>
-  <object id="68" name="metal" x="176" y="150" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/metal.ent"/>
+    <property name="entityprefab" value="../prefabs/material_nonferus.ent"/>
    </properties>
   </object>
   <object id="70" name="gravity_gun_charger" x="74" y="159" width="14" height="7">
@@ -224,6 +199,19 @@
    <properties>
     <property name="entityprefab" value="../prefabs/unloader.ent"/>
     <property name="unpacker_name" value="unpacker_a"/>
+   </properties>
+  </object>
+  <object id="107" name="load_map_portal" x="64" y="-32" width="64" height="32">
+   <properties>
+    <property name="entityprefab" value="../prefabs/level_portal_next.ent"/>
+   </properties>
+  </object>
+  <object id="108" name="double_door_0_portal" gid="1309" x="64" y="32" width="64" height="32">
+   <properties>
+    <property name="animationtype" value="proximity-door"/>
+    <property name="door_tiles" value="2,0;3,0"/>
+    <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
  </objectgroup>
@@ -266,7 +254,7 @@
     <property name="room_b" value="1"/>
    </properties>
   </object>
-  <object id="104" x="0" y="32" width="160" height="32">
+  <object id="104" x="0" y="12.125" width="160" height="51.875">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="0"/>

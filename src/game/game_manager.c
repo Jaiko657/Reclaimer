@@ -1,10 +1,12 @@
 #include "game/game_manager.h"
 
+#include "game/services/level/game_level_manager.h"
 #include "engine/app/engine_scenes/engine_scenes.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/logger/logger.h"
 #include "engine/core/time/time.h"
 #include "engine/services/camera/camera.h"
+#include "engine/services/visibility/visibility.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/game_actions.h"
@@ -192,8 +194,10 @@ bool game_manager_retry_from_game_over(void)
     if (!game_manager_is_game_over()) return false;
     if (g_game_manager.t_sec < GAME_OVER_RETRY_DELAY_SEC) return false;
 
-    scene_load_err_t err = engine_scenes_reload_fresh(game_manager_startup_tmx_path());
+    visibility_set_global_fade_alpha(0.0f);
+    scene_load_err_t err = game_level_manager_reset_run();
     if (err != SCENE_LOAD_ERR_NONE) {
+        visibility_set_global_fade_alpha(1.0f);
         LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
              "game_manager: retry failed (%s)", engine_scenes_err_str(err));
         g_game_manager.view.show_retry_prompt = true;
@@ -202,6 +206,7 @@ bool game_manager_retry_from_game_over(void)
     }
 
     game_manager_reset_to_playing();
+    visibility_fade_in(GAME_OVER_RETRY_FADE_SEC);
     return true;
 }
 

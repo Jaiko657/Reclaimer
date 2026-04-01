@@ -389,4 +389,38 @@
    <property name="collider" value="[1111],[1111],[1111],[0000]"/>
   </properties>
  </tile>
+ <tile id="381">
+  <properties>
+   <property name="collider" value="[1000],[1111],[1111],[0001]"/>
+  </properties>
+ </tile>
+ <tile id="382">
+  <properties>
+   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="383">
+  <properties>
+   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="384">
+  <properties>
+   <property name="collider" value="[0001],[1111],[1111],[1000]"/>
+  </properties>
+ </tile>
+ <tile id="418">
+  <properties>
+   <property name="collider" value="[1000],[1111],[1111],[0001]"/>
+  </properties>
+ </tile>
+ <tile id="421">
+  <properties>
+   <property name="collider" value="[0001],[1111],[1111],[1000]"/>
+  </properties>
+ </tile>
 </tileset>

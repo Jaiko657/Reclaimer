@@ -9,6 +9,10 @@ static float g_transition_t   = 1.0f;
 
 static bool  g_culling_disabled = false;
 
+static float g_global_fade_alpha = 1.0f;
+static float g_global_fade_target = 1.0f;
+static float g_global_fade_duration = 0.0f;
+
 static bool  g_in_doorway     = false;
 static int   g_doorway_old    = -1;  // room player came from — stays at 1.0
 static int   g_doorway_new    = -1;  // room being entered    — fades in
@@ -23,6 +27,9 @@ void visibility_init(void)
     g_doorway_old = -1;
     g_doorway_new = -1;
     g_doorway_t = 1.0f;
+    g_global_fade_alpha = 1.0f;
+    g_global_fade_target = 1.0f;
+    g_global_fade_duration = 0.0f;
 }
 
 void visibility_shutdown(void)
@@ -34,6 +41,9 @@ void visibility_shutdown(void)
     g_doorway_old = -1;
     g_doorway_new = -1;
     g_doorway_t = 1.0f;
+    g_global_fade_alpha = 1.0f;
+    g_global_fade_target = 1.0f;
+    g_global_fade_duration = 0.0f;
 }
 
 void visibility_set_in_doorway(int room_a, int room_b)
@@ -79,6 +89,25 @@ void visibility_set_current_room(int room_id)
 
 void visibility_tick(float dt)
 {
+    if (g_global_fade_alpha != g_global_fade_target) {
+        if (g_global_fade_duration <= 0.0f) {
+            g_global_fade_alpha = g_global_fade_target;
+        } else {
+            float step = dt / g_global_fade_duration;
+            if (g_global_fade_alpha < g_global_fade_target) {
+                g_global_fade_alpha += step;
+                if (g_global_fade_alpha > g_global_fade_target) {
+                    g_global_fade_alpha = g_global_fade_target;
+                }
+            } else {
+                g_global_fade_alpha -= step;
+                if (g_global_fade_alpha < g_global_fade_target) {
+                    g_global_fade_alpha = g_global_fade_target;
+                }
+            }
+        }
+    }
+
     if (g_in_doorway && g_doorway_t < 1.0f) {
         g_doorway_t += dt / TRANSITION_DURATION;
         if (g_doorway_t > 1.0f) g_doorway_t = 1.0f;
@@ -89,6 +118,41 @@ void visibility_tick(float dt)
     }
 }
 
+void visibility_fade_out(float duration_sec)
+{
+    if (duration_sec < 0.0f) duration_sec = 0.0f;
+    g_global_fade_duration = duration_sec;
+    g_global_fade_target = 0.0f;
+    if (duration_sec <= 0.0f) g_global_fade_alpha = g_global_fade_target;
+}
+
+void visibility_fade_in(float duration_sec)
+{
+    if (duration_sec < 0.0f) duration_sec = 0.0f;
+    g_global_fade_duration = duration_sec;
+    g_global_fade_target = 1.0f;
+    if (duration_sec <= 0.0f) g_global_fade_alpha = g_global_fade_target;
+}
+
+void visibility_set_global_fade_alpha(float alpha)
+{
+    if (alpha < 0.0f) alpha = 0.0f;
+    if (alpha > 1.0f) alpha = 1.0f;
+    g_global_fade_alpha = alpha;
+    g_global_fade_target = alpha;
+    g_global_fade_duration = 0.0f;
+}
+
+float visibility_global_fade_duration(void)
+{
+    return g_global_fade_duration;
+}
+
+float visibility_global_fade_alpha(void)
+{
+    return g_global_fade_alpha;
+}
+
 bool visibility_is_room_visible(int room_id)
 {
     return visibility_get_room_alpha(room_id) > 0.0f;
@@ -96,19 +160,23 @@ bool visibility_is_room_visible(int room_id)
 
 float visibility_get_room_alpha(int room_id)
 {
+    float alpha = 0.0f;
     if (room_id < 0) return 0.0f;
-    if (g_culling_disabled) return 1.0f;
+    if (g_culling_disabled) alpha = 1.0f;
     // Startup safety: map visible to start with
-    if (!g_in_doorway && g_current_room < 0 && g_previous_room < 0) return 1.0f;
-    if (g_in_doorway) {
-        if (room_id == g_doorway_old) return 1.0f;
-        if (room_id == g_doorway_new) return g_doorway_t;
-        return 0.0f;
+    else if (!g_in_doorway && g_current_room < 0 && g_previous_room < 0) {
+        alpha = 1.0f;
+    } else if (g_in_doorway) {
+        if (room_id == g_doorway_old) alpha = 1.0f;
+        else if (room_id == g_doorway_new) alpha = g_doorway_t;
+    } else {
+        if (room_id == g_current_room) alpha = 1.0f;
+        else if (room_id == g_previous_room && g_transition_t < 1.0f) {
+            alpha = 1.0f - g_transition_t;
+        }
     }
-    if (room_id == g_current_room) return 1.0f;
-    if (room_id == g_previous_room && g_transition_t < 1.0f)
-        return 1.0f - g_transition_t;
-    return 0.0f;
+
+    return alpha * g_global_fade_alpha;
 }
 
 bool visibility_is_transition_pair(int room_a, int room_b)

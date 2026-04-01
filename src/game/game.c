@@ -1,5 +1,7 @@
 #include "game/game.h"
 
+#include "game/services/level/game_level_manager.h"
+#include "game/services/level/map_gen_manager.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/ecs_components_game_register_all.h"
 #include "game/game_actions.h"
@@ -56,12 +58,19 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
 
     /* Awareness indicator needs renderer/GL ready before atlas load. */
     awareness_indicator_init();
+
+    // TODO: replace with real run-start call from gameplay code.
+    if (!game_level_manager_is_run_active()) {
+        game_level_manager_start_run("defaultseed", 2);
+    }
 }
 
 // Init all game related subsystems, register all game related components, prefabs, ui layers, etc.
 void game_init(void)
 {
     game_manager_init();
+    game_level_manager_init();
+    map_gen_manager_init();
     player_tools_init();
     door_registry_init();
     door_registry_phase_hooks_register();
@@ -91,6 +100,8 @@ void game_init(void)
 
 void game_shutdown(void)
 {
+    map_gen_manager_shutdown();
+    game_level_manager_shutdown();
     game_manager_shutdown();
     player_tools_shutdown();
     awareness_indicator_shutdown();

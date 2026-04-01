@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="level_portal_return">
+  <component type="POS" override="true"/>
+  <component type="COL" override="true"/>
+  <component type="TRIGGER" pad="0" target_mask="ROLE"/>
+  <component type="LEVEL_PORTAL" kind="return_hub"/>
+  <component type="NAME">
+    <property name="value" value="level_return_portal"/>
+  </component>
+</prefab>

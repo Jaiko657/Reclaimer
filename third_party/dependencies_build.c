@@ -114,6 +114,7 @@ static int dependencies_build_main(int argc, char **argv)
     if (!ensure_third_party_dir()) return 1;
     if (!git_submodule_update()) return 1;
     if (!apply_patch_if_needed("xml.c", "../build_scripts/xml.c/attribute_parsing.patch")) return 1;
+    if (!apply_patch_if_needed("raylib", "../build_scripts/raylib/disable_f12_screenshot.patch")) return 1;
     if (!ensure_build_exe("xml.c", "xmlc_build", "../build_scripts/xml.c/xmlc_build.c")) return 1;
     if (!run_build_exe("xml.c", "xmlc_build")) return 1;
     if (!ensure_build_exe("raylib", "raylib_build", "../build_scripts/raylib/raylib_build.c")) return 1;
@@ -129,4 +130,3 @@ int main(int argc, char **argv)
     NOB_GO_REBUILD_URSELF(argc, argv);
     return dependencies_build_main(argc, argv);
 }
-
