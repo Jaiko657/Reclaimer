@@ -82,6 +82,11 @@ static void pf_component_security_node_apply(ecs_entity_t e, const void* compone
 
     int idx = ent_index_checked(e);
     if (idx < 0) return;
+    if ((ecs_mask[idx] & CMP_MASK(CMP_SPR)) != 0) {
+        cmp_security_node[idx].sprite_base_src = cmp_spr[idx].src;
+        cmp_security_node[idx].sprite_base_src_cached = true;
+        cmp_security_node[idx].sprite_disabled_visual = false;
+    }
 
     const char* target_name = (cfg && cfg->report_forwarding_entity_name) ? cfg->report_forwarding_entity_name : NULL;
     if (!target_name || target_name[0] == '\0') {

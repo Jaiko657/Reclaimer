@@ -4,8 +4,10 @@
 #include "engine/core/input/input.h"
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_proximity.h"
+#include "engine/services/effects/fx_anim_library.h"
 #include "engine/services/toast/toast.h"
 #include "game/game_actions.h"
+#include "game/game_fx_ids.h"
 
 #define SECURITY_SYSTEM_DISABLE_DURATION 30.0f
 
@@ -58,6 +60,10 @@ void sys_security_system_tick(float dt, const input_t* in)
 
         ss->is_disabled   = true;
         ss->disable_timer = SECURITY_SYSTEM_DISABLE_DURATION;
+        if ((ecs_mask[idx] & CMP_MASK(CMP_POS)) != 0) {
+            (void)fx_anim_library_spawn(GAME_FX_ALERT,
+                                        (gfx_vec2){ cmp_pos[idx].x, cmp_pos[idx].y });
+        }
         ui_toast(4.0f, "Security System Disabled for 30 seconds");
     }
 }

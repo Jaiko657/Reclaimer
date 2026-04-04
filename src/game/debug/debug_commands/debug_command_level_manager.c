@@ -15,9 +15,9 @@ static void handle_run_level_start_run(const char* args)
         return;
     }
 
-    char seed[17] = {0};
+    char seed[256] = {0};
     int ahead = 0;
-    if (sscanf(args, "%16s %d", seed, &ahead) != 2 || ahead < 1) {
+    if (sscanf(args, "%255s %d", seed, &ahead) != 2 || ahead < 1) {
         dbgcmd_replyf("level_start_run: bad args (need seed and ahead_count >= 1)\n");
         return;
     }
@@ -73,6 +73,32 @@ static void handle_get_level_status(const char* args)
                   ahead, ahead_ready ? "true" : "false");
 }
 
+static void handle_get_level_jobs(const char* args)
+{
+    (void)args;
+
+    map_gen_job_snapshot_t jobs[MAP_GEN_JOB_HISTORY_MAX];
+    int count = map_gen_manager_job_history(jobs, MAP_GEN_JOB_HISTORY_MAX);
+    if (count <= 0) {
+        dbgcmd_replyf("level_jobs: none\n");
+        return;
+    }
+
+    dbgcmd_replyf("level_jobs: count=%d\n", count);
+    for (int i = 0; i < count; ++i) {
+        const map_gen_job_snapshot_t* job = &jobs[i];
+        const char* status = map_gen_manager_job_status_str(job->status);
+        if (job->status == MAP_GEN_JOB_STATUS_GENERATED ||
+            job->status == MAP_GEN_JOB_STATUS_FAILED ||
+            job->status == MAP_GEN_JOB_STATUS_DISCARDED_STALE) {
+            dbgcmd_replyf("%d %s %.2fms %s\n",
+                          job->level_num, status, job->duration_ms, job->path);
+        } else {
+            dbgcmd_replyf("%d %s %s\n", job->level_num, status, job->path);
+        }
+    }
+}
+
 void debug_command_register_level_manager(void)
 {
     dbgcmd_register_run("level_start_run",   handle_run_level_start_run);
@@ -80,6 +106,7 @@ void debug_command_register_level_manager(void)
     dbgcmd_register_run("level_return_hub",  handle_run_level_return_hub);
     dbgcmd_register_run("level_reset",       handle_run_level_reset);
     dbgcmd_register_get("level_status",      handle_get_level_status);
+    dbgcmd_register_get("level_jobs",        handle_get_level_jobs);
 }
 
 #endif

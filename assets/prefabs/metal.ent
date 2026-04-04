@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <prefab name="metal">
-  <component type="SPR" path="assets/images/resources.png" src="0,0,16,16" ox="8" oy="10"/>
+  <component type="SPR" path="assets/images/resources.png" src="0,0,32,16" ox="16" oy="8"/>
   <component type="RESOURCE" resource_type="METAL"/>
   <component type="VEL" x="0" y="0" dir="south"/>
   <component type="COL" hx="6" hy="4"/>

@@ -2,6 +2,7 @@
 
 #include "game/services/level/game_level_manager.h"
 #include "game/services/level/map_gen_manager.h"
+#include "engine/debug/engine_debug_args/engine_debug_args.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/ecs_components_game_register_all.h"
 #include "game/game_actions.h"
@@ -28,6 +29,28 @@
 #include "game/services/doors/door_registry.h"
 #include "game/services/doors/door_registry_phase_hooks.h"
 #include "game/player_tools.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <time.h>
+
+static const char* game_startup_seed(void)
+{
+#if DEBUG_BUILD
+    const char* debug_seed = engine_debug_args_seed_override();
+    if (debug_seed) return debug_seed;
+#endif
+
+    static char generated_seed[17];
+    if (generated_seed[0] == '\0') {
+        uintptr_t a = (uintptr_t)&generated_seed;
+        uint32_t seed = (uint32_t)(a ^ (a >> 32));
+        seed ^= (uint32_t)time(NULL);
+        seed = seed * 1664525u + 1013904223u;
+        snprintf(generated_seed, sizeof(generated_seed), "%u", seed);
+    }
+    return generated_seed;
+}
 
 // Runs after scene entities are loaded (startup and scene transitions).
 static void game_scene_did_load(engine_phase_t phase, void* data)
@@ -61,7 +84,7 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
 
     // TODO: replace with real run-start call from gameplay code.
     if (!game_level_manager_is_run_active()) {
-        game_level_manager_start_run("defaultseed", 2);
+        game_level_manager_start_run(game_startup_seed(), 2);
     }
 }
 

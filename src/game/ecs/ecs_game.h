@@ -272,6 +272,9 @@ typedef struct {
 
 typedef struct {
     ecs_entity_t security_system_handle;
+    gfx_rect     sprite_base_src;
+    bool         sprite_base_src_cached;
+    bool         sprite_disabled_visual;
 } cmp_security_node_t;
 
 #define SECURITY_SYSTEM_MAX_MECHS 4

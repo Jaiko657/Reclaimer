@@ -85,6 +85,7 @@ static char s_pending_debug_level[32] = {0};
 static bool s_has_pending_debug_level = false;
 static char s_pending_debug_cat_off[ENGINE_ARG_MAX_VALUE] = {0};
 static char s_pending_debug_cat_on[ENGINE_ARG_MAX_VALUE] = {0};
+static char s_seed_override[17] = {0};
 
 static void trim_in_place(char* s)
 {
@@ -228,6 +229,19 @@ static void list_to_csv(char list[ENGINE_ARG_MAX_LOG_CATS][ENGINE_ARG_LOG_CAT_LE
     out[pos] = '\0';
 }
 
+static void sanitize_seed_value(char out[17], const char* seed)
+{
+    int n = 0;
+    for (const char* p = seed; p && *p && n < 16; ++p) {
+        unsigned char ch = (unsigned char)*p;
+        out[n++] = ((ch >= '0' && ch <= '9') ||
+                    (ch >= 'A' && ch <= 'Z') ||
+                    (ch >= 'a' && ch <= 'z') ||
+                    ch == '_' || ch == '-') ? (char)ch : '_';
+    }
+    out[n] = '\0';
+}
+
 static void engine_arg_register(const char* key, engine_arg_handler_fn fn)
 {
     if (!key || !*key || !fn) return;
@@ -253,6 +267,23 @@ static bool handle_cmd_arg(const char* value)
         return false;
     }
     s_pending_cmd_count++;
+    return true;
+}
+
+static bool handle_seed_arg(const char* value)
+{
+    if (!value || !*value) {
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --seed requires value");
+        return false;
+    }
+
+    sanitize_seed_value(s_seed_override, value);
+    if (s_seed_override[0] == '\0') {
+        LOGC(LOGCAT(DBG_CMD), LOG_LVL_WARN, "engine_debug_args: --seed ignored (empty value)");
+        return false;
+    }
+
+    LOGC(LOGCAT(DBG_CMD), LOG_LVL_INFO, "engine_debug_args: seed override '%s'", s_seed_override);
     return true;
 }
 
@@ -495,6 +526,7 @@ static void register_all_args(void)
 {
     engine_arg_register("cmd", handle_cmd_arg);
     engine_arg_register("custom-tmx", handle_custom_tmx_arg);
+    engine_arg_register("seed", handle_seed_arg);
     engine_arg_register("debug-level", handle_debug_level_arg);
     engine_arg_register("debug-categories-off", handle_debug_categories_off_arg);
     engine_arg_register("debug-categories-on", handle_debug_categories_on_arg);
@@ -560,10 +592,16 @@ void engine_debug_args_init(int argc, char** argv)
     s_has_pending_debug_level = false;
     s_pending_debug_cat_off[0] = '\0';
     s_pending_debug_cat_on[0] = '\0';
+    s_seed_override[0] = '\0';
     register_all_args();
     parse_engine_argv(argc, argv);
     apply_pending_logger_args();
     engine_phase_register(ENGINE_PHASE_DEBUG_ARGS, 0, apply_pending_debug_commands, NULL, "engine_debug_args_apply_cmd");
+}
+
+const char* engine_debug_args_seed_override(void)
+{
+    return s_seed_override[0] ? s_seed_override : NULL;
 }
 
 #endif /* DEBUG_BUILD */

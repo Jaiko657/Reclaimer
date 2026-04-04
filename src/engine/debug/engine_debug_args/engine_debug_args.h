@@ -7,4 +7,5 @@ const char* engine_debug_args_find_work_dir_override(int argc, char** argv,
 
 #if DEBUG_BUILD
 void engine_debug_args_init(int argc, char** argv);
+const char* engine_debug_args_seed_override(void);
 #endif

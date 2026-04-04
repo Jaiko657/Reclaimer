@@ -22,7 +22,7 @@ void game_level_manager_init(void);
 void game_level_manager_shutdown(void);
 
 // Start a run: kicks off background generation for ahead_count levels.
-// seed must be ≤16 chars. ahead_count must be ≥1.
+// seed is sanitized to a 16-character map seed before generation. ahead_count must be >= 1.
 void game_level_manager_start_run(const char* seed, int ahead_count);
 
 level_scene_t game_level_manager_current_scene(void);

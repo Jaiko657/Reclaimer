@@ -3,6 +3,7 @@
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/logger/logger.h"
+#include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/services/visibility/visibility.h"
 
 #include <stdio.h>
@@ -31,6 +32,19 @@ typedef struct {
 } game_level_manager_t;
 
 static game_level_manager_t g_lm;
+
+// TEMP DEBUG TRANSITION BLOCK: remove after level testing over.
+static void game_level_manager_apply_temp_debug_transition_settings(level_scene_t scene)
+{
+    if (scene == LEVEL_SCENE_MAP) {
+        debug_command("set camera_zoom 1");
+        debug_command("set visibility_culling 0");
+    } else {
+        debug_command("set camera_zoom 3");
+        debug_command("set visibility_culling 1");
+    }
+}
+// END TEMP DEBUG TRANSITION BLOCK.
 
 void game_level_manager_init(void)
 {
@@ -159,6 +173,7 @@ scene_load_err_t game_level_manager_go_to_next_level(void)
     }
 
     map_gen_manager_consume(next);
+    game_level_manager_apply_temp_debug_transition_settings(LEVEL_SCENE_MAP);
     return SCENE_LOAD_ERR_NONE;
 }
 
@@ -176,6 +191,7 @@ scene_load_err_t game_level_manager_return_to_hub(void)
              "game_level_manager: return to hub failed (%s)", engine_scenes_err_str(err));
         return err;
     }
+    game_level_manager_apply_temp_debug_transition_settings(LEVEL_SCENE_HUB);
     return SCENE_LOAD_ERR_NONE;
 }
 
@@ -190,6 +206,8 @@ scene_load_err_t game_level_manager_reset_run(void)
     if (err != SCENE_LOAD_ERR_NONE) {
         LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
              "game_level_manager: reset_run reload hub failed (%s)", engine_scenes_err_str(err));
+    } else {
+        game_level_manager_apply_temp_debug_transition_settings(LEVEL_SCENE_HUB);
     }
     return err;
 }
