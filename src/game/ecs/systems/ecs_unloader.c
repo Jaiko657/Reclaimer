@@ -3,6 +3,7 @@
 #include "engine/prefab/loading/pf_loading.h"
 #include "engine/ecs/ecs_proximity.h"
 #include "game/ecs/helpers/ecs_storage_helpers.h"
+#include "game/ecs/helpers/ecs_item_helpers.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 
 static void unpacker_refresh_ready_state(int idx)
@@ -57,8 +58,8 @@ static void sys_unloader_tick_impl(void)
         unpacker_refresh_ready_state(unpacker_idx);
         if (!cmp_unpacker[unpacker_idx].ready) continue;
 
-        resource_type_t type;
-        if (!ecs_storage_take_random(target[i], &type)) {
+        item_type_t type;
+        if (!ecs_storage_take_random_item(target[i], &type)) {
             continue;
         }
 
@@ -69,9 +70,7 @@ static void sys_unloader_tick_impl(void)
             spawn_y = cmp_pos[unpacker_idx].y;
         }
 
-        ecs_entity_t spawned = pf_spawn_entity_from_path(
-            type == RESOURCE_TYPE_METAL ? "assets/prefabs/metal.ent" : "assets/prefabs/plastic.ent",
-            NULL);
+        ecs_entity_t spawned = pf_spawn_entity_from_path(item_prefab_path(type), NULL);
         int spawned_idx = ent_index_checked(spawned);
         if (spawned_idx < 0) continue;
         cmp_add_position(spawned, spawn_x, spawn_y);

@@ -1,5 +1,6 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "game/ecs/ecs_game.h"
+#include "game/ecs/helpers/ecs_resource_helpers.h"
 #include "game/perception/perception_debug.h"
 #include "game/ai/task_selection_debug.h"
 #include "game/ecs/systems/ecs_ai_task_internal.h"
@@ -476,12 +477,24 @@ static bool parse_handle_or_none(const char** args, ecs_entity_t* out)
 static bool parse_resource_type_token(const char* token, resource_type_t* out_type)
 {
     if (!token || !out_type) return false;
-    if (strcasecmp(token, "metal") == 0) {
-        *out_type = RESOURCE_TYPE_METAL;
+    if (strcasecmp(token, "metal") == 0 || strcasecmp(token, "ferus") == 0) {
+        *out_type = RESOURCE_TYPE_FERUS;
+        return true;
+    }
+    if (strcasecmp(token, "nonferus") == 0) {
+        *out_type = RESOURCE_TYPE_NON_FERUS;
         return true;
     }
     if (strcasecmp(token, "plastic") == 0) {
         *out_type = RESOURCE_TYPE_PLASTIC;
+        return true;
+    }
+    if (strcasecmp(token, "glass") == 0) {
+        *out_type = RESOURCE_TYPE_GLASS;
+        return true;
+    }
+    if (strcasecmp(token, "bio") == 0) {
+        *out_type = RESOURCE_TYPE_BIO;
         return true;
     }
     return false;
@@ -526,7 +539,7 @@ static void handle_run_set_storage_count(const char* args)
 
     cmp_storage[idx].counts[rt] = count;
     dbgcmd_replyf("set_storage_count: %u:%u %s=%d\n",
-                  target.idx, target.gen, rt == RESOURCE_TYPE_METAL ? "metal" : "plastic", count);
+                  target.idx, target.gen, resource_type_to_string(rt), count);
 }
 
 static void handle_run_get_storage_count(const char* args)
@@ -562,7 +575,7 @@ static void handle_run_get_storage_count(const char* args)
 
     dbgcmd_replyf("get_storage_count: %u:%u %s=%d\n",
                   target.idx, target.gen,
-                  rt == RESOURCE_TYPE_METAL ? "metal" : "plastic",
+                  resource_type_to_string(rt),
                   cmp_storage[idx].counts[rt]);
 }
 

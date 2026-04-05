@@ -13,8 +13,11 @@ void ecs_component_mech_action_register(void); // from ecs_component_mech_action
 void ecs_component_tardas_register(void); // from ecs_component_tardas.c
 void ecs_component_opens_door_register(void); // from ecs_component_opens_door.c
 void ecs_component_resource_register(void); // from ecs_component_resource.c
+void ecs_component_item_register(void); // from ecs_component_item.c
 void ecs_component_storage_register(void); // from ecs_component_storage.c
 void ecs_component_recycle_bin_register(void); // from ecs_component_recycle_bin.c
+void ecs_component_item_recycler_register(void); // from ecs_component_item_recycler.c
+void ecs_component_refiner_register(void); // from ecs_component_refiner.c
 void ecs_component_liftable_register(void); // from ecs_component_liftable.c
 void ecs_component_conveyor_register(void); // from ecs_component_conveyor.c
 void ecs_component_conveyor_rider_register(void); // from ecs_component_conveyor_rider.c
@@ -46,8 +49,11 @@ void ecs_components_game_register_all(void)
     ecs_component_tardas_register();
     ecs_component_opens_door_register();
     ecs_component_resource_register();
+    ecs_component_item_register();
     ecs_component_storage_register();
     ecs_component_recycle_bin_register();
+    ecs_component_item_recycler_register();
+    ecs_component_refiner_register();
     ecs_component_liftable_register();
     ecs_component_conveyor_register();
     ecs_component_conveyor_rider_register();

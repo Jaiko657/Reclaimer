@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="109">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="115">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="20" height="20">
@@ -212,6 +212,36 @@
     <property name="door_tiles" value="2,0;3,0"/>
     <property name="entityprefab" value="../prefabs/door.ent"/>
     <property name="proximity_radius" type="int" value="8"/>
+   </properties>
+  </object>
+  <object id="109" name="pipe_segment" x="235.001" y="148.666" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pipe_segment.ent"/>
+   </properties>
+  </object>
+  <object id="110" name="cable_bundle" x="254.667" y="148.334" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_cable_bundle.ent"/>
+   </properties>
+  </object>
+  <object id="111" name="pen_piece" x="216.001" y="148.666" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pen_piece.ent"/>
+   </properties>
+  </object>
+  <object id="112" name="broken_screen" x="191.001" y="148.666" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_broken_screen.ent"/>
+   </properties>
+  </object>
+  <object id="113" name="casing_fragment" x="172.334" y="149.666" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_casing_fragment.ent"/>
+   </properties>
+  </object>
+  <object id="114" name="plastic_bottle" x="254.125" y="168.375" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_plastic_bottle.ent"/>
    </properties>
   </object>
  </objectgroup>

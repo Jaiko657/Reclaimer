@@ -27,7 +27,7 @@ static void pf_component_storage_apply(ecs_entity_t e, const void* component)
         (void)ecs_storage_add_resource(e, RESOURCE_TYPE_PLASTIC, storage->initial_plastic);
     }
     if (storage->has_initial_metal && storage->initial_metal > 0) {
-        (void)ecs_storage_add_resource(e, RESOURCE_TYPE_METAL, storage->initial_metal);
+        (void)ecs_storage_add_resource(e, RESOURCE_TYPE_FERUS, storage->initial_metal);
     }
 }
 

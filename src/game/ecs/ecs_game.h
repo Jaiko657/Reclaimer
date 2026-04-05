@@ -19,10 +19,23 @@ typedef enum {
 } grav_gun_state_t;
 
 typedef enum {
-    RESOURCE_TYPE_PLASTIC = 0,
-    RESOURCE_TYPE_METAL,
+    RESOURCE_TYPE_FERUS = 0,
+    RESOURCE_TYPE_NON_FERUS,
+    RESOURCE_TYPE_PLASTIC,
+    RESOURCE_TYPE_GLASS,
+    RESOURCE_TYPE_BIO,
     RESOURCE_TYPE_COUNT,
 } resource_type_t;
+
+typedef enum {
+    ITEM_TYPE_PIPE_SEGMENT = 0,
+    ITEM_TYPE_CABLE_BUNDLE,
+    ITEM_TYPE_PEN_PIECE,
+    ITEM_TYPE_BROKEN_SCREEN,
+    ITEM_TYPE_CASING_FRAGMENT,
+    ITEM_TYPE_PLASTIC_BOTTLE,
+    ITEM_TYPE_COUNT,
+} item_type_t;
 
 typedef enum {
     NAV_INTENT_NONE = 0,
@@ -634,8 +647,23 @@ typedef struct {
 
 typedef struct {
     int counts[RESOURCE_TYPE_COUNT];
+    int item_counts[ITEM_TYPE_COUNT];
     int capacity;
 } cmp_storage_t;
+
+typedef struct {
+    float output_x;
+    float output_y;
+} cmp_item_recycler_t;
+
+typedef struct {
+    float warmup_duration;
+    float warmup_remaining;
+    bool  refining;
+    resource_type_t queued;
+    float output_x;
+    float output_y;
+} cmp_refiner_t;
 
 typedef struct {
     resource_type_t type;
@@ -666,8 +694,11 @@ extern ecs_component_t CMP_SECURITY_SYSTEM;
 extern ecs_component_t CMP_MECH_ACTION;
 extern ecs_component_t CMP_TARDAS;
 extern ecs_component_t CMP_RESOURCE;
+extern ecs_component_t CMP_ITEM;
 extern ecs_component_t CMP_STORAGE;
 extern ecs_component_t CMP_RECYCLE_BIN;
+extern ecs_component_t CMP_ITEM_RECYCLER;
+extern ecs_component_t CMP_REFINER;
 extern ecs_component_t CMP_LIFTABLE;
 extern ecs_component_t CMP_CONVEYOR;
 extern ecs_component_t CMP_CONVEYOR_RIDER;
@@ -707,8 +738,12 @@ extern cmp_door_t cmp_door[ECS_MAX_ENTITIES];
 extern cmp_unloader_t cmp_unloader[ECS_MAX_ENTITIES];
 extern cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
 extern resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
+extern bool cmp_resource_refined[ECS_MAX_ENTITIES];
+extern item_type_t cmp_item_type[ECS_MAX_ENTITIES];
 extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
+extern cmp_item_recycler_t cmp_item_recycler[ECS_MAX_ENTITIES];
+extern cmp_refiner_t cmp_refiner[ECS_MAX_ENTITIES];
 extern cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
 extern cmp_acid_emitter_t cmp_acid_emitter[ECS_MAX_ENTITIES];
 extern cmp_level_portal_t cmp_level_portal[ECS_MAX_ENTITIES];
@@ -746,8 +781,12 @@ void cmp_add_unpacker(ecs_entity_t e);
 void cmp_add_unloader(ecs_entity_t e, ecs_entity_t unpacker_handle);
 void cmp_add_door(ecs_entity_t e, float prox_radius, int tile_count, const door_tile_xy_t* tile_xy);
 void cmp_add_resource(ecs_entity_t e, resource_type_t type);
+void cmp_add_resource_refined(ecs_entity_t e, resource_type_t type);
+void cmp_add_item(ecs_entity_t e, item_type_t type);
 void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
+void cmp_add_item_recycler(ecs_entity_t e, float output_x, float output_y);
+void cmp_add_refiner(ecs_entity_t e, float warmup_duration, float output_x, float output_y);
 void cmp_add_opens_door(ecs_entity_t e);
 void cmp_add_perception_inbox(ecs_entity_t e);
 void cmp_add_acid_emitter(ecs_entity_t e, int room_id);

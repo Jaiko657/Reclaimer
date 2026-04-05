@@ -8,6 +8,7 @@
 
 typedef struct {
     resource_type_t type;
+    bool refined;
 } pf_component_resource_t;
 bool pf_component_resource_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_resource_t* out_resource);
 
@@ -66,6 +67,24 @@ typedef struct {
     resource_type_t type;
 } pf_component_recycle_bin_t;
 bool pf_component_recycle_bin_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_recycle_bin_t* out_recycle_bin);
+
+typedef struct {
+    item_type_t type;
+} pf_component_item_t;
+bool pf_component_item_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_item_t* out_item);
+
+typedef struct {
+    float output_x;
+    float output_y;
+} pf_component_item_recycler_t;
+bool pf_component_item_recycler_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_item_recycler_t* out);
+
+typedef struct {
+    float warmup_duration;
+    float output_x;
+    float output_y;
+} pf_component_refiner_t;
+bool pf_component_refiner_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_refiner_t* out);
 
 typedef struct {
     bool has_pickup_distance; float pickup_distance;
@@ -140,6 +159,9 @@ const pf_component_ops_t* pf_component_opens_door_ops(void);
 const pf_component_ops_t* pf_component_resource_ops(void);
 const pf_component_ops_t* pf_component_storage_ops(void);
 const pf_component_ops_t* pf_component_recycle_bin_ops(void);
+const pf_component_ops_t* pf_component_item_ops(void);
+const pf_component_ops_t* pf_component_item_recycler_ops(void);
+const pf_component_ops_t* pf_component_refiner_ops(void);
 const pf_component_ops_t* pf_component_liftable_ops(void);
 const pf_component_ops_t* pf_component_conveyor_ops(void);
 const pf_component_ops_t* pf_component_door_ops(void);

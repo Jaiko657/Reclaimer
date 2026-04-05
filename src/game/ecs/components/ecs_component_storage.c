@@ -17,6 +17,6 @@ void cmp_add_storage(ecs_entity_t e, int capacity)
     int i = ent_index_checked(e);
     if (i < 0) return;
     if (capacity <= 0) capacity = k_storage_default_capacity;
-    cmp_storage[i] = (cmp_storage_t){ .counts = {0}, .capacity = capacity };
+    cmp_storage[i] = (cmp_storage_t){ .counts = {0}, .item_counts = {0}, .capacity = capacity };
     ecs_mask[i] |= CMP_MASK(CMP_STORAGE);
 }

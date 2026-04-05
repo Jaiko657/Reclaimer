@@ -4,20 +4,26 @@
 bool pf_component_resource_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_resource_t* out_resource)
 {
     if (!out_resource) return false;
-    resource_type_t type = RESOURCE_TYPE_PLASTIC;
+    resource_type_t type = RESOURCE_TYPE_FERUS;
     const char* value = pf_combined_value(comp, ovr, "resource_type");
     if (!value) value = pf_combined_value(comp, ovr, "resource");
     if (value) {
         resource_type_from_string(value, &type);
     }
-    *out_resource = (pf_component_resource_t){ .type = type };
+    const char* refined_str = pf_combined_value(comp, ovr, "refined");
+    bool refined = refined_str && (refined_str[0] == 't' || refined_str[0] == '1');
+    *out_resource = (pf_component_resource_t){ .type = type, .refined = refined };
     return true;
 }
 
 static void pf_component_resource_apply(ecs_entity_t e, const void* component)
 {
     const pf_component_resource_t* res = (const pf_component_resource_t*)component;
-    cmp_add_resource(e, res->type);
+    if (res->refined) {
+        cmp_add_resource_refined(e, res->type);
+    } else {
+        cmp_add_resource(e, res->type);
+    }
 }
 
 // Returns a pointer to the static ops struct for this component type.

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<prefab name="metal">
+<prefab name="material_ferus">
   <component type="SPR" path="assets/images/resources.png" src="32,0,32,16" ox="16" oy="11"/>
-  <component type="RESOURCE" resource_type="METAL"/>
+  <component type="RESOURCE" resource_type="Ferus"/>
   <component type="VEL" x="0" y="0" dir="south"/>
   <component type="COL" hx="6" hy="4"/>
   <component type="PHYS_BODY">

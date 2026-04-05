@@ -153,13 +153,15 @@ static void thief_drop_and_decrease_resources(int idx)
     float spawn_y = cmp_pos[idx].y;
     int dropped_total = 0;
 
+    static const char* k_resource_prefab_paths[RESOURCE_TYPE_COUNT] = {
+        [RESOURCE_TYPE_FERUS]     = "assets/prefabs/material_ferus.ent",
+        [RESOURCE_TYPE_NON_FERUS] = "assets/prefabs/material_nonferus.ent",
+        [RESOURCE_TYPE_PLASTIC]   = "assets/prefabs/material_plastic.ent",
+        [RESOURCE_TYPE_GLASS]     = "assets/prefabs/material_glass.ent",
+        [RESOURCE_TYPE_BIO]       = "assets/prefabs/material_bio.ent",
+    };
     for (int rt = 0; rt < RESOURCE_TYPE_COUNT; ++rt) {
-        const char* prefab_path = NULL;
-        if (rt == RESOURCE_TYPE_METAL) {
-            prefab_path = "assets/prefabs/metal.ent";
-        } else if (rt == RESOURCE_TYPE_PLASTIC) {
-            prefab_path = "assets/prefabs/plastic.ent";
-        }
+        const char* prefab_path = k_resource_prefab_paths[rt];
 
         while (thief_storage->counts[rt] > 0) {
             /* Spawn and decrease in the same loop so inventory always tracks drops. */

@@ -14,8 +14,10 @@ static bool debug_str_storage(ecs_entity_t e, char* out, size_t cap)
     if (!ecs_storage_get(e, counts, &capacity)) {
         return snprintf(out, cap, "STORAGE(capacity=?)") > 0;
     }
-    return snprintf(out, cap, "STORAGE(plastic=%d, metal=%d, capacity=%d)",
-                    counts[RESOURCE_TYPE_PLASTIC], counts[RESOURCE_TYPE_METAL], capacity) > 0;
+    return snprintf(out, cap, "STORAGE(ferus=%d, nonferus=%d, plastic=%d, glass=%d, bio=%d, cap=%d)",
+                    counts[RESOURCE_TYPE_FERUS], counts[RESOURCE_TYPE_NON_FERUS],
+                    counts[RESOURCE_TYPE_PLASTIC], counts[RESOURCE_TYPE_GLASS],
+                    counts[RESOURCE_TYPE_BIO], capacity) > 0;
 }
 
 void debug_str_register_storage(void)

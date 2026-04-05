@@ -7,3 +7,4 @@ const char* resource_type_to_string(resource_type_t type);
 
 resource_type_t cmp_resource_type_from_index(int idx);
 bool cmp_resource_get_type(ecs_entity_t e, resource_type_t* out_type);
+bool cmp_resource_get_refined(ecs_entity_t e);

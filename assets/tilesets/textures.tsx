@@ -354,6 +354,20 @@
    <property name="collider" value="[1111],[1111],[1111],[0000]"/>
   </properties>
  </tile>
+ <tile id="368">
+  <properties>
+   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="369">
+  <properties>
+   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
  <tile id="372">
   <properties>
    <property name="collider" value="[1111],[1111],[1111],[0000]"/>
@@ -400,6 +414,14 @@
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="368" duration="20"/>
+   <frame tileid="405" duration="20"/>
+   <frame tileid="442" duration="20"/>
+   <frame tileid="479" duration="20"/>
+   <frame tileid="516" duration="20"/>
+   <frame tileid="553" duration="20"/>
+  </animation>
  </tile>
  <tile id="383">
   <properties>
@@ -407,10 +429,32 @@
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
+  <animation>
+   <frame tileid="369" duration="20"/>
+   <frame tileid="406" duration="20"/>
+   <frame tileid="443" duration="20"/>
+   <frame tileid="480" duration="20"/>
+   <frame tileid="517" duration="20"/>
+   <frame tileid="554" duration="20"/>
+  </animation>
  </tile>
  <tile id="384">
   <properties>
    <property name="collider" value="[0001],[1111],[1111],[1000]"/>
+  </properties>
+ </tile>
+ <tile id="405">
+  <properties>
+   <property name="collider" value="[1110],[1100],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="406">
+  <properties>
+   <property name="collider" value="[0111],[0011],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="418">
@@ -421,6 +465,62 @@
  <tile id="421">
   <properties>
    <property name="collider" value="[0001],[1111],[1111],[1000]"/>
+  </properties>
+ </tile>
+ <tile id="442">
+  <properties>
+   <property name="collider" value="[1100],[1000],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="443">
+  <properties>
+   <property name="collider" value="[0011],[0001],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="479">
+  <properties>
+   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="480">
+  <properties>
+   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="516">
+  <properties>
+   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="517">
+  <properties>
+   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="553">
+  <properties>
+   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
+  </properties>
+ </tile>
+ <tile id="554">
+  <properties>
+   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="painteroffset" value="24"/>
+   <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
 </tileset>

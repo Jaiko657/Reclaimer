@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="item_plastic_bottle">
+  <component type="SPR" path="assets/images/items.png" src="64,32,32,32" ox="16" oy="16"/>
+  <component type="ITEM" item_type="PlasticBottle"/>
+  <component type="VEL" x="0" y="0" dir="south"/>
+  <component type="COL" hx="5" hy="5"/>
+  <component type="PHYS_BODY">
+    <property name="type" value="dynamic"/>
+    <property name="mass" value="0.3"/>
+    <property name="restitution" value="0.3"/>
+    <property name="friction" value="1.0"/>
+    <property name="category" value="resource"/>
+  </component>
+  <component type="LIFTABLE" pickup_distance="36" pickup_radius="0" max_hold_distance="24" breakoff_distance="40" follow_gain="14" max_speed="360" damping="12"/>
+</prefab>
