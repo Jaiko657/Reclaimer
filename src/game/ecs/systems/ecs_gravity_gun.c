@@ -214,18 +214,6 @@ static void tool_pickup(int gun_idx, ecs_entity_t player, int player_idx)
     sync_player_holding_state(player_idx);
 }
 
-static void tool_drop(int gun_idx, int player_idx)
-{
-    cmp_grav_gun[gun_idx].held = false;
-    cmp_grav_gun[gun_idx].holder = ecs_null();
-    if (ecs_role_is_player_idx(player_idx)) {
-        cmp_role[player_idx].transient.player.held_gun = ecs_null();
-        cmp_role[player_idx].transient.player.currently_holding = PLAYER_HOLDING_NOTHING;
-    }
-    cmp_add_position((ecs_entity_t){ .idx = (uint32_t)gun_idx, .gen = ecs_gen[gun_idx] },
-                     cmp_pos[player_idx].x, cmp_pos[player_idx].y);
-    sync_player_holding_state(player_idx);
-}
 
 static void charger_eject_gun(int charger_idx, int gun_idx)
 {
@@ -594,9 +582,7 @@ static void sys_grav_gun_tool_impl(const input_t* in)
         int charger_idx = find_gun_charger_near_player(player);
         if (charger_idx >= 0 && charger_can_accept(charger_idx)) {
             tool_place_in_charger(held_tool_idx, player_idx, charger_idx);
-            return;
         }
-        tool_drop(held_tool_idx, player_idx);
         return;
     }
 
@@ -842,3 +828,40 @@ SYSTEMS_ADAPT_INPUT(sys_grav_gun_tool_adapt, sys_grav_gun_tool_impl)
 SYSTEMS_ADAPT_BOTH(sys_grav_gun_motion_adapt, sys_grav_gun_motion_impl)
 SYSTEMS_ADAPT_DT(sys_grav_gun_charger_adapt, sys_grav_gun_charger_impl)
 SYSTEMS_ADAPT_VOID(sys_grav_gun_fx_adapt, sys_grav_gun_fx_impl)
+
+void grav_gun_equip_player_if_needed(void)
+{
+    ecs_entity_t player = ecs_find_player();
+    int player_idx = ent_index_checked(player);
+    if (player_idx < 0) return;
+    if (player_held_gun_index(player) >= 0) return;
+
+    // Re-link an already-held gun if the player's handle was dropped across a
+    // scene transition. Do NOT auto-pickup unheld guns — pickup is player-driven.
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_GRAV_GUN)) == 0) continue;
+        if (!cmp_grav_gun[i].held) continue;
+        if (cmp_grav_gun[i].holder.idx == player.idx && cmp_grav_gun[i].holder.gen == player.gen) {
+            cmp_role[player_idx].transient.player.held_gun = handle_from_index(i);
+            sync_player_holding_state(player_idx);
+            return;
+        }
+    }
+}
+
+void grav_gun_force_equip_unheld_to_player(void)
+{
+    ecs_entity_t player = ecs_find_player();
+    int player_idx = ent_index_checked(player);
+    if (player_idx < 0) return;
+    if (player_held_gun_index(player) >= 0) return;
+
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_GRAV_GUN)) == 0) continue;
+        if (cmp_grav_gun[i].held) continue;
+        tool_pickup(i, player, player_idx);
+        return;
+    }
+}

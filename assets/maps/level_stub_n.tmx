@@ -299,9 +299,9 @@
     <property name="report_forwarding_entity" value="security_system_room_0"/>
    </properties>
   </object>
-  <object id="21" name="load_map_portal" x="320" y="544" width="64" height="32">
+  <object id="21" name="extraction_zone" x="320" y="544" width="64" height="32">
    <properties>
-    <property name="entityprefab" value="../prefabs/level_portal_return.ent"/>
+    <property name="entityprefab" value="../prefabs/extraction_zone.ent"/>
    </properties>
   </object>
   <object id="22" name="player" x="328" y="492" width="16" height="16">
@@ -319,6 +319,7 @@
     <property name="animationtype" value="proximity-door"/>
     <property name="door_tiles" value="10,16;11,16"/>
     <property name="entityprefab" value="../prefabs/door.ent"/>
+    <property name="locked" value="true"/>
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>

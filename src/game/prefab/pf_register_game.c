@@ -37,4 +37,5 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_acid_emitter_ops());
     pf_register_set(pf_component_movement_alarm_ops());
     pf_register_set(pf_component_security_system_ops());
+    pf_register_set(pf_component_extraction_zone_ops());
 }

@@ -178,3 +178,4 @@ const pf_component_ops_t* pf_component_mech_action_ops(void);
 const pf_component_ops_t* pf_component_tardas_ops(void);
 const pf_component_ops_t* pf_component_ai_facts_ops(void);
 const pf_component_ops_t* pf_component_perception_inbox_ops(void);
+const pf_component_ops_t* pf_component_extraction_zone_ops(void);

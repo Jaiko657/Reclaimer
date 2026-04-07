@@ -41,6 +41,7 @@ void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_acid_emitter_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
 void sys_level_portal_tick_adapt(float dt, const input_t* in);
+void sys_extraction_zone_tick_adapt(float dt, const input_t* in);
 void sys_awareness_indicator_tick_adapt(float dt, const input_t* in);
 void sys_security_node_broadcast_adapt(float dt, const input_t* in);
 void sys_security_system_tick_adapt(float dt, const input_t* in);
@@ -102,6 +103,7 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_PRE_RENDER, 150, sys_game_manager_present_adapt, "game_manager_present");
     engine_scheduler_register(PHASE_SIM_POST, 50,  sys_room_tracker_adapt,   "room_tracker");
     engine_scheduler_register(PHASE_SIM_POST, 102, sys_level_portal_tick_adapt, "level_portal_tick");
+    engine_scheduler_register(PHASE_SIM_POST, 103, sys_extraction_zone_tick_adapt, "extraction_zone_tick");
     engine_scheduler_register(PHASE_SIM_POST, 105, sys_conveyor_update_adapt, "conveyor_update");
     engine_scheduler_register(PHASE_SIM_POST, 110, sys_recycle_bins_adapt, "recycle_bins");
     engine_scheduler_register(PHASE_SIM_POST, 113, sys_item_recycler_adapt, "item_recycler");

@@ -29,6 +29,8 @@
 #include "game/services/doors/door_registry.h"
 #include "game/services/doors/door_registry_phase_hooks.h"
 #include "game/player_tools.h"
+#include "game/services/extraction/game_extraction_status.h"
+#include "game/ecs/systems/ecs_gravity_gun.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -78,9 +80,14 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
     cfg.deadzone_y = 48.0f;
     camera_set_config(&cfg);
     player_tools_reset();
+    grav_gun_equip_player_if_needed();
 
     /* Awareness indicator needs renderer/GL ready before atlas load. */
     awareness_indicator_init();
+
+    if (game_level_manager_current_scene() == LEVEL_SCENE_MAP) {
+        game_extraction_status_set(EXTRACTION_NOT_READY);
+    }
 
     // TODO: replace with real run-start call from gameplay code.
     if (!game_level_manager_is_run_active()) {
@@ -92,6 +99,7 @@ static void game_scene_did_load(engine_phase_t phase, void* data)
 void game_init(void)
 {
     game_manager_init();
+    game_extraction_status_init();
     game_level_manager_init();
     map_gen_manager_init();
     player_tools_init();
@@ -125,6 +133,7 @@ void game_shutdown(void)
 {
     map_gen_manager_shutdown();
     game_level_manager_shutdown();
+    game_extraction_status_shutdown();
     game_manager_shutdown();
     player_tools_shutdown();
     awareness_indicator_shutdown();

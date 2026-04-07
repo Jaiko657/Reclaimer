@@ -5,6 +5,8 @@
 #include "engine/core/logger/logger.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "engine/services/visibility/visibility.h"
+#include "game/ecs/systems/ecs_gravity_gun.h"
+#include "game/player_tools.h"
 
 #include <stdio.h>
 
@@ -149,6 +151,12 @@ scene_load_err_t game_level_manager_go_to_next_level(void)
         return SCENE_LOAD_ERR_WORLD_LOAD_FAILED;
     }
 
+    // Gather anything the player left behind in the hub so it isn't destroyed
+    // with the scene: force-equip an unpicked-up gun (carried via PRESERVE)
+    // and vacuum dropped thumpers back into the inventory count.
+    grav_gun_force_equip_unheld_to_player();
+    player_tools_noisemaker_gather_world();
+
     int next = g_lm.current_level + 1;
     const char* path = map_gen_manager_level_path(next);
 
@@ -160,7 +168,8 @@ scene_load_err_t game_level_manager_go_to_next_level(void)
 
     scene_transition_options_t opts;
     engine_scenes_transition_options_init(&opts);
-    engine_scenes_transition_options_add(&opts, "player", SCENE_TRANSITION_PRESERVE_MOVE);
+    engine_scenes_transition_options_add(&opts, "player",       SCENE_TRANSITION_PRESERVE_MOVE);
+    engine_scenes_transition_options_add(&opts, "gravity_gun",  SCENE_TRANSITION_PRESERVE);
 
     scene_load_err_t err = engine_scenes_transition_to(path, &opts);
     if (err != SCENE_LOAD_ERR_NONE) {
@@ -184,7 +193,13 @@ scene_load_err_t game_level_manager_return_to_hub(void)
     level_scene_t prev_scene = g_lm.scene;
     g_lm.scene = LEVEL_SCENE_HUB;
 
-    scene_load_err_t err = engine_scenes_reload_fresh(HUB_TMX);
+    scene_transition_options_t opts;
+    engine_scenes_transition_options_init(&opts);
+    engine_scenes_transition_options_add(&opts, "player",      SCENE_TRANSITION_PRESERVE_MOVE);
+    engine_scenes_transition_options_add(&opts, "tardas",      SCENE_TRANSITION_PRESERVE_MOVE);
+    engine_scenes_transition_options_add(&opts, "gravity_gun", SCENE_TRANSITION_PRESERVE);
+
+    scene_load_err_t err = engine_scenes_transition_to(HUB_TMX, &opts);
     if (err != SCENE_LOAD_ERR_NONE) {
         g_lm.scene = prev_scene;
         LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,

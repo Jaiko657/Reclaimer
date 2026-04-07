@@ -6,6 +6,7 @@
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 #include "engine/renderer/renderer_internal.h"
 #include "game/game_manager.h"
+#include "game/services/level/game_level_manager.h"
 
 #include <stddef.h>
 #include <math.h>
@@ -78,6 +79,8 @@ void game_ui_layer_grav_gun(const render_view_t* view, void* data)
 {
     (void)data;
     if (game_manager_should_hide_hud()) return;
+    level_transition_view_t transition;
+    if (game_level_manager_transition_view(&transition) && transition.active) return;
     grav_gun_heat_ui_t heat_ui;
     if (!ecs_grav_gun_get_heat_ui(&heat_ui)) return;
     if (!heat_ui.visible || heat_ui.max_heat <= 0.0f) return;

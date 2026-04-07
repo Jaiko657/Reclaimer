@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="extraction_zone">
+  <component type="POS" override="true"/>
+  <component type="COL" override="true"/>
+  <component type="TRIGGER" pad="0" target_mask="ROLE|TARDAS" match="or"/>
+  <component type="EXTRACTION_ZONE"/>
+  <component type="BILLBOARD" text="Bring tardas to extraction zone" y_offset="-24" linger="0.1" state="inactive"/>
+  <component type="NAME">
+    <property name="value" value="extraction_zone"/>
+  </component>
+</prefab>

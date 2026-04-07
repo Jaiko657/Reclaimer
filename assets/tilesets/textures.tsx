@@ -356,14 +356,14 @@
  </tile>
  <tile id="368">
   <properties>
-   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+   <property name="collider" value="[0000],[1111],[1111],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="369">
   <properties>
-   <property name="collider" value="[1111],[1111],[1111],[0000]"/>
+   <property name="collider" value="[0000],[1111],[1111],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
@@ -410,7 +410,7 @@
  </tile>
  <tile id="382">
   <properties>
-   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1000],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
@@ -425,7 +425,7 @@
  </tile>
  <tile id="383">
   <properties>
-   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0001],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
@@ -445,14 +445,14 @@
  </tile>
  <tile id="405">
   <properties>
-   <property name="collider" value="[1110],[1100],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1100],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="406">
   <properties>
-   <property name="collider" value="[0111],[0011],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0011],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
@@ -469,56 +469,56 @@
  </tile>
  <tile id="442">
   <properties>
-   <property name="collider" value="[1100],[1000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1000],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="443">
   <properties>
-   <property name="collider" value="[0011],[0001],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0001],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="479">
   <properties>
-   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1000],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="480">
   <properties>
-   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0001],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="516">
   <properties>
-   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1000],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="517">
   <properties>
-   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0001],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="553">
   <properties>
-   <property name="collider" value="[1000],[1000],[1000],[0000]"/>
+   <property name="collider" value="[0000],[1000],[1000],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>
  </tile>
  <tile id="554">
   <properties>
-   <property name="collider" value="[0001],[0001],[0001],[0000]"/>
+   <property name="collider" value="[0000],[0001],[0001],[0000]"/>
    <property name="painteroffset" value="24"/>
    <property name="renderstyle" value="painters"/>
   </properties>

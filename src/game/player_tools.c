@@ -4,8 +4,11 @@
 
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/services/toast/toast.h"
+#include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_ui_helpers.h"
 #include "game/game_actions.h"
+
+#define PLAYER_TOOLS_NOISEMAKER_START_COUNT 1
 
 typedef struct {
     player_tool_id_t selected;
@@ -17,8 +20,7 @@ typedef struct {
     float emp_preview_radius;
     uint8_t noisemaker_delay_idx;
     uint8_t noisemaker_room_hops_idx;
-    bool noisemaker_carried;
-    ecs_entity_t noisemaker_deployed;
+    int noisemaker_count;
     bool initialized;
 } player_tools_state_t;
 
@@ -39,21 +41,9 @@ static player_tools_state_t g_player_tools = {
     .emp_preview_radius = EMP_MIN_RADIUS,
     .noisemaker_delay_idx = 1,
     .noisemaker_room_hops_idx = 0,
-    .noisemaker_carried = false,
-    .noisemaker_deployed = {0},
+    .noisemaker_count = PLAYER_TOOLS_NOISEMAKER_START_COUNT,
     .initialized = false,
 };
-
-static void sync_noisemaker_state(void)
-{
-    if (g_player_tools.noisemaker_deployed.idx == 0u &&
-        g_player_tools.noisemaker_deployed.gen == 0u) {
-        return;
-    }
-    if (ecs_alive_handle(g_player_tools.noisemaker_deployed)) return;
-    g_player_tools.noisemaker_deployed = ecs_null();
-    g_player_tools.noisemaker_carried = true;
-}
 
 static const char* tool_label(player_tool_id_t tool)
 {
@@ -110,8 +100,7 @@ void player_tools_init(void)
     g_player_tools.emp_preview_radius = EMP_MIN_RADIUS;
     g_player_tools.noisemaker_delay_idx = 1;
     g_player_tools.noisemaker_room_hops_idx = 0;
-    g_player_tools.noisemaker_carried = false;
-    g_player_tools.noisemaker_deployed = ecs_null();
+    g_player_tools.noisemaker_count = PLAYER_TOOLS_NOISEMAKER_START_COUNT;
     g_player_tools.initialized = true;
 }
 
@@ -119,25 +108,21 @@ void player_tools_shutdown(void)
 {
     g_player_tools.selected = PLAYER_TOOL_GRAV_GUN;
     g_player_tools.emp_holding = false;
-    g_player_tools.noisemaker_deployed = ecs_null();
     g_player_tools.initialized = false;
 }
 
+/* Called from game_scene_did_load on every scene load. Resets transient
+ * input state only — persistent inventory (noisemaker count, later: gun
+ * charge-via-ECS) must NOT be touched here. */
 void player_tools_reset(void)
 {
     if (!g_player_tools.initialized) {
         player_tools_init();
         return;
     }
-    g_player_tools.selected = PLAYER_TOOL_GRAV_GUN;
-    g_player_tools.emp_charge = 1.0f;
     g_player_tools.emp_holding = false;
     g_player_tools.emp_hold_time = 0.0f;
     g_player_tools.emp_preview_radius = EMP_MIN_RADIUS;
-    g_player_tools.noisemaker_delay_idx = 1;
-    g_player_tools.noisemaker_room_hops_idx = 0;
-    g_player_tools.noisemaker_carried = false;
-    g_player_tools.noisemaker_deployed = ecs_null();
 }
 
 void player_tools_handle_input(const input_t* in)
@@ -157,7 +142,6 @@ void player_tools_handle_input(const input_t* in)
 player_tool_id_t player_tools_selected(void)
 {
     if (!g_player_tools.initialized) player_tools_init();
-    sync_noisemaker_state();
     return g_player_tools.selected;
 }
 
@@ -200,9 +184,8 @@ bool player_tools_get_view(player_tool_id_t tool, player_tool_view_t* out_view)
             }
             return true;
         case PLAYER_TOOL_NOISEMAKER:
-            sync_noisemaker_state();
             out_view->meter_kind = PLAYER_TOOL_METER_COUNT;
-            out_view->count = g_player_tools.noisemaker_carried ? 1 : 0;
+            out_view->count = g_player_tools.noisemaker_count;
             snprintf(out_view->detail, sizeof(out_view->detail), "%ds  %dd",
                      NOISEMAKER_DELAY_CHOICES[g_player_tools.noisemaker_delay_idx],
                      NOISEMAKER_ROOM_HOPS_CHOICES[g_player_tools.noisemaker_room_hops_idx]);
@@ -226,18 +209,15 @@ int player_tools_noisemaker_room_hops(void)
     return NOISEMAKER_ROOM_HOPS_CHOICES[g_player_tools.noisemaker_room_hops_idx];
 }
 
-bool player_tools_noisemaker_is_carried(void)
+int player_tools_noisemaker_count(void)
 {
     if (!g_player_tools.initialized) player_tools_init();
-    sync_noisemaker_state();
-    return g_player_tools.noisemaker_carried;
+    return g_player_tools.noisemaker_count;
 }
 
-ecs_entity_t player_tools_noisemaker_deployed_entity(void)
+bool player_tools_noisemaker_has_any(void)
 {
-    if (!g_player_tools.initialized) player_tools_init();
-    sync_noisemaker_state();
-    return g_player_tools.noisemaker_deployed;
+    return player_tools_noisemaker_count() > 0;
 }
 
 void player_tools_noisemaker_cycle_delay(void)
@@ -260,18 +240,27 @@ void player_tools_noisemaker_cycle_room_hops(void)
              player_tools_noisemaker_room_hops() == 1 ? "" : "s");
 }
 
-void player_tools_noisemaker_mark_deployed(ecs_entity_t ent)
+void player_tools_noisemaker_consume_one(void)
 {
     if (!g_player_tools.initialized) player_tools_init();
-    g_player_tools.noisemaker_carried = false;
-    g_player_tools.noisemaker_deployed = ent;
+    if (g_player_tools.noisemaker_count > 0) g_player_tools.noisemaker_count--;
 }
 
-void player_tools_noisemaker_mark_picked_up(void)
+void player_tools_noisemaker_add_one(void)
 {
     if (!g_player_tools.initialized) player_tools_init();
-    g_player_tools.noisemaker_carried = true;
-    g_player_tools.noisemaker_deployed = ecs_null();
+    g_player_tools.noisemaker_count++;
+}
+
+void player_tools_noisemaker_gather_world(void)
+{
+    if (!g_player_tools.initialized) player_tools_init();
+    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
+        if (!ecs_alive_idx(i)) continue;
+        if ((ecs_mask[i] & CMP_MASK(CMP_NOISE_MAKER)) == 0) continue;
+        g_player_tools.noisemaker_count++;
+        ecs_destroy(handle_from_index(i));
+    }
 }
 
 float player_tools_emp_charge_value(void)

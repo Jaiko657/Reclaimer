@@ -213,7 +213,8 @@ static bool noise_maker_spawn_at_player(int player_idx)
         noise_maker_sync_sprite(noise_idx);
     }
 
-    player_tools_noisemaker_mark_deployed(ent);
+    (void)ent;
+    player_tools_noisemaker_consume_one();
     ui_toast(0.9f, "Thumper placed: %ds / %d door%s",
              player_tools_noisemaker_delay_seconds(),
              player_tools_noisemaker_room_hops(),
@@ -271,7 +272,7 @@ static void noise_maker_try_pickup(int player_idx)
     }
 
     ecs_entity_t noise = handle_from_index(noise_idx);
-    player_tools_noisemaker_mark_picked_up();
+    player_tools_noisemaker_add_one();
     ecs_destroy(noise);
     ui_toast(0.8f, "Thumper picked up");
 }
@@ -299,7 +300,7 @@ static void sys_noise_maker_input_impl(const input_t* in)
 
     if (!input_pressed(in, ACT_TOOL_USE)) return;
 
-    if (player_tools_noisemaker_is_carried()) {
+    if (player_tools_noisemaker_has_any()) {
         noise_maker_spawn_at_player(player_idx);
     }
 }

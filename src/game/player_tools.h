@@ -46,14 +46,19 @@ player_tool_id_t player_tools_selected(void);
 bool player_tools_is_selected(player_tool_id_t tool);
 bool player_tools_get_view(player_tool_id_t tool, player_tool_view_t* out_view);
 
-int player_tools_noisemaker_delay_seconds(void);
-int player_tools_noisemaker_room_hops(void);
-bool player_tools_noisemaker_is_carried(void);
-ecs_entity_t player_tools_noisemaker_deployed_entity(void);
+int  player_tools_noisemaker_delay_seconds(void);
+int  player_tools_noisemaker_room_hops(void);
+int  player_tools_noisemaker_count(void);
+bool player_tools_noisemaker_has_any(void);
 void player_tools_noisemaker_cycle_delay(void);
 void player_tools_noisemaker_cycle_room_hops(void);
-void player_tools_noisemaker_mark_deployed(ecs_entity_t ent);
-void player_tools_noisemaker_mark_picked_up(void);
+void player_tools_noisemaker_consume_one(void);
+void player_tools_noisemaker_add_one(void);
+
+/* Scan the world for CMP_NOISE_MAKER entities, add them to the carried
+ * count, and destroy the entities. Call before a hub→level transition so
+ * thumpers dropped in the hub return to inventory. */
+void player_tools_noisemaker_gather_world(void);
 
 float player_tools_emp_charge_value(void);
 float player_tools_emp_charge_max(void);
