@@ -10,7 +10,7 @@
 
 #include <stdio.h>
 
-#define HUB_TMX "assets/maps/start.tmx"
+#define HUB_TMX "assets/maps/start (new).tmx"
 #define LEVEL_TRANSITION_FADE_OUT_SEC 0.25f
 #define LEVEL_TRANSITION_FADE_IN_SEC 0.5f
 #define LEVEL_TRANSITION_LOAD_SCREEN_SEC 1.0f
@@ -60,6 +60,11 @@ void game_level_manager_init(void)
 void game_level_manager_shutdown(void)
 {
     g_lm = (game_level_manager_t){0};
+}
+
+const char* game_level_manager_hub_tmx_path(void)
+{
+    return HUB_TMX;
 }
 
 void game_level_manager_start_run(const char* seed, int ahead_count)

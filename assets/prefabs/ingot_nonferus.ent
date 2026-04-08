@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <prefab name="ingot_nonferus">
-  <component type="SPR" path="assets/images/resources.png" src="0,0,32,16" ox="16" oy="11"/>
+  <component type="SPR" path="assets/images/resources.png" src="0,16,32,16" ox="16" oy="11"/>
   <component type="RESOURCE" resource_type="NonFerus" refined="true"/>
   <component type="VEL" x="0" y="0" dir="south"/>
   <component type="COL" hx="6" hy="4"/>
@@ -11,5 +11,6 @@
     <property name="friction" value="1.8"/>
     <property name="category" value="resource"/>
   </component>
-  <component type="LIFTABLE" pickup_distance="36" pickup_radius="0" max_hold_distance="24" breakoff_distance="40" follow_gain="14" max_speed="360" damping="12"/>
+  <component type="TRIGGER" pad="8" target_mask="ROLE"/>
+  <component type="BILLBOARD" text="E to store" y_offset="-10" linger="0.10" state="inactive"/>
 </prefab>

@@ -416,6 +416,10 @@
   </properties>
   <animation>
    <frame tileid="368" duration="20"/>
+   <frame tileid="368" duration="20"/>
+   <frame tileid="368" duration="20"/>
+   <frame tileid="368" duration="20"/>
+   <frame tileid="368" duration="20"/>
    <frame tileid="405" duration="20"/>
    <frame tileid="442" duration="20"/>
    <frame tileid="479" duration="20"/>
@@ -430,6 +434,10 @@
    <property name="renderstyle" value="painters"/>
   </properties>
   <animation>
+   <frame tileid="369" duration="20"/>
+   <frame tileid="369" duration="20"/>
+   <frame tileid="369" duration="20"/>
+   <frame tileid="369" duration="20"/>
    <frame tileid="369" duration="20"/>
    <frame tileid="406" duration="20"/>
    <frame tileid="443" duration="20"/>

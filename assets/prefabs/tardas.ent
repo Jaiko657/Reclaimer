@@ -10,7 +10,7 @@
   </component>
   <component type="LIFTABLE" pickup_distance="48" pickup_radius="8" max_hold_distance="40" breakoff_distance="60" follow_gain="10" max_speed="220" damping="8"/>
   <component type="TARDAS"/>
-  <component type="TRIGGER" pad="0" target_mask="RESOURCE"/>
+  <component type="TRIGGER" pad="0" target_mask="ITEM"/>
   <component type="BILLBOARD" text="Store item" y_offset="-12" linger="0.10" state="inactive"/>
   <component type="STORAGE" capacity="5"/>
   <component type="NAME">

@@ -7,6 +7,23 @@
 #include "engine/services/toast/toast.h"
 
 static const float k_refine_fall_speed = 50.0f;
+static const float k_refiner_running_tail_sec = 0.6f;
+static const float k_refiner_running_frame_sec = 0.12f;
+
+enum { REFINER_FRAME_W = 32, REFINER_FRAME_H = 32 };
+
+static void refiner_set_frame(int idx, int frame)
+{
+    if (idx < 0 || (ecs_mask[idx] & CMP_MASK(CMP_SPR)) == 0) return;
+    if (frame < 0) frame = 0;
+    if (frame > 5) frame = 5;
+    cmp_spr[idx].src = (gfx_rect){
+        .x = (float)(frame * REFINER_FRAME_W),
+        .y = 0.0f,
+        .w = (float)REFINER_FRAME_W,
+        .h = (float)REFINER_FRAME_H,
+    };
+}
 
 static bool resource_can_refine(resource_type_t t)
 {
@@ -80,27 +97,62 @@ static void sys_refiner_tick_impl(float dt)
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & CMP_MASK(CMP_REFINER)) == 0) continue;
         cmp_refiner_t* r = &cmp_refiner[i];
-        if (!r->refining) continue;
 
-        r->warmup_remaining -= dt;
-        if (r->warmup_remaining > 0.0f) continue;
+        if (r->refining) {
+            r->warmup_remaining -= dt;
 
-        r->refining = false;
+            if (r->warmup_remaining > 0.0f) {
+                float t = 1.0f - (r->warmup_remaining / r->warmup_duration);
+                if (t < 0.0f) t = 0.0f;
+                if (t > 1.0f) t = 1.0f;
+                int warm_frame = (int)(t * 3.0f);
+                if (warm_frame > 2) warm_frame = 2;
+                refiner_set_frame(i, warm_frame);
+                continue;
+            }
 
-        float out_x = r->output_x != 0.0f ? r->output_x : cmp_pos[i].x;
-        float out_y = r->output_y != 0.0f ? r->output_y : cmp_pos[i].y;
+            r->refining = false;
 
-        // Ingot prefabs are the same material prefabs but with refined=true
-        const char* path = r->queued == RESOURCE_TYPE_FERUS
-            ? "assets/prefabs/ingot_ferus.ent"
-            : "assets/prefabs/ingot_nonferus.ent";
+            // output_x / output_y are offsets from the refiner's center, so the
+            // ingot spawns outside the machine's collider instead of inside it.
+            float out_x = cmp_pos[i].x + r->output_x;
+            float out_y = cmp_pos[i].y + r->output_y;
 
-        ecs_entity_t spawned = pf_spawn_entity_from_path(path, NULL);
-        int sidx = ent_index_checked(spawned);
-        if (sidx >= 0) cmp_add_position(spawned, out_x, out_y);
+            const char* path = r->queued == RESOURCE_TYPE_FERUS
+                ? "assets/prefabs/ingot_ferus.ent"
+                : "assets/prefabs/ingot_nonferus.ent";
 
-        const char* ingot_name = r->queued == RESOURCE_TYPE_FERUS ? "Ferus ingot" : "Non-ferus ingot";
-        ui_toast(2.0f, "%s ready!", ingot_name);
+            ecs_entity_t spawned = pf_spawn_entity_from_path(path, NULL);
+            int sidx = ent_index_checked(spawned);
+            if (sidx >= 0) {
+                cmp_add_position(spawned, out_x, out_y);
+                if ((ecs_mask[sidx] & CMP_MASK(CMP_VEL)) != 0) {
+                    cmp_vel[sidx].x = r->output_x * 4.0f;
+                    cmp_vel[sidx].y = r->output_y * 4.0f;
+                }
+            }
+
+            const char* ingot_name = r->queued == RESOURCE_TYPE_FERUS ? "Ferus ingot" : "Non-ferus ingot";
+            ui_toast(2.0f, "%s ready!", ingot_name);
+
+            r->running_tail_remaining = k_refiner_running_tail_sec;
+            r->running_tail_phase = 0.0f;
+        }
+
+        if (r->running_tail_remaining > 0.0f) {
+            r->running_tail_remaining -= dt;
+            r->running_tail_phase += dt;
+            int loop_frame = 3 + ((int)(r->running_tail_phase / k_refiner_running_frame_sec) % 3);
+            refiner_set_frame(i, loop_frame);
+            if (r->running_tail_remaining <= 0.0f) {
+                r->running_tail_remaining = 0.0f;
+                r->running_tail_phase = 0.0f;
+                refiner_set_frame(i, 0);
+            }
+            continue;
+        }
+
+        refiner_set_frame(i, 0);
     }
 }
 

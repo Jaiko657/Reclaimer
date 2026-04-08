@@ -21,6 +21,10 @@ typedef struct {
 void game_level_manager_init(void);
 void game_level_manager_shutdown(void);
 
+// Path to the hub TMX. This is also the startup world — the engine boots into
+// the hub, and return_to_hub / reset_run reload this same map.
+const char* game_level_manager_hub_tmx_path(void);
+
 // Start a run: kicks off background generation for ahead_count levels.
 // seed is sanitized to a 16-character map seed before generation. ahead_count must be >= 1.
 void game_level_manager_start_run(const char* seed, int ahead_count);

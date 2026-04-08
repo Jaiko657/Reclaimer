@@ -19,8 +19,6 @@
 #define GAME_OVER_RETRY_DELAY_SEC 5.0f
 #define GAME_OVER_RETRY_FADE_SEC  0.4f
 #define GAME_OVER_TARGET_ZOOM_MUL 1.45f
-#define GAME_MANAGER_STARTUP_TMX "assets/maps/start.tmx"
-
 typedef struct {
     game_manager_state_t state;
     game_over_reason_t reason;
@@ -88,11 +86,6 @@ void game_manager_init(void)
 void game_manager_shutdown(void)
 {
     game_manager_reset_to_playing();
-}
-
-const char* game_manager_startup_tmx_path(void)
-{
-    return GAME_MANAGER_STARTUP_TMX;
 }
 
 static const char* game_manager_subtitle_for_reason(game_over_reason_t reason)

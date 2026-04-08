@@ -23,6 +23,7 @@ void sys_noise_maker_input_adapt(float dt, const input_t* in);
 void sys_noise_maker_tick_adapt(float dt, const input_t* in);
 void sys_movement_alarm_tick_adapt(float dt, const input_t* in);
 void sys_grav_gun_tool_adapt(float dt, const input_t* in);
+void sys_ingot_pickup_adapt(float dt, const input_t* in);
 void sys_grav_gun_motion_adapt(float dt, const input_t* in);
 void sys_grav_gun_charger_adapt(float dt, const input_t* in);
 void sys_grav_gun_fx_adapt(float dt, const input_t* in);
@@ -115,6 +116,7 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_SIM_POST, 120, sys_storage_deposit_adapt, "storage_deposit");
     engine_scheduler_register(PHASE_SIM_POST, 130, sys_unloader_tick_adapt, "unloader_tick");
     engine_scheduler_register(PHASE_SIM_POST, 150, sys_grav_gun_tool_adapt, "grav_gun_tool");
+    engine_scheduler_register(PHASE_SIM_POST, 155, sys_ingot_pickup_adapt, "ingot_pickup");
     engine_scheduler_register(PHASE_SIM_POST, 175, sys_grav_gun_charger_adapt, "grav_gun_charger");
     engine_scheduler_register(PHASE_SIM_POST, 250, sys_grav_gun_fx_adapt, "grav_gun_fx");
     engine_scheduler_register(PHASE_SIM_POST, 295, sys_doors_tick_adapt, "doors_tick");

@@ -107,7 +107,7 @@ void game_init(void)
     door_registry_phase_hooks_register();
     input_actions_game_register();
     if (!engine_has_startup_world_tmx_path()) {
-        engine_set_world_tmx_path(game_manager_startup_tmx_path());
+        engine_set_world_tmx_path(game_level_manager_hub_tmx_path());
     }
     ecs_components_game_register_all();
     pf_components_game_register_all();

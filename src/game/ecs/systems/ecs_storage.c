@@ -16,11 +16,7 @@ static void sys_storage_deposit_impl(void)
         if (ia < 0 || ib < 0) continue;
 
         if ((ecs_mask[ia] & CMP_MASK(CMP_STORAGE)) == 0) continue;
-        if ((ecs_mask[ib] & CMP_MASK(CMP_LIFTABLE)) == 0) continue;
-
-        bool has_item = (ecs_mask[ib] & CMP_MASK(CMP_ITEM)) != 0;
-        bool has_resource = (ecs_mask[ib] & CMP_MASK(CMP_RESOURCE)) != 0;
-        if (!has_item && !has_resource) continue;
+        if ((ecs_mask[ib] & (CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_ITEM))) != (CMP_MASK(CMP_LIFTABLE) | CMP_MASK(CMP_ITEM))) continue;
 
         cmp_liftable_t* g = &cmp_liftable[ib];
         if (g->state == GRAV_GUN_STATE_HELD) continue;
@@ -28,27 +24,18 @@ static void sys_storage_deposit_impl(void)
 
         int capacity = 0;
         ecs_storage_get(v.trigger_owner, NULL, &capacity);
-        int total = has_item
-            ? ecs_storage_item_total(v.trigger_owner)
-            : 0; // material bins don't use capacity limit
+        int total = ecs_storage_item_total(v.trigger_owner);
 
-        if (has_item && total >= capacity) {
+        if (total >= capacity) {
             ui_toast(1.0f, "TARDAS full (%d/%d)", total, capacity);
             continue;
         }
 
-        if (has_item) {
-            item_type_t itype = cmp_item_type_from_index(ib);
-            ecs_storage_add_item(v.trigger_owner, itype, 1);
-            int new_total = total + 1;
-            ecs_destroy(v.matched_entity);
-            ui_toast(1.0f, "%s stored (%d/%d)", item_type_to_string(itype), new_total, capacity);
-        } else {
-            resource_type_t rtype = cmp_resource_type_from_index(ib);
-            ecs_storage_add_resource(v.trigger_owner, rtype, 1);
-            ecs_destroy(v.matched_entity);
-            ui_toast(1.0f, "%s stored", resource_type_to_string(rtype));
-        }
+        item_type_t itype = cmp_item_type_from_index(ib);
+        ecs_storage_add_item(v.trigger_owner, itype, 1);
+        int new_total = total + 1;
+        ecs_destroy(v.matched_entity);
+        ui_toast(1.0f, "%s stored (%d/%d)", item_type_to_string(itype), new_total, capacity);
     }
 
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {

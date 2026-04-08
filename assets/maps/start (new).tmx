@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="124">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="24" height="16" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="130">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
- <tileset firstgid="1380" source="../../../proc_gen_dungeon/assets/tilesets/textures.tsx"/>
- <layer id="1" name="background" width="20" height="20">
+ <layer id="1" name="background" width="24" height="16">
   <data encoding="csv">
    <chunk x="0" y="0" width="16" height="16">
 0,0,71,71,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -13,19 +12,37 @@
 0,72,72,72,72,72,72,72,72,0,0,0,0,0,0,0,
 0,71,107,70,107,71,72,72,72,0,0,0,0,0,0,0,
 0,71,70,74,71,0,107,107,0,0,0,0,0,0,0,0,
-0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,0,
-0,0,0,0,0,107,72,72,72,72,72,72,72,72,72,0,
-0,0,0,0,0,72,72,72,72,72,72,72,72,72,72,0,
-0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,0,
-0,0,0,0,0,0,0,0,72,72,72,72,72,72,72,0,
-0,0,0,0,0,0,0,0,0,0,72,0,0,0,0,0,
+0,0,0,0,0,72,72,72,72,72,72,72,72,72,0,0,
+0,0,0,0,0,107,72,72,72,72,72,72,72,72,0,0,
+0,0,0,0,0,72,72,72,72,72,72,72,72,72,181,181,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,0,0,
+0,0,0,0,0,0,0,0,72,72,72,72,72,72,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</chunk>
+   <chunk x="16" y="0" width="16" height="16">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+181,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </chunk>
   </data>
  </layer>
- <layer id="2" name="walls" width="20" height="20">
+ <layer id="2" name="walls" width="24" height="16">
   <properties>
    <property name="collision" value="true"/>
   </properties>
@@ -37,20 +54,20 @@
 0,76,0,45,0,0,0,0,84,0,0,0,0,0,0,0,
 0,76,0,0,0,0,0,0,84,0,0,0,0,0,0,0,
 0,76,0,0,0,0,0,0,84,0,0,0,0,0,0,0,
-0,76,0,342,6,4,1212,1213,232,342,6,6,6,6,9,0,
-0,373,376,379,0,76,0,0,46,379,0,0,0,0,84,0,
-0,0,0,0,0,76,0,0,0,0,0,0,0,0,84,0,
-0,0,0,0,0,76,292,292,0,0,0,0,0,0,1499,0,
-0,0,0,0,0,373,376,376,336,0,0,0,0,0,1537,0,
-0,0,0,0,0,0,0,0,76,0,0,0,0,0,84,0,
-0,0,0,0,0,0,0,0,373,6,6,6,6,6,379,0,
+0,76,0,342,6,4,1212,1213,232,342,6,6,6,9,0,0,
+0,373,376,379,0,76,0,0,46,379,0,0,0,84,0,0,
+0,0,0,0,0,76,0,0,0,0,0,0,0,84,0,0,
+0,0,0,0,0,76,292,292,0,0,0,0,0,120,0,0,
+0,0,0,0,0,373,376,376,336,0,0,0,0,158,0,0,
+0,0,0,0,0,0,0,0,76,0,0,0,0,84,0,0,
+0,0,0,0,0,0,0,0,373,6,6,6,6,379,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </chunk>
   </data>
  </layer>
- <layer id="7" name="decoration" width="20" height="20">
+ <layer id="7" name="decoration" width="24" height="16">
   <data encoding="csv">
    <chunk x="0" y="0" width="16" height="16">
 463,466,0,0,469,0,0,0,0,0,0,0,0,0,0,0,
@@ -84,7 +101,6 @@
   <object id="40" gid="865" x="38" y="102" width="32" height="32"/>
   <object id="41" gid="866" x="88" y="102" width="32" height="32"/>
   <object id="42" gid="859" x="161" y="97" width="32" height="32"/>
-  <object id="44" gid="1073742879" x="159" y="202" width="32" height="32"/>
   <object id="45" gid="880" x="217" y="182" width="32" height="32"/>
   <object id="46" gid="852" x="220" y="191" width="32" height="32"/>
   <object id="47" gid="984" x="40" y="206" width="32" height="32"/>
@@ -108,13 +124,9 @@
   <object id="89" gid="1127" x="320" y="366" width="32" height="32"/>
   <object id="113" gid="1152" x="352" y="398" width="32" height="32"/>
   <object id="114" gid="1128" x="352" y="366" width="32" height="32"/>
-  <object id="115" gid="1153" x="384" y="398" width="32" height="32"/>
-  <object id="116" gid="1129" x="384" y="366" width="32" height="32"/>
   <object id="117" gid="1154" x="415" y="386" width="32" height="32"/>
   <object id="118" gid="1154" x="421.75" y="396.75" width="32" height="32"/>
   <object id="119" gid="1154" x="416" y="400" width="32" height="32"/>
-  <object id="121" gid="1153" x="417" y="397.875" width="32" height="32"/>
-  <object id="123" gid="1129" x="417" y="366" width="32" height="32"/>
  </objectgroup>
  <objectgroup id="7" name="entities">
   <object id="19" name="single_door_0_1-a" gid="1309" x="64" y="96" width="32" height="32">
@@ -178,29 +190,29 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="75" name="refinery" x="384" y="224" width="32" height="32">
+  <object id="75" name="refinery" x="368.667" y="216" width="32" height="32">
    <properties>
-    <property name="entityprefab" value="../prefabs/refinery.ent"/>
+    <property name="entityprefab" value="../prefabs/refiner.ent"/>
    </properties>
   </object>
-  <object id="91" name="metal_recycle_bin" x="296" y="352" width="16" height="20">
+  <object id="91" name="glass_recycle_bin" x="296" y="352" width="16" height="20">
    <properties>
-    <property name="entityprefab" value="../prefabs/plastic_bin.ent"/>
-    <property name="recyclebintype" value="metal"/>
+    <property name="entityprefab" value="../prefabs/recycle_bin.ent"/>
+    <property name="recyclebintype" value="glass"/>
    </properties>
   </object>
   <object id="93" name="plastic_recycle_bin" x="329" y="352" width="16" height="20">
    <properties>
-    <property name="entityprefab" value="../prefabs/glass_bin.ent"/>
+    <property name="entityprefab" value="../prefabs/recycle_bin.ent"/>
     <property name="recyclebintype" value="plastic"/>
    </properties>
   </object>
-  <object id="94" x="480.042" y="289.196" width="50" height="32">
+  <object id="94" x="448" y="288" width="50" height="32">
    <properties>
     <property name="entityprefab" value="../prefabs/conveyor_belt.ent"/>
    </properties>
   </object>
-  <object id="95" x="531.042" y="303.196" width="46" height="18">
+  <object id="95" x="498" y="302" width="46" height="18">
    <properties>
     <property name="entityprefab" value="../prefabs/conveyor_belt.ent"/>
    </properties>
@@ -224,14 +236,20 @@
     <property name="proximity_radius" type="int" value="8"/>
    </properties>
   </object>
-  <object id="109" name="unpacker_a" x="514.333" y="241.917" width="48" height="35.5">
+  <object id="109" name="unpacker_a" x="498.473" y="252.182" width="48" height="42.9545">
    <properties>
     <property name="entityprefab" value="../prefabs/unpacker.ent"/>
    </properties>
   </object>
+  <object id="124" name="bio_recycle_bin" x="361.091" y="351.455" width="16" height="20">
+   <properties>
+    <property name="entityprefab" value="../prefabs/recycle_bin.ent"/>
+    <property name="recyclebintype" value="bio"/>
+   </properties>
+  </object>
  </objectgroup>
- <objectgroup id="9" name="Areas" visible="0">
-  <object id="98" x="160" y="224" width="256" height="96">
+ <objectgroup id="9" name="Areas">
+  <object id="98" x="320" y="224" width="241" height="160">
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="2"/>
@@ -273,6 +291,24 @@
    <properties>
     <property name="AreaType" value="room"/>
     <property name="area_id" value="0"/>
+   </properties>
+  </object>
+  <object id="127" x="160" y="224" width="96" height="96">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
+   </properties>
+  </object>
+  <object id="128" x="256" y="224" width="32" height="160">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
+   </properties>
+  </object>
+  <object id="129" x="288" y="256" width="32" height="128">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="2"/>
    </properties>
   </object>
  </objectgroup>

@@ -24,7 +24,6 @@ typedef struct {
 
 void game_manager_init(void);
 void game_manager_shutdown(void);
-const char* game_manager_startup_tmx_path(void);
 void game_manager_game_over(game_over_reason_t reason);
 bool game_manager_retry_from_game_over(void);
 void game_manager_reset_to_playing(void);

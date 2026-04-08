@@ -677,6 +677,8 @@ typedef struct {
     resource_type_t queued;
     float output_x;
     float output_y;
+    float running_tail_remaining;
+    float running_tail_phase;
 } cmp_refiner_t;
 
 typedef struct {

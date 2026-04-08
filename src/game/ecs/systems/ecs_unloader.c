@@ -70,7 +70,8 @@ static void sys_unloader_tick_impl(void)
             spawn_y = cmp_pos[unpacker_idx].y;
         }
 
-        ecs_entity_t spawned = pf_spawn_entity_from_path(item_prefab_path(type), NULL);
+        resource_type_t rtype = item_type_yields(type);
+        ecs_entity_t spawned = pf_spawn_entity_from_path(material_prefab_path(rtype), NULL);
         int spawned_idx = ent_index_checked(spawned);
         if (spawned_idx < 0) continue;
         cmp_add_position(spawned, spawn_x, spawn_y);
