@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="test_position_override">
+  <component type="NAME" value="position_default"/>
+</prefab>

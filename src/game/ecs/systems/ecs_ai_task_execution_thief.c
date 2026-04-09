@@ -1,7 +1,10 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/systems/ecs_ai_task_internal.h"
+#include "game/ecs/helpers/ecs_item_helpers.h"
+#include "game/ecs/helpers/ecs_storage_helpers.h"
 #include "game/services/navigation/location_point.h"
 #include "game/ai/ai_debug.h"
+#include "game/ai/task_selection_debug.h"
 #include "game/game_fx_ids.h"
 
 #include "engine/ecs/core/ecs_core.h"
@@ -115,27 +118,21 @@ static void ai_thief_steal_tick(int idx, ecs_entity_t e, ai_task_steal_t* task, 
     task->steal_timer += dt;
 
     if (task->steal_timer >= task->steal_shake_duration_sec && !task->steal_complete) {
-        /* Steal animation done, transfer resources */
+        /* Steal animation done, transfer one item from TARDAS to thief storage. */
         if ((ecs_mask[idx] & CMP_MASK(CMP_STORAGE)) != 0) {
             int tardas_idx = ent_index_checked(task->tardas);
             if (tardas_idx >= 0 && ecs_alive_idx(tardas_idx) &&
                 (ecs_mask[tardas_idx] & CMP_MASK(CMP_STORAGE)) != 0) {
-                /* Try to steal a resource from the TARDAS */
-                cmp_storage_t* tardas_storage = &cmp_storage[tardas_idx];
-                cmp_storage_t* thief_storage = &cmp_storage[idx];
-
-                /* Find first available resource type in TARDAS */
-                for (int rt = 0; rt < RESOURCE_TYPE_COUNT; rt++) {
-                    if (tardas_storage->counts[rt] > 0) {
-                        tardas_storage->counts[rt]--;
-                        if (thief_storage->counts[rt] < thief_storage->capacity) {
-                            thief_storage->counts[rt]++;
-                        }
-                        break;
-                    }
+                item_type_t stolen_type;
+                if (ecs_storage_take_random_item(task->tardas, &stolen_type)) {
+                    (void)ecs_storage_add_item(e, stolen_type, 1);
+                    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                                       "[%d] thief stole %s from TARDAS",
+                                       idx, item_type_to_string(stolen_type));
+                } else {
+                    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                                       "[%d] thief found TARDAS empty", idx);
                 }
-
-                AI_LOG(AI_LOG_ACTION, "[%d] thief stole a resource from TARDAS", idx);
             }
         }
 
@@ -144,7 +141,7 @@ static void ai_thief_steal_tick(int idx, ecs_entity_t e, ai_task_steal_t* task, 
     }
 }
 
-static void thief_drop_and_decrease_resources(int idx)
+static void thief_drop_and_decrease_items(int idx)
 {
     if ((ecs_mask[idx] & CMP_MASK(CMP_STORAGE)) == 0) return;
 
@@ -153,18 +150,9 @@ static void thief_drop_and_decrease_resources(int idx)
     float spawn_y = cmp_pos[idx].y;
     int dropped_total = 0;
 
-    static const char* k_resource_prefab_paths[RESOURCE_TYPE_COUNT] = {
-        [RESOURCE_TYPE_FERUS]     = "assets/prefabs/material_ferus.ent",
-        [RESOURCE_TYPE_NON_FERUS] = "assets/prefabs/material_nonferus.ent",
-        [RESOURCE_TYPE_PLASTIC]   = "assets/prefabs/material_plastic.ent",
-        [RESOURCE_TYPE_GLASS]     = "assets/prefabs/material_glass.ent",
-        [RESOURCE_TYPE_BIO]       = "assets/prefabs/material_bio.ent",
-    };
-    for (int rt = 0; rt < RESOURCE_TYPE_COUNT; ++rt) {
-        const char* prefab_path = k_resource_prefab_paths[rt];
-
-        while (thief_storage->counts[rt] > 0) {
-            /* Spawn and decrease in the same loop so inventory always tracks drops. */
+    for (int it = 0; it < ITEM_TYPE_COUNT; ++it) {
+        const char* prefab_path = item_prefab_path((item_type_t)it);
+        while (thief_storage->item_counts[it] > 0) {
             if (prefab_path) {
                 ecs_entity_t spawned = pf_spawn_entity_from_path(prefab_path, NULL);
                 int spawned_idx = ent_index_checked(spawned);
@@ -175,13 +163,13 @@ static void thief_drop_and_decrease_resources(int idx)
                     cmp_add_position(spawned, spawn_x + ox, spawn_y + oy);
                 }
             }
-
-            thief_storage->counts[rt]--;
+            thief_storage->item_counts[it]--;
             dropped_total++;
         }
     }
 
-    AI_LOG(AI_LOG_ACTION, "[%d] thief dropped %d stolen resources at hideout", idx, dropped_total);
+    TASK_SELECTION_LOG(TASK_SELECTION_LOG_TRANSITION,
+                       "[%d] thief dropped %d stolen items at hideout", idx, dropped_total);
 }
 
 static void ai_thief_runaway_tick(int idx, ecs_entity_t e, ai_task_runaway_t* task, float dt)
@@ -203,7 +191,7 @@ static void ai_thief_runaway_tick(int idx, ecs_entity_t e, ai_task_runaway_t* ta
     task->distance_threshold_met = true;
 
     if (!task->resources_dropped) {
-        thief_drop_and_decrease_resources(idx);
+        thief_drop_and_decrease_items(idx);
         task->resources_dropped = true;
     }
 

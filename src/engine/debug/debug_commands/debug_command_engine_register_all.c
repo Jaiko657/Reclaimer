@@ -22,6 +22,8 @@ void debug_command_register_engine_scenes(void); // in engine_scenes_debug.c
 void debug_command_register_input(void); // in input_debug.c
 void debug_command_register_room_graph(void); // in room_graph_debug.c
 void debug_command_register_time_control(void); // in time_control.c
+void debug_command_register_spawn_prefab(void); // in spawn_prefab_debug.c
+void debug_command_register_inspect_entity(void); // in inspect_entity_debug.c
 
 void debug_command_engine_register_all(void)
 {
@@ -45,6 +47,8 @@ void debug_command_engine_register_all(void)
     debug_command_register_room_graph();
     debug_command_register_exec_file();
     debug_command_register_time_control();
+    debug_command_register_spawn_prefab();
+    debug_command_register_inspect_entity();
 }
 
 #endif

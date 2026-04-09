@@ -81,7 +81,6 @@ void sys_debug_binds(const input_t* in)
         bool next = !inspect_tool_get_enabled();
         if (next) {
             location_point_tool_set_enabled(false);
-            debug_command("set location_point_tool 0");
         }
         char cmd[64];
         snprintf(cmd, sizeof(cmd), "set inspect_mode %d", next);

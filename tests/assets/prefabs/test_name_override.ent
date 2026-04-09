@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="test_name_override">
+  <component type="NAME" value="name_default"/>
+</prefab>

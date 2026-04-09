@@ -18,10 +18,6 @@ input_action ACT_DEBUG_TRACE_START;
 input_action ACT_DEBUG_TRACE_STOP;
 input_action ACT_DEBUG_SCREENSHOT;
 input_action ACT_DEBUG_ROOM_GRAPH;
-input_action ACT_DEBUG_NAV_PLAN;
-input_action ACT_DEBUG_DOOR_TOOL;
-input_action ACT_DEBUG_AI_HEARING_OVERLAY;
-input_action ACT_DEBUG_AI_SIGHT_OVERLAY;
 #endif
 
 void input_engine_register_actions(void)
@@ -44,10 +40,6 @@ void input_engine_register_actions(void)
     ACT_DEBUG_TRACE_STOP = input_register_action("ACT_DEBUG_TRACE_STOP");
     ACT_DEBUG_SCREENSHOT = input_register_action("ACT_DEBUG_SCREENSHOT");
     ACT_DEBUG_ROOM_GRAPH = input_register_action("ACT_DEBUG_ROOM_GRAPH");
-    ACT_DEBUG_NAV_PLAN = input_register_action("ACT_DEBUG_NAV_PLAN");
-    ACT_DEBUG_DOOR_TOOL = input_register_action("ACT_DEBUG_DOOR_TOOL");
-    ACT_DEBUG_AI_HEARING_OVERLAY = input_register_action("ACT_DEBUG_AI_HEARING_OVERLAY");
-    ACT_DEBUG_AI_SIGHT_OVERLAY = input_register_action("ACT_DEBUG_AI_SIGHT_OVERLAY");
 #endif
 }
 

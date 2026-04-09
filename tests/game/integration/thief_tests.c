@@ -46,6 +46,9 @@ void test_thief_full_cycle_patrol_to_spot_to_approach_to_steal_to_runaway_to_wai
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
 
+    /* Seed TARDAS with one bottle so the steal has something to take. */
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 1"));
+
     /* Seed the mission deterministically so the cycle starts immediately. */
     TEST_ASSERT_TRUE(test_script_add_cmd(
         &s, "run add_perception_event thief sight_seen tardas 83 411"));
@@ -56,12 +59,18 @@ void test_thief_full_cycle_patrol_to_spot_to_approach_to_steal_to_runaway_to_wai
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task SPOT_TARDAS -> APPROACH_TARDAS", 600));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief close to TARDAS, starting steal", 1800));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task APPROACH_TARDAS -> STEAL", 600));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief stole PlasticBottle from TARDAS", 1800));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief steal complete, running away", 1800));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task STEAL -> RUNAWAY", 600));
-    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief reached hideout, waiting before patrol", 2400));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief dropped 1 stolen items at hideout", 2400));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief reached hideout, waiting before patrol", 600));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task RUNAWAY -> THIEF_HIDEOUT_WAIT", 600));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief arrived at hideout, returning to patrol", 1800));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task THIEF_HIDEOUT_WAIT -> THIEF_PATROL", 600));
+
+    /* Final state: TARDAS empty, thief inventory empty (dropped at hideout). */
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count tardas PlasticBottle"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count thief PlasticBottle"));
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run platform_exit"));
 
@@ -76,12 +85,23 @@ void test_thief_full_cycle_patrol_to_spot_to_approach_to_steal_to_runaway_to_wai
                    "missing SPOT_TARDAS -> APPROACH_TARDAS transition");
     assert_ordered(&cursor, "task APPROACH_TARDAS -> STEAL",
                    "missing APPROACH_TARDAS -> STEAL transition");
+    assert_ordered(&cursor, "thief stole PlasticBottle from TARDAS",
+                   "thief did not steal a bottle from TARDAS");
     assert_ordered(&cursor, "task STEAL -> RUNAWAY",
                    "missing STEAL -> RUNAWAY transition");
+    assert_ordered(&cursor, "thief dropped 1 stolen items at hideout",
+                   "thief did not drop the stolen bottle at hideout");
+    assert_ordered(&cursor, "thief reached hideout, waiting before patrol",
+                   "missing reached-hideout log");
     assert_ordered(&cursor, "task RUNAWAY -> THIEF_HIDEOUT_WAIT",
                    "missing RUNAWAY -> THIEF_HIDEOUT_WAIT transition");
     assert_ordered(&cursor, "task THIEF_HIDEOUT_WAIT -> THIEF_PATROL",
                    "missing THIEF_HIDEOUT_WAIT -> THIEF_PATROL transition");
+
+    TEST_ASSERT_TRUE_MESSAGE(
+        harness_output_contains(&r, "get_storage_count:") &&
+        harness_output_contains(&r, "PlasticBottle=0"),
+        "expected PlasticBottle=0 readout for both TARDAS and thief after drop");
 
     harness_result_free(&r);
     test_script_free(&s);
@@ -99,9 +119,9 @@ void test_thief_full_cycle_with_empty_tardas_runs_away_and_drops_nothing(void)
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
 
-    /* Override map's initial metal so TARDAS is empty. */
-    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas metal 0"));
-    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count tardas metal"));
+    /* TARDAS is empty by default for thief.tmx; assert that explicitly. */
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count tardas PlasticBottle"));
     TEST_ASSERT_TRUE(test_script_add_cmd(
         &s, "run add_perception_event thief sight_seen tardas 83 411"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set engine_pause 0"));
@@ -109,11 +129,12 @@ void test_thief_full_cycle_with_empty_tardas_runs_away_and_drops_nothing(void)
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task THIEF_PATROL -> SPOT_TARDAS", 600));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task SPOT_TARDAS -> APPROACH_TARDAS", 600));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task APPROACH_TARDAS -> STEAL", 1800));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief found TARDAS empty", 1800));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task STEAL -> RUNAWAY", 1800));
-    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task RUNAWAY -> THIEF_HIDEOUT_WAIT", 2400));
-    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count thief metal"));
-    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count thief plastic"));
-    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count tardas metal"));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "thief dropped 0 stolen items at hideout", 2400));
+    TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task RUNAWAY -> THIEF_HIDEOUT_WAIT", 600));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count thief PlasticBottle"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run get_storage_count tardas PlasticBottle"));
     TEST_ASSERT_TRUE(test_script_add_wait_log(&s, "task THIEF_HIDEOUT_WAIT -> THIEF_PATROL", 1800));
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run platform_exit"));
@@ -126,13 +147,14 @@ void test_thief_full_cycle_with_empty_tardas_runs_away_and_drops_nothing(void)
         harness_output_contains(&r, "set_storage_count:"),
         "missing storage override command output");
     TEST_ASSERT_TRUE_MESSAGE(
-        harness_output_contains(&r, "get_storage_count:") &&
-        harness_output_contains(&r, "metal=0"),
-        "expected storage debug logs confirming zero metal");
+        harness_output_contains(&r, "PlasticBottle=0"),
+        "expected PlasticBottle=0 readout for empty tardas and empty thief");
     TEST_ASSERT_TRUE_MESSAGE(
-        harness_output_contains(&r, "get_storage_count:") &&
-        harness_output_contains(&r, "plastic=0"),
-        "expected thief plastic to remain zero");
+        harness_output_contains(&r, "thief found TARDAS empty"),
+        "thief should log empty-tardas branch on steal");
+    TEST_ASSERT_TRUE_MESSAGE(
+        harness_output_contains(&r, "thief dropped 0 stolen items at hideout"),
+        "thief should drop nothing when tardas was empty");
 
     const char *cursor = r.output;
     assert_ordered(&cursor, "task THIEF_PATROL -> SPOT_TARDAS",
@@ -204,6 +226,7 @@ void test_thief_ignores_noise_while_steal_mission_active(void)
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(
         &s, "run add_perception_event thief sight_seen tardas 83 411"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set engine_pause 0"));
@@ -260,6 +283,7 @@ void test_thief_reacts_to_noise_again_after_steal_cycle(void)
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(
         &s, "run add_perception_event thief sight_seen tardas 83 411"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set engine_pause 0"));

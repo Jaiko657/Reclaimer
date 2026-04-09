@@ -3,15 +3,13 @@
 #if DEBUG_BUILD
 
 #include "engine/debug/debug_commands/debug_command_registry.h"
+#include "engine/debug/inspect_tool/inspect_entity_debug.h"
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/ecs/ecs_engine.h"
-#include "engine/debug/debug_str/debug_str_registry.h"
 #include "engine/core/logger/logger.h"
-#include "engine/services/toast/toast.h"
 
 #include <math.h>
 #include <stdio.h>
-#include <inttypes.h>
 
 static bool s_enabled = false;
 
@@ -65,26 +63,11 @@ void inspect_tool_on_click(float world_x, float world_y)
     }
 
     if (best >= 0) {
-        ecs_entity_t h    = handle_from_index(best);
-        ComponentMask mask = ecs_mask[best];
+        ecs_entity_t h = handle_from_index(best);
         LOGC(LOGCAT_ECS, LOG_LVL_INFO,
-             "[inspect] entity=%u gen=%u mask=0x%016" PRIX64 " pos=(%.1f, %.1f) click_world=(%.1f, %.1f)",
-             h.idx, h.gen, (uint64_t)mask, cmp_pos[best].x, cmp_pos[best].y, world_x, world_y);
-
-        const int component_count = ecs_component_count();
-        for (int comp = 0; comp < component_count; ++comp) {
-            ComponentMask bit = CMP_MASK(comp);
-            if ((mask & bit) == 0) continue;
-            char info[256];
-            if (debug_str_component((ecs_component_t)comp, h, info, sizeof(info))) {
-                LOGC(LOGCAT_ECS, LOG_LVL_INFO, "  %s", info);
-            } else {
-                const char* name = ecs_component_name((ecs_component_t)comp);
-                if (name) {
-                    LOGC(LOGCAT_ECS, LOG_LVL_INFO, "  %s()", name);
-                }
-            }
-        }
+             "[inspect] click_world=(%.1f, %.1f) -> entity=%u gen=%u",
+             world_x, world_y, h.idx, h.gen);
+        inspect_entity_dump(h);
     } else {
         LOGC(LOGCAT_ECS, LOG_LVL_INFO,
              "[inspect] click_world=(%.1f, %.1f) hit none", world_x, world_y);

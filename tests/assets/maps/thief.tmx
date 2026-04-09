@@ -163,7 +163,6 @@
   </object>
   <object id="14" name="tardas" x="83.4561" y="411.035" width="30" height="14">
    <properties>
-    <property name="STORAGE.initial_metal" value="1"/>
     <property name="entityprefab" value="../prefabs/tardas.ent"/>
    </properties>
   </object>

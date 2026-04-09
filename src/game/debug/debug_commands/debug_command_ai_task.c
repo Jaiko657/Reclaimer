@@ -1,6 +1,7 @@
 #include "engine/debug/debug_commands/debug_command_registry.h"
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_resource_helpers.h"
+#include "game/ecs/helpers/ecs_item_helpers.h"
 #include "game/perception/perception_debug.h"
 #include "game/ai/task_selection_debug.h"
 #include "game/ecs/systems/ecs_ai_task_internal.h"
@@ -500,12 +501,17 @@ static bool parse_resource_type_token(const char* token, resource_type_t* out_ty
     return false;
 }
 
+static const char* k_storage_usage_set =
+    "usage: run set_storage_count <entity_handle_or_name> <resource|item_type> <count>\n";
+static const char* k_storage_usage_get =
+    "usage: run get_storage_count <entity_handle_or_name> <resource|item_type>\n";
+
 static void handle_run_set_storage_count(const char* args)
 {
     const char* p = skip_ws(args);
     ecs_entity_t target = ecs_null();
     if (!get_handle(&p, &target)) {
-        dbgcmd_replyf("usage: run set_storage_count <entity_handle_or_name> <metal|plastic> <count>\n");
+        dbgcmd_replyf("%s", k_storage_usage_set);
         return;
     }
 
@@ -521,13 +527,7 @@ static void handle_run_set_storage_count(const char* args)
 
     char type_tok[32] = {0};
     if (!parse_next_token(&p, type_tok, sizeof(type_tok))) {
-        dbgcmd_replyf("usage: run set_storage_count <entity_handle_or_name> <metal|plastic> <count>\n");
-        return;
-    }
-
-    resource_type_t rt = RESOURCE_TYPE_PLASTIC;
-    if (!parse_resource_type_token(type_tok, &rt)) {
-        dbgcmd_replyf("set_storage_count: unknown resource '%s' (expected metal|plastic)\n", type_tok);
+        dbgcmd_replyf("%s", k_storage_usage_set);
         return;
     }
 
@@ -537,9 +537,23 @@ static void handle_run_set_storage_count(const char* args)
         return;
     }
 
-    cmp_storage[idx].counts[rt] = count;
-    dbgcmd_replyf("set_storage_count: %u:%u %s=%d\n",
-                  target.idx, target.gen, resource_type_to_string(rt), count);
+    item_type_t it;
+    if (item_type_from_string(type_tok, &it)) {
+        cmp_storage[idx].item_counts[it] = count;
+        dbgcmd_replyf("set_storage_count: %u:%u %s=%d\n",
+                      target.idx, target.gen, item_type_to_string(it), count);
+        return;
+    }
+
+    resource_type_t rt;
+    if (parse_resource_type_token(type_tok, &rt)) {
+        cmp_storage[idx].counts[rt] = count;
+        dbgcmd_replyf("set_storage_count: %u:%u %s=%d\n",
+                      target.idx, target.gen, resource_type_to_string(rt), count);
+        return;
+    }
+
+    dbgcmd_replyf("set_storage_count: unknown resource/item '%s'\n", type_tok);
 }
 
 static void handle_run_get_storage_count(const char* args)
@@ -547,7 +561,7 @@ static void handle_run_get_storage_count(const char* args)
     const char* p = skip_ws(args);
     ecs_entity_t target = ecs_null();
     if (!get_handle(&p, &target)) {
-        dbgcmd_replyf("usage: run get_storage_count <entity_handle_or_name> <metal|plastic>\n");
+        dbgcmd_replyf("%s", k_storage_usage_get);
         return;
     }
 
@@ -563,20 +577,29 @@ static void handle_run_get_storage_count(const char* args)
 
     char type_tok[32] = {0};
     if (!parse_next_token(&p, type_tok, sizeof(type_tok))) {
-        dbgcmd_replyf("usage: run get_storage_count <entity_handle_or_name> <metal|plastic>\n");
+        dbgcmd_replyf("%s", k_storage_usage_get);
         return;
     }
 
-    resource_type_t rt = RESOURCE_TYPE_PLASTIC;
-    if (!parse_resource_type_token(type_tok, &rt)) {
-        dbgcmd_replyf("get_storage_count: unknown resource '%s' (expected metal|plastic)\n", type_tok);
+    item_type_t it;
+    if (item_type_from_string(type_tok, &it)) {
+        dbgcmd_replyf("get_storage_count: %u:%u %s=%d\n",
+                      target.idx, target.gen,
+                      item_type_to_string(it),
+                      cmp_storage[idx].item_counts[it]);
         return;
     }
 
-    dbgcmd_replyf("get_storage_count: %u:%u %s=%d\n",
-                  target.idx, target.gen,
-                  resource_type_to_string(rt),
-                  cmp_storage[idx].counts[rt]);
+    resource_type_t rt;
+    if (parse_resource_type_token(type_tok, &rt)) {
+        dbgcmd_replyf("get_storage_count: %u:%u %s=%d\n",
+                      target.idx, target.gen,
+                      resource_type_to_string(rt),
+                      cmp_storage[idx].counts[rt]);
+        return;
+    }
+
+    dbgcmd_replyf("get_storage_count: unknown resource/item '%s'\n", type_tok);
 }
 
 static void print_add_perception_event_usage(void)
