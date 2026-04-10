@@ -43,5 +43,10 @@ void map_gen_manager_consume(int level_num);
 // Cancel any in-progress or pending jobs and reset state. Does not delete files.
 void map_gen_manager_cancel_run(void);
 
+// True when the worker has nothing queued, nothing in flight, and no result
+// waiting for the main thread to flush. Use after start_run / consume to know
+// when all current generation work is fully complete.
+bool map_gen_manager_is_idle(void);
+
 int map_gen_manager_job_history(map_gen_job_snapshot_t* out, int max_count);
 const char* map_gen_manager_job_status_str(map_gen_job_status_t status);

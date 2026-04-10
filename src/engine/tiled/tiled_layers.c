@@ -102,9 +102,11 @@ static bool parse_layer(struct xml_node *layer_node, tiled_layer_t *out_layer) {
 
             for (int y = 0; y < ch; ++y) {
                 for (int x = 0; x < cw; ++x) {
-                    size_t di = ((size_t)(cy + y) * (size_t)out_layer->width) + (size_t)(cx + x);
+                    int wx = cx + x;
+                    int wy = cy + y;
+                    if (wx < 0 || wy < 0 || wx >= out_layer->width || wy >= out_layer->height) continue;
+                    size_t di = ((size_t)wy * (size_t)out_layer->width) + (size_t)wx;
                     size_t si = (size_t)y * (size_t)cw + (size_t)x;
-                    if ((cx + x) < 0 || (cy + y) < 0 || di >= total) continue;
                     out_layer->gids[di] = chunk_gids[si];
                 }
             }

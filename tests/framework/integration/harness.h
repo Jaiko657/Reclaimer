@@ -21,6 +21,7 @@ typedef struct {
     const char *map_path;
     int max_seconds;
     bool head_mode;
+    float time_scale;
 } HarnessRunConfig;
 
 void test_script_init(TestScript *s);

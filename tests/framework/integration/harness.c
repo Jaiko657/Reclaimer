@@ -522,12 +522,17 @@ bool harness_run_script(const TestScript *s, const HarnessRunConfig *cfg, Harnes
         return false;
     }
 
+    char time_scale_cmd[64] = {0};
+    snprintf(time_scale_cmd, sizeof(time_scale_cmd), "set engine_time_scale %g", (double)cfg->time_scale);
+
     const char *argv[] = {
         game_bin,
         "--set-work-dir",
         "build/tests",
         "--custom-tmx",
         cfg->map_path,
+        "--cmd",
+        time_scale_cmd,
         "--cmd",
         cmd_buf,
         NULL,

@@ -17,6 +17,7 @@ static HarnessRunConfig cfg(void)
         .map_path = "assets/maps/small.tmx",
         .max_seconds = 30,
         .head_mode = harness_get_default_head_mode(),
+        .time_scale = 1.5f,
     };
     return c;
 }

@@ -14,6 +14,7 @@ static HarnessRunConfig cfg(void)
         .map_path = "assets/maps/loop.tmx",
         .max_seconds = 30,
         .head_mode = harness_get_default_head_mode(),
+        .time_scale = 2.0f,
     };
     return c;
 }

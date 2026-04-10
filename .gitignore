@@ -6,6 +6,10 @@
 *tiled-session
 screenshots/
 
+# inputs.ini is regenerated from compiled-in defaults on first launch.
+# User rebinds persist locally but are not tracked.
+inputs.ini
+
 # Ignore the nob binary in the root
 /nob
 /nob_test

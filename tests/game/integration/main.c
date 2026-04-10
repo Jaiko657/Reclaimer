@@ -20,6 +20,12 @@ const char *thief_tests_group_name(void);
 int run_thief_tests_suite(void);
 const char *spawn_prefab_tests_group_name(void);
 int run_spawn_prefab_tests_suite(void);
+const char *level_manager_tests_group_name(void);
+int run_level_manager_tests_suite(void);
+const char *security_system_tests_group_name(void);
+int run_security_system_tests_suite(void);
+const char *mech_tests_group_name(void);
+int run_mech_tests_suite(void);
 
 typedef struct {
     const char *group_name;
@@ -27,6 +33,9 @@ typedef struct {
 } IntegrationSuite;
 
 static IntegrationSuite g_suites[] = {
+    {NULL, NULL},
+    {NULL, NULL},
+    {NULL, NULL},
     {NULL, NULL},
     {NULL, NULL},
     {NULL, NULL},
@@ -195,6 +204,12 @@ int main(int argc, char **argv)
     g_suites[3].run_fn = run_thief_tests_suite;
     g_suites[4].group_name = spawn_prefab_tests_group_name();
     g_suites[4].run_fn = run_spawn_prefab_tests_suite;
+    g_suites[5].group_name = level_manager_tests_group_name();
+    g_suites[5].run_fn = run_level_manager_tests_suite;
+    g_suites[6].group_name = security_system_tests_group_name();
+    g_suites[6].run_fn = run_security_system_tests_suite;
+    g_suites[7].group_name = mech_tests_group_name();
+    g_suites[7].run_fn = run_mech_tests_suite;
 
     bool head_mode = false;
     bool no_build = false;

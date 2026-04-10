@@ -4,6 +4,7 @@
 #include "game/services/level/map_gen_manager.h"
 #include "engine/debug/debug_commands/debug_command_registry.h"
 
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -99,12 +100,35 @@ static void handle_get_level_jobs(const char* args)
     }
 }
 
+/* Block until the map_gen worker has nothing pending, nothing in flight,
+   and no unflushed result. Useful from integration tests so they don't have
+   to guess a tick budget for asynchronous worker progress. */
+static void handle_run_map_gen_wait_idle(const char* args)
+{
+    (void)args;
+    /* Bound the wait — if the worker is somehow stuck, fail loudly instead
+       of looping forever. ~10s of real time at 100µs/iter. */
+    const int max_iterations = 100000;
+    for (int i = 0; i < max_iterations; ++i) {
+        if (map_gen_manager_is_idle()) {
+            dbgcmd_replyf("map_gen_wait_idle: idle (after %d iterations)\n", i);
+            return;
+        }
+        /* Drain any worker result so 'is_idle' can see clear state, and yield
+           so the worker thread actually gets scheduling time. */
+        map_gen_manager_update();
+        sched_yield();
+    }
+    dbgcmd_replyf("map_gen_wait_idle: TIMED OUT — worker may be stuck\n");
+}
+
 void debug_command_register_level_manager(void)
 {
     dbgcmd_register_run("level_start_run",   handle_run_level_start_run);
     dbgcmd_register_run("level_go_next",     handle_run_level_go_next);
     dbgcmd_register_run("level_return_hub",  handle_run_level_return_hub);
     dbgcmd_register_run("level_reset",       handle_run_level_reset);
+    dbgcmd_register_run("map_gen_wait_idle", handle_run_map_gen_wait_idle);
     dbgcmd_register_get("level_status",      handle_get_level_status);
     dbgcmd_register_get("level_jobs",        handle_get_level_jobs);
 }

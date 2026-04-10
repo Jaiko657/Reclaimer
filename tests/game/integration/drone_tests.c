@@ -17,6 +17,7 @@ static HarnessRunConfig cfg(void)
         .map_path = "assets/maps/drone.tmx",
         .max_seconds = 90,
         .head_mode = harness_get_default_head_mode(),
+        .time_scale = 4.0f,
     };
     return c;
 }

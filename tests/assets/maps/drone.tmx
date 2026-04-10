@@ -122,19 +122,14 @@
   </object>
   <object id="17" name="drone" x="166.584" y="376.996" width="16" height="16">
    <properties>
-    <property name="base_name" value="base"/>
+    <property name="base_name" value="security_node"/>
     <property name="entityprefab" value="../prefabs/enemy_drone.ent"/>
    </properties>
   </object>
-  <object id="18" name="base" x="256.918" y="257.663" width="16" height="16">
+  <object id="18" name="security_node" x="256.918" y="257.663" width="16" height="16">
    <properties>
-    <property name="entityprefab" value="../prefabs/base_station.ent"/>
-    <property name="mech_name" value="mech"/>
-   </properties>
-  </object>
-  <object id="19" name="mech" x="88.4165" y="253.329" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/enemy_mech.ent"/>
+    <property name="entityprefab" value="../prefabs/security_node.ent"/>
+    <property name="report_forwarding_entity" value="none"/>
    </properties>
   </object>
  </objectgroup>

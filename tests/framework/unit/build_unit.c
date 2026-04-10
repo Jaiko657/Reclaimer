@@ -49,6 +49,7 @@ static const Unit_Build UNIT_BUILDS[] = {
     {"ecs_liftable", "tests/game/unit/ecs/liftable/build_ecs_liftable.c", "build/tests/bin/build_ecs_liftable"},
     {"prefab", "tests/game/unit/prefab/build_prefab.c", "build/tests/bin/build_prefab"},
     {"door_registry", "tests/game/unit/doors/build_door_registry.c", "build/tests/bin/build_door_registry"},
+    {"level_manager", "tests/game/unit/level/build_level_manager.c", "build/tests/bin/build_level_manager"},
 };
 
 static bool ensure_dir_p(const char *path)

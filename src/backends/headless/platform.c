@@ -6,6 +6,7 @@
 #endif
 
 #include <limits.h>
+#include <sched.h>
 #include <string.h>
 #include <errno.h>
 #include <sys/stat.h>
@@ -120,7 +121,9 @@ int platform_window_height(const platform_window* window)
 
 void platform_poll_events(void)
 {
-    // Headless runs event loop as fast as possible - no sleeping
+    // Headless runs event loop as fast as possible. Yield once per frame so
+    // background worker threads (e.g. map_gen_manager's pthread) get a chance and arent starvwd
+    sched_yield();
 }
 
 bool platform_dir_exists(const char* path)

@@ -15,6 +15,7 @@ static HarnessRunConfig cfg(void)
         .map_path = "assets/maps/thief.tmx",
         .max_seconds = 120,
         .head_mode = harness_get_default_head_mode(),
+        .time_scale = 1.5f,
     };
     return c;
 }
@@ -43,6 +44,7 @@ void test_thief_full_cycle_patrol_to_spot_to_approach_to_steal_to_runaway_to_wai
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
 
@@ -116,6 +118,7 @@ void test_thief_full_cycle_with_empty_tardas_runs_away_and_drops_nothing(void)
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
 
@@ -183,6 +186,7 @@ void test_thief_patrol_noise_investigation_cycle(void)
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
     TEST_ASSERT_TRUE(test_script_add_cmd(
@@ -224,6 +228,7 @@ void test_thief_ignores_noise_while_steal_mission_active(void)
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 1"));
@@ -281,6 +286,7 @@ void test_thief_reacts_to_noise_again_after_steal_cycle(void)
 
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set log_level debug"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set visibility_culling 0"));
+    TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set camera_zoom 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "set task_selection_log transition,decision 1"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "clear_log"));
     TEST_ASSERT_TRUE(test_script_add_cmd(&s, "run set_storage_count tardas PlasticBottle 1"));

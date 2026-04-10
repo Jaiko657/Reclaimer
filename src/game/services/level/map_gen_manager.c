@@ -63,6 +63,7 @@ typedef struct {
 
     bool run_active;
     bool thread_running;
+    bool worker_busy; // true while worker holds the mutex doing/finishing a job
 } map_gen_manager_t;
 
 static map_gen_manager_t g_mgr;
@@ -155,6 +156,7 @@ static void* worker_thread(void* arg)
     (void)arg;
     for (;;) {
         pthread_mutex_lock(&g_mgr.mutex);
+        g_mgr.worker_busy = false;
         while (!g_mgr.has_pending_job && g_mgr.thread_running) {
             pthread_cond_wait(&g_mgr.work_cond, &g_mgr.mutex);
         }
@@ -162,6 +164,7 @@ static void* worker_thread(void* arg)
             pthread_mutex_unlock(&g_mgr.mutex);
             break;
         }
+        g_mgr.worker_busy = true;
         map_gen_job_t job = g_mgr.pending_job;
         g_mgr.pending_job = (map_gen_job_t){0};
         g_mgr.has_pending_job = false;
@@ -358,6 +361,16 @@ void map_gen_manager_cancel_run(void)
         g_mgr.has_result = false;
     }
     pthread_mutex_unlock(&g_mgr.mutex);
+}
+
+bool map_gen_manager_is_idle(void)
+{
+    pthread_mutex_lock(&g_mgr.mutex);
+    bool idle = !g_mgr.has_pending_job
+             && !g_mgr.has_result
+             && !g_mgr.worker_busy;
+    pthread_mutex_unlock(&g_mgr.mutex);
+    return idle;
 }
 
 int map_gen_manager_job_history(map_gen_job_snapshot_t* out, int max_count)

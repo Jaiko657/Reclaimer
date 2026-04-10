@@ -66,8 +66,6 @@ static void sys_mech_action_impl(float dt)
             case MECH_ATTACK_PHASE_NOTHING:
             {
                 float dist = mech_dist_to_player(idx, facts);
-                AI_LOG(AI_LOG_ACTION, "[%d] mech_action NOTHING: engaging=%d dist=%.1f visible=%d",
-                       idx, is_engaging, dist, facts->sight.visible_now);
                 if (is_engaging && dist >= 0.0f && dist <= MECH_ZAP_START_RANGE) {
                     action->attack_phase = MECH_ATTACK_PHASE_BUILDUP;
                     action->phase_timer  = MECH_ZAP_BUILDUP_TIME;

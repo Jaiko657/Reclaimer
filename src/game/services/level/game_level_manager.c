@@ -174,6 +174,7 @@ scene_load_err_t game_level_manager_go_to_next_level(void)
     scene_transition_options_t opts;
     engine_scenes_transition_options_init(&opts);
     engine_scenes_transition_options_add(&opts, "player",       SCENE_TRANSITION_PRESERVE_MOVE);
+    engine_scenes_transition_options_add(&opts, "tardas",       SCENE_TRANSITION_PRESERVE_MOVE);
     engine_scenes_transition_options_add(&opts, "gravity_gun",  SCENE_TRANSITION_PRESERVE);
 
     scene_load_err_t err = engine_scenes_transition_to(path, &opts);
