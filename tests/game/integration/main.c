@@ -10,38 +10,46 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-const char *nav_tests_group_name(void);
-int run_nav_tests_suite(void);
-const char *door_tests_group_name(void);
-int run_door_tests_suite(void);
-const char *drone_tests_group_name(void);
-int run_drone_tests_suite(void);
-const char *thief_tests_group_name(void);
-int run_thief_tests_suite(void);
-const char *spawn_prefab_tests_group_name(void);
-int run_spawn_prefab_tests_suite(void);
-const char *level_manager_tests_group_name(void);
-int run_level_manager_tests_suite(void);
-const char *security_system_tests_group_name(void);
-int run_security_system_tests_suite(void);
-const char *mech_tests_group_name(void);
-int run_mech_tests_suite(void);
+#define SUITE_DECL(name)                            \
+    const char *name##_group_name(void);            \
+    int run_##name##_suite(void)
+
+SUITE_DECL(nav_tests);
+SUITE_DECL(door_tests);
+SUITE_DECL(drone_tests);
+SUITE_DECL(thief_tests);
+SUITE_DECL(spawn_prefab_tests);
+SUITE_DECL(level_manager_tests);
+SUITE_DECL(security_system_tests);
+SUITE_DECL(mech_tests);
+
+#define MAX_SUITE_STUBS 7
+
+typedef const char *(*GroupNameFn)(void);
+typedef int (*SuiteRunFn)(void);
 
 typedef struct {
-    const char *group_name;
-    int (*run_fn)(void);
+    GroupNameFn group_name;
+    SuiteRunFn  run;
+    /* NULL-terminated; empty means use the real implementation for everything. */
+    const char *stubs[MAX_SUITE_STUBS + 1];
 } IntegrationSuite;
 
-static IntegrationSuite g_suites[] = {
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
-    {NULL, NULL},
+#define SUITE(name, ...) \
+    { name##_group_name, run_##name##_suite, { __VA_ARGS__ } }
+
+static const IntegrationSuite g_suites[] = {
+    SUITE(nav_tests),
+    SUITE(door_tests),
+    SUITE(drone_tests),
+    SUITE(thief_tests),
+    SUITE(spawn_prefab_tests),
+    SUITE(level_manager_tests, "map_gen"), //use stubbed version otherwise might die to gas room etc
+    SUITE(security_system_tests),
+    SUITE(mech_tests),
 };
+
+static const size_t g_suite_count = sizeof(g_suites) / sizeof(g_suites[0]);
 
 static void usage(const char *argv0)
 {
@@ -94,7 +102,7 @@ static bool read_entire_file(FILE *f, char **out_text, size_t *out_len)
     return true;
 }
 
-static int run_with_capture(int (*run_fn)(void), char **captured_text, size_t *captured_len)
+static int run_with_capture(SuiteRunFn run_fn, char **captured_text, size_t *captured_len)
 {
     *captured_text = NULL;
     *captured_len = 0;
@@ -146,71 +154,53 @@ static int run_with_capture(int (*run_fn)(void), char **captured_text, size_t *c
     return rc;
 }
 
-static IntegrationSuite *suite_for_group_name(const char *group_name)
+static const IntegrationSuite *suite_for_group_name(const char *group_name)
 {
     if (!group_name || group_name[0] == '\0') return NULL;
-    for (size_t i = 0; i < sizeof(g_suites) / sizeof(g_suites[0]); ++i) {
-        if (!g_suites[i].group_name) continue;
-        if (strcmp(g_suites[i].group_name, group_name) == 0) return &g_suites[i];
+    for (size_t i = 0; i < g_suite_count; ++i) {
+        if (strcmp(g_suites[i].group_name(), group_name) == 0) return &g_suites[i];
     }
     return NULL;
 }
 
 static int run_suite(const IntegrationSuite *suite, bool junit, const char *junit_dir)
 {
-    if (!suite || !suite->run_fn) return 1;
-    print_group_banner(suite->group_name);
+    if (!suite || !suite->run) return 1;
+    const char *name = suite->group_name();
+    print_group_banner(name);
 
-    if (!junit) return suite->run_fn();
+    if (!junit) return suite->run();
 
     char *captured = NULL;
     size_t captured_len = 0;
-    int rc = run_with_capture(suite->run_fn, &captured, &captured_len);
+    int rc = run_with_capture(suite->run, &captured, &captured_len);
 
     char xml_path[1024];
-    snprintf(xml_path, sizeof(xml_path), "%s/%s.xml", junit_dir, suite->group_name);
+    snprintf(xml_path, sizeof(xml_path), "%s/%s.xml", junit_dir, name);
 
     char err_buf[256] = {0};
     bool ok = junit_report_write_from_unity_output(
-        suite->group_name,
-        captured ? captured : "",
-        rc,
-        xml_path,
-        err_buf,
-        sizeof(err_buf)
-    );
+        name, captured ? captured : "", rc, xml_path, err_buf, sizeof(err_buf));
     free(captured);
 
     if (!ok) {
-        fprintf(stderr,
-                "[integration] junit write failed for %s: %s\n",
-                suite->group_name,
-                err_buf[0] ? err_buf : "unknown");
+        fprintf(stderr, "[integration] junit write failed for %s: %s\n",
+                name, err_buf[0] ? err_buf : "unknown");
         return rc != 0 ? rc : 1;
     }
-
     return rc;
+}
+
+static int run_one(const IntegrationSuite *suite,
+                   bool head_mode, bool no_build, bool junit, const char *junit_dir,
+                   HarnessBuildCache *cache)
+{
+    if (!harness_ensure_built(cache, head_mode, no_build, suite->stubs)) return 1;
+    return run_suite(suite, junit, junit_dir);
 }
 
 int main(int argc, char **argv)
 {
-    g_suites[0].group_name = nav_tests_group_name();
-    g_suites[0].run_fn = run_nav_tests_suite;
-    g_suites[1].group_name = door_tests_group_name();
-    g_suites[1].run_fn = run_door_tests_suite;
-    g_suites[2].group_name = drone_tests_group_name();
-    g_suites[2].run_fn = run_drone_tests_suite;
-    g_suites[3].group_name = thief_tests_group_name();
-    g_suites[3].run_fn = run_thief_tests_suite;
-    g_suites[4].group_name = spawn_prefab_tests_group_name();
-    g_suites[4].run_fn = run_spawn_prefab_tests_suite;
-    g_suites[5].group_name = level_manager_tests_group_name();
-    g_suites[5].run_fn = run_level_manager_tests_suite;
-    g_suites[6].group_name = security_system_tests_group_name();
-    g_suites[6].run_fn = run_security_system_tests_suite;
-    g_suites[7].group_name = mech_tests_group_name();
-    g_suites[7].run_fn = run_mech_tests_suite;
-
     bool head_mode = false;
     bool no_build = false;
     bool junit = false;
@@ -244,41 +234,32 @@ int main(int argc, char **argv)
         }
     }
 
-    if (!no_build) {
-        printf("[integration] building %s binary via ./nob --debug%s\n",
-               head_mode ? "debug" : "headless",
-               head_mode ? "" : " --headless");
-        if (!harness_build_game(head_mode)) {
-            fprintf(stderr, "[integration] build failed\n");
-            return 1;
-        }
-    }
-
     harness_set_default_head_mode(head_mode);
 
     if (junit && !ensure_dir_p(junit_dir)) {
-        fprintf(stderr, "[integration] failed to create junit dir '%s': %s\n", junit_dir, strerror(errno));
+        fprintf(stderr, "[integration] failed to create junit dir '%s': %s\n",
+                junit_dir, strerror(errno));
         return 1;
     }
 
+    HarnessBuildCache cache = {0};
+    int final_rc = 0;
+
     if (selected_group_count > 0) {
-        int final_rc = 0;
         for (size_t i = 0; i < selected_group_count; ++i) {
-            const char *group_name = selected_groups[i];
-            IntegrationSuite *suite = suite_for_group_name(group_name);
+            const IntegrationSuite *suite = suite_for_group_name(selected_groups[i]);
             if (!suite) {
-                fprintf(stderr, "[integration] unknown group '%s'\n", group_name);
+                fprintf(stderr, "[integration] unknown group '%s'\n", selected_groups[i]);
                 return 2;
             }
-            int rc = run_suite(suite, junit, junit_dir);
+            int rc = run_one(suite, head_mode, no_build, junit, junit_dir, &cache);
             if (final_rc == 0 && rc != 0) final_rc = rc;
         }
         return final_rc;
     }
 
-    int final_rc = 0;
-    for (size_t i = 0; i < sizeof(g_suites) / sizeof(g_suites[0]); ++i) {
-        int rc = run_suite(&g_suites[i], junit, junit_dir);
+    for (size_t i = 0; i < g_suite_count; ++i) {
+        int rc = run_one(&g_suites[i], head_mode, no_build, junit, junit_dir, &cache);
         if (final_rc == 0 && rc != 0) final_rc = rc;
     }
     return final_rc;

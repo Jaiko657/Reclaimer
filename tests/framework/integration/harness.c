@@ -22,6 +22,114 @@
 
 static bool g_default_head_mode = false;
 static bool g_assets_staged = false;
+static char g_active_binary[1024] = {0};
+
+static int stub_str_cmp(const void *a, const void *b)
+{
+    const char *sa = *(const char *const *)a;
+    const char *sb = *(const char *const *)b;
+    return strcmp(sa, sb);
+}
+
+bool harness_binary_path(bool head_mode, const char *const *stubs, char *out, size_t cap)
+{
+    if (!out || cap == 0) return false;
+
+    const char *base = head_mode ? "game_debug" : "game_headless";
+    int n = snprintf(out, cap, "./build/src/%s", base);
+    if (n < 0 || (size_t)n >= cap) return false;
+
+    if (!stubs || !stubs[0]) return true;
+
+    const char *sorted[32];
+    size_t count = 0;
+    for (size_t i = 0; stubs[i] && count < sizeof(sorted) / sizeof(sorted[0]); ++i) {
+        sorted[count++] = stubs[i];
+    }
+    if (count > 1) qsort(sorted, count, sizeof(sorted[0]), stub_str_cmp);
+
+    int m = snprintf(out + n, cap - (size_t)n, "__stub");
+    if (m < 0 || (size_t)(n + m) >= cap) return false;
+    n += m;
+    for (size_t i = 0; i < count; ++i) {
+        m = snprintf(out + n, cap - (size_t)n, "-%s", sorted[i]);
+        if (m < 0 || (size_t)(n + m) >= cap) return false;
+        n += m;
+    }
+    return true;
+}
+
+void harness_set_active_binary(const char *path)
+{
+    if (!path) {
+        g_active_binary[0] = '\0';
+        return;
+    }
+    snprintf(g_active_binary, sizeof(g_active_binary), "%s", path);
+}
+
+static size_t stubs_len(const char *const *stubs)
+{
+    if (!stubs) return 0;
+    size_t n = 0;
+    while (stubs[n]) ++n;
+    return n;
+}
+
+static void stubs_make_key(const char *const *stubs, char *out, size_t cap)
+{
+    out[0] = '\0';
+    size_t n = stubs_len(stubs);
+    if (n == 0) return;
+
+    const char *sorted[16];
+    if (n > sizeof(sorted) / sizeof(sorted[0])) n = sizeof(sorted) / sizeof(sorted[0]);
+    for (size_t i = 0; i < n; ++i) sorted[i] = stubs[i];
+    if (n > 1) qsort(sorted, n, sizeof(sorted[0]), stub_str_cmp);
+
+    size_t pos = 0;
+    for (size_t i = 0; i < n; ++i) {
+        int w = snprintf(out + pos, cap - pos, "%s%s", i == 0 ? "" : "|", sorted[i]);
+        if (w < 0 || (size_t)w >= cap - pos) { out[0] = '\0'; return; }
+        pos += (size_t)w;
+    }
+}
+
+bool harness_ensure_built(HarnessBuildCache *cache, bool head_mode, bool no_build,
+                          const char *const *stubs)
+{
+    if (!cache) return false;
+
+    const char *const *use_stubs = (stubs && stubs[0]) ? stubs : NULL;
+
+    char key[128];
+    stubs_make_key(use_stubs, key, sizeof(key));
+
+    bool already_built = false;
+    for (size_t i = 0; i < cache->count; ++i) {
+        if (strcmp(cache->keys[i], key) == 0) { already_built = true; break; }
+    }
+
+    if (!already_built && !no_build) {
+        printf("[integration] building binary for stubs={%s}\n", key[0] ? key : "(none)");
+        if (!harness_build_game(head_mode, use_stubs)) {
+            fprintf(stderr, "[integration] build failed for stubs={%s}\n", key[0] ? key : "(none)");
+            return false;
+        }
+        if (cache->count < sizeof(cache->keys) / sizeof(cache->keys[0])) {
+            snprintf(cache->keys[cache->count], sizeof(cache->keys[0]), "%s", key);
+            cache->count++;
+        }
+    }
+
+    char bin[1024];
+    if (!harness_binary_path(head_mode, use_stubs, bin, sizeof(bin))) {
+        fprintf(stderr, "[integration] failed to compute binary path for stubs={%s}\n", key);
+        return false;
+    }
+    harness_set_active_binary(bin);
+    return true;
+}
 
 static bool path_is_dir(const char *path)
 {
@@ -515,7 +623,17 @@ bool harness_run_script(const TestScript *s, const HarnessRunConfig *cfg, Harnes
         return false;
     }
 
-    const char *game_bin = cfg->head_mode ? "./build/src/game_debug" : "./build/src/game_headless";
+    const char *game_bin;
+    char default_bin[1024];
+    if (g_active_binary[0]) {
+        game_bin = g_active_binary;
+    } else {
+        if (!harness_binary_path(cfg->head_mode, NULL, default_bin, sizeof(default_bin))) {
+            unlink(tmp);
+            return false;
+        }
+        game_bin = default_bin;
+    }
     char cmd_buf[1024] = {0};
     if (snprintf(cmd_buf, sizeof(cmd_buf), "run exec_file %s", tmp) >= (int)sizeof(cmd_buf)) {
         unlink(tmp);
@@ -574,11 +692,21 @@ bool harness_output_regex(const HarnessResult *r, const char *pattern)
     return rc == 0;
 }
 
-bool harness_build_game(bool head_mode)
+bool harness_build_game(bool head_mode, const char *const *stubs)
 {
-    const char *argv_headless[] = {"./nob", "--debug", "--headless", NULL};
-    const char *argv_debug[] = {"./nob", "--debug", NULL};
-    const char *const *argv = head_mode ? argv_debug : argv_headless;
+    const char *argv[32];
+    size_t n = 0;
+    argv[n++] = "./nob";
+    argv[n++] = "--debug";
+    if (!head_mode) argv[n++] = "--headless";
+    if (stubs) {
+        for (size_t i = 0; stubs[i]; ++i) {
+            if (n + 3 >= sizeof(argv) / sizeof(argv[0])) return false;
+            argv[n++] = "--stub";
+            argv[n++] = stubs[i];
+        }
+    }
+    argv[n] = NULL;
 
     HarnessResult ignored = {0};
     bool ok = run_child_capture(argv, 120, &ignored);
