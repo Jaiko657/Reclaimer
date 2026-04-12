@@ -2,71 +2,40 @@
 
 #include "engine/core/logger/logger.h"
 
-#include <stdio.h>
+#include "game/services/procedural_generation/config_factory.h"
+#include "game/services/procedural_generation/lib/rng.h"
+#include "game/services/procedural_generation/pipeline.h"
+
 #include <stdlib.h>
-
-#define LEVEL_STUB_TMX_PATH "assets/maps/level_stub_n.tmx"
-
-static char* map_gen_load_stub_tmx(void)
-{
-    FILE* f = fopen(LEVEL_STUB_TMX_PATH, "rb");
-    if (!f) {
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to open stub TMX %s",
-             LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    if (fseek(f, 0, SEEK_END) != 0) {
-        fclose(f);
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to seek stub TMX %s",
-             LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    long size = ftell(f);
-    if (size < 0) {
-        fclose(f);
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to read stub TMX size %s",
-             LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    if (fseek(f, 0, SEEK_SET) != 0) {
-        fclose(f);
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to rewind stub TMX %s",
-             LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    char* data = malloc((size_t)size + 1);
-    if (!data) {
-        fclose(f);
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to allocate %ld bytes for %s",
-             size, LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    size_t read_len = fread(data, 1, (size_t)size, f);
-    fclose(f);
-    if (read_len != (size_t)size) {
-        free(data);
-        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
-             "map_gen: failed to read stub TMX %s",
-             LEVEL_STUB_TMX_PATH);
-        return NULL;
-    }
-
-    data[size] = '\0';
-    return data;
-}
+#include <string.h>
 
 char* map_gen_generate(const map_gen_params_t* params)
 {
-    (void)params;
-    return map_gen_load_stub_tmx();
+    if (!params) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR, "map_gen: null params");
+        return NULL;
+    }
+
+    DungeonConfig cfg = config_factory_config_for_level(params->level_num);
+    cfg.seed = hash_string_to_seed(params->seed);
+
+    PipelineResult result;
+    memset(&result, 0, sizeof(result));
+
+    GenerateStatus status = pipeline_generate_tmx(&cfg, params->seed, &result);
+    if (status != GENERATE_STATUS_SUCCESS || !result.tmx) {
+        LOGC(LOGCAT_MAIN, LOG_LVL_ERROR,
+             "map_gen: pipeline_generate_tmx failed (level=%d seed=%s): %s",
+             params->level_num, params->seed,
+             generate_status_string(status));
+        pipeline_result_free(&result);
+        return NULL;
+    }
+
+    /* Hand TMX ownership to caller; pipeline_result_free() frees the rest. */
+    char *tmx = result.tmx;
+    result.tmx = NULL;
+    result.tmx_len = 0;
+    pipeline_result_free(&result);
+    return tmx;
 }
