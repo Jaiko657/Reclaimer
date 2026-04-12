@@ -28,6 +28,8 @@ ai_task_type_t ai_default_task_for_role(role_t role)
             return AI_TASK_THIEF_PATROL;
         case ROLE_MECH:
             return AI_TASK_MECH_SLEEP;
+        case ROLE_GUARD:
+            return AI_TASK_PATROL;
         default:
             return AI_TASK_NONE;
     }
@@ -133,6 +135,9 @@ void ai_task_transition(int idx, cmp_ai_task_t* task,
             case AI_TASK_MECH_RETURN_HOME:
                 next.mech_return_home = *(const ai_task_mech_return_home_t*)task_data;
                 break;
+            case AI_TASK_GUARD_ENGAGING:
+                next.guard_engaging = *(const ai_task_guard_engaging_t*)task_data;
+                break;
             case AI_TASK_NONE:
             default:
                 break;
@@ -168,6 +173,9 @@ void sys_ai_task_selection(float dt)
                 break;
             case ROLE_MECH:
                 ai_task_selection_mech_tick(idx);
+                break;
+            case ROLE_GUARD:
+                ai_task_selection_guard_tick(idx);
                 break;
             default:
                 break;

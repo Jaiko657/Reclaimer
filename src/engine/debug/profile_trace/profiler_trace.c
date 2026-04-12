@@ -1029,6 +1029,130 @@ static void handle_get_profiler_overlay_config(const char* args)
     dbgcmd_replyf("subsystems_enabled=%s\n", prof_trace_subsystems_get() ? "true" : "false");
 }
 
+static void prof_trace_print_node_stats(const char* path, prof_trace_metric_node_t* node)
+{
+    prof_trace_live_metric_refresh(&node->live);
+    if (!node->live.stats.has_samples) {
+        dbgcmd_replyf("profiler %s: no samples\n", path);
+        return;
+    }
+    dbgcmd_replyf("profiler %s: avg=%.3fms min=%.3fms max=%.3fms last=%.3fms n=%u\n",
+                  path,
+                  node->live.stats.avg_ms,
+                  node->live.stats.min_ms,
+                  node->live.stats.max_ms,
+                  node->live.stats.last_ms,
+                  node->live.stats.sample_count);
+}
+
+static void handle_get_profiler_root_stats(const char* args)
+{
+    char root_name[32] = {0};
+    if (sscanf(args, "%31s", root_name) != 1) {
+        dbgcmd_replyf("usage: get profiler_root_stats <tick|present>\n");
+        return;
+    }
+    int root_id = prof_trace_overlay_root_id_from_token(root_name);
+    if (root_id < 0) {
+        dbgcmd_replyf("unknown profiler root: %s\n", root_name);
+        return;
+    }
+    prof_trace_print_node_stats(root_name, &g_metric_nodes[root_id]);
+}
+
+static void handle_get_profiler_phase_stats(const char* args)
+{
+    char root_name[32] = {0};
+    char phase_name[64] = {0};
+    if (sscanf(args, "%31s %63s", root_name, phase_name) != 2) {
+        dbgcmd_replyf("usage: get profiler_phase_stats <tick|present> <PHASE_NAME>\n");
+        return;
+    }
+    int root_id = prof_trace_overlay_root_id_from_token(root_name);
+    if (root_id < 0) {
+        dbgcmd_replyf("unknown profiler root: %s\n", root_name);
+        return;
+    }
+    int phase_id = prof_trace_overlay_phase_id_from_name(root_id, phase_name);
+    if (phase_id < 0) {
+        dbgcmd_replyf("unknown profiler phase under %s: %s\n", root_name, phase_name);
+        return;
+    }
+    char path[160];
+    snprintf(path, sizeof(path), "%s/%s", root_name, phase_name);
+    prof_trace_print_node_stats(path, &g_metric_nodes[phase_id]);
+}
+
+static void handle_get_profiler_system_stats(const char* args)
+{
+    char root_name[32] = {0};
+    char phase_name[64] = {0};
+    char system_name[64] = {0};
+    if (sscanf(args, "%31s %63s %63s", root_name, phase_name, system_name) != 3) {
+        dbgcmd_replyf("usage: get profiler_system_stats <tick|present> <PHASE_NAME> <SYSTEM_NAME>\n");
+        return;
+    }
+    int root_id = prof_trace_overlay_root_id_from_token(root_name);
+    if (root_id < 0) {
+        dbgcmd_replyf("unknown profiler root: %s\n", root_name);
+        return;
+    }
+    int phase_id = prof_trace_overlay_phase_id_from_name(root_id, phase_name);
+    if (phase_id < 0) {
+        dbgcmd_replyf("unknown profiler phase under %s: %s\n", root_name, phase_name);
+        return;
+    }
+    int system_id = prof_trace_overlay_system_id_from_name(phase_id, system_name);
+    if (system_id < 0) {
+        dbgcmd_replyf("unknown profiler system under %s/%s: %s\n",
+                      root_name, phase_name, system_name);
+        return;
+    }
+    char path[256];
+    snprintf(path, sizeof(path), "%s/%s/%s", root_name, phase_name, system_name);
+    prof_trace_print_node_stats(path, &g_metric_nodes[system_id]);
+}
+
+static void handle_get_profiler_subsystem_stats(const char* args)
+{
+    char root_name[32] = {0};
+    char phase_name[64] = {0};
+    char system_name[64] = {0};
+    char subsystem_name[64] = {0};
+    if (sscanf(args, "%31s %63s %63s %63s",
+               root_name, phase_name, system_name, subsystem_name) != 4) {
+        dbgcmd_replyf("usage: get profiler_subsystem_stats <tick|present> <PHASE_NAME> <SYSTEM_NAME> <SUBSYSTEM_NAME>\n");
+        return;
+    }
+    int root_id = prof_trace_overlay_root_id_from_token(root_name);
+    if (root_id < 0) {
+        dbgcmd_replyf("unknown profiler root: %s\n", root_name);
+        return;
+    }
+    int phase_id = prof_trace_overlay_phase_id_from_name(root_id, phase_name);
+    if (phase_id < 0) {
+        dbgcmd_replyf("unknown profiler phase under %s: %s\n", root_name, phase_name);
+        return;
+    }
+    int system_id = prof_trace_overlay_system_id_from_name(phase_id, system_name);
+    if (system_id < 0) {
+        dbgcmd_replyf("unknown profiler system under %s/%s: %s\n",
+                      root_name, phase_name, system_name);
+        return;
+    }
+    int sub_id = prof_trace_metric_node_find(subsystem_name, PROF_TRACE_NODE_SUBSYSTEM,
+                                             g_metric_nodes[system_id].tid, system_id);
+    if (sub_id < 0) {
+        dbgcmd_replyf("unknown profiler subsystem under %s/%s/%s: %s\n",
+                      root_name, phase_name, system_name, subsystem_name);
+        return;
+    }
+    char path[320];
+    snprintf(path, sizeof(path), "%s/%s/%s/%s",
+             root_name, phase_name, system_name, subsystem_name);
+    prof_trace_print_node_stats(path, &g_metric_nodes[sub_id]);
+}
+
 static void handle_run_profiler_overlay_reset(const char* args)
 {
     (void)args;
@@ -1065,6 +1189,10 @@ void debug_command_register_profiler(void)
     dbgcmd_register_set("profiler_overlay_systems", handle_set_profiler_overlay_systems);
     dbgcmd_register_set("profiler_overlay_subsystems", handle_set_profiler_overlay_subsystems);
     dbgcmd_register_get("profiler_overlay_config", handle_get_profiler_overlay_config);
+    dbgcmd_register_get("profiler_root_stats", handle_get_profiler_root_stats);
+    dbgcmd_register_get("profiler_phase_stats", handle_get_profiler_phase_stats);
+    dbgcmd_register_get("profiler_system_stats", handle_get_profiler_system_stats);
+    dbgcmd_register_get("profiler_subsystem_stats", handle_get_profiler_subsystem_stats);
     dbgcmd_register_run("profiler_overlay_reset", handle_run_profiler_overlay_reset);
     dbgcmd_register_run("trace_start", handle_run_trace_start);
     dbgcmd_register_run("trace_end",   handle_run_trace_end);

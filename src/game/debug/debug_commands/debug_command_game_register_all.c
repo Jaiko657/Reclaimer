@@ -18,6 +18,7 @@ void debug_command_register_awareness_indicator(void);
 void debug_command_register_game_manager(void);
 void debug_command_register_level_manager(void);
 void debug_command_register_extraction_status(void);
+void debug_command_register_proc_gen(void);
 
 void debug_command_game_register_all(void)
 {
@@ -37,6 +38,7 @@ void debug_command_game_register_all(void)
     debug_command_register_game_manager();
     debug_command_register_level_manager();
     debug_command_register_extraction_status();
+    debug_command_register_proc_gen();
 }
 
 #endif

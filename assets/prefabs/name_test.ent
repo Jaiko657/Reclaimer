@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<prefab name="name_test">
-  <component type="POS" override="true"/>
-  <component type="NAME">
-    <property name="value" value="test"/>
-  </component>
-</prefab>
-

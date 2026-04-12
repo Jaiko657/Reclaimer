@@ -14,14 +14,9 @@
 #include "phases/07_struts/struts.h"
 #include "phases/08_decorations/decorations.h"
 #include "phases/09_items/items.h"
+#include "proc_gen_debug.h"
 #include "tiling.h"
 #include "tmx_export.h"
-
-// Log helper — we keep the [cgen] prefix so existing scripts/tests grepping
-// for pipeline stages still work after the main.c → pipeline.c move.
-static void plog(const char *msg) {
-    fprintf(stderr, "[cgen] %s\n", msg);
-}
 
 static bool starts_with(const char *s, const char *prefix) {
     if (!s || !prefix) return false;
@@ -67,7 +62,8 @@ static bool has_drone_node_pair(const Placement *p) {
 static bool has_required_post_placement_entities(const Placement *p) {
     return has_entity_named(p, "player") &&
            has_entity_named(p, "tardas") &&
-           has_entity_named(p, "load_map_portal") &&
+           has_entity_named(p, "extraction_zone") &&
+           has_entity_named(p, "extraction_door") &&
            has_entity_name_prefix(p, "mech_room_") &&
            has_entity_name_prefix(p, "security_system_room_") &&
            has_drone_node_pair(p);
@@ -89,27 +85,27 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
     if (!cfg || !out) return GENERATE_STATUS_INTERNAL_ERROR;
     memset(out, 0, sizeof(*out));
 
-    plog("starting regenerate");
+    PROC_GEN_LOG(PROC_GEN_LOG_PIPELINE, "starting regenerate");
     GenerateStatus status = dungeon_regenerate(&out->dungeon, cfg, &out->effective_seed);
     if (status != GENERATE_STATUS_SUCCESS) {
         dungeon_get_last_seed_fix_stats(&out->stats);
         out->status = status;
-        plog(generate_status_string(status));
+        PROC_GEN_LOG(PROC_GEN_LOG_PIPELINE, "%s", generate_status_string(status));
         return status;
     }
     dungeon_get_last_seed_fix_stats(&out->stats);
-    fprintf(stderr, "[cgen] regenerate done, seed=%u\n", out->effective_seed);
+    PROC_GEN_LOG(PROC_GEN_LOG_PIPELINE, "regenerate done, seed=%u", out->effective_seed);
 
     // Phase 03 — areas must run before tiling so floor decorations (acid
     // rooms / reward dead-end) can key off the computed room/door layout.
-    plog("computing areas");
+    PROC_GEN_LOG(PROC_GEN_LOG_AREAS, "computing areas");
     out->areas = compute_areas_for_dungeon(&out->dungeon);
     compute_room_metadata(&out->areas);
-    fprintf(stderr, "[cgen] areas done, rooms=%d doors=%d\n",
-            out->areas.room_count, out->areas.door_count);
+    PROC_GEN_LOG(PROC_GEN_LOG_AREAS, "areas done, rooms=%d doors=%d",
+                 out->areas.room_count, out->areas.door_count);
 
     // Phase 04 — tiled layer build (background + walls + decorations).
-    plog("building tiled layers");
+    PROC_GEN_LOG(PROC_GEN_LOG_TILED, "building tiled layers");
     build_tiled_layers(&out->dungeon,
                        cfg->show_room_vertical_walls,
                        cfg->show_room_side_walls,
@@ -118,7 +114,7 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
                        cfg->add_acid_danger_rooms,
                        cfg->add_reward_deadend,
                        &out->areas);
-    plog("tiled layers done");
+    PROC_GEN_LOG(PROC_GEN_LOG_TILED, "tiled layers done");
 
     // enabled=true, dronePairs=2, droneMinTileDistance=8, maxThieves=null.
     PlacementOpts popts = {
@@ -128,7 +124,7 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
         .drone_pairs = cfg->max_drones,
         .drone_min_tile_distance = cfg->drone_min_tile_distance,
     };
-    plog("placing entities");
+    PROC_GEN_LOG(PROC_GEN_LOG_ENTITIES, "placing entities");
     if (!place_entities(&out->dungeon, &out->areas, &popts, &out->placement)) {
         out->status = GENERATE_STATUS_INTERNAL_ERROR;
         return out->status;
@@ -137,37 +133,40 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
         ExtractionPortalResult portal_result;
         if (add_extraction_portal(&out->dungeon, &out->areas, &out->placement,
                                   &portal_result)) {
-            fprintf(stderr, "[cgen] extraction portal: col=%d row=%d expanded=%d\n",
-                    portal_result.portal_col, portal_result.portal_row,
-                    portal_result.expanded);
+            PROC_GEN_LOG(PROC_GEN_LOG_EXPORT,
+                         "extraction portal: col=%d row=%d expanded=%d",
+                         portal_result.portal_col, portal_result.portal_row,
+                         portal_result.expanded);
         } else {
-            fprintf(stderr, "[cgen] extraction portal skipped\n");
+            PROC_GEN_LOG(PROC_GEN_LOG_EXPORT, "extraction portal skipped");
         }
     }
-    fprintf(stderr, "[cgen] placement: entities=%d mech=%d thieves=%d drones=%d\n",
-            out->placement.entity_count, out->placement.mech_placed,
-            out->placement.thief_count, out->placement.drone_pairs);
+    PROC_GEN_LOG(PROC_GEN_LOG_ENTITIES,
+                 "placement: entities=%d mech=%d thieves=%d drones=%d",
+                 out->placement.entity_count, out->placement.mech_placed,
+                 out->placement.thief_count, out->placement.drone_pairs);
 
     if (cfg->place_struts) {
-        plog("placing struts");
+        PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS, "placing struts");
         place_struts(&out->dungeon, &out->areas, &out->placement);
     }
 
     if (cfg->place_decorations) {
-        plog("placing decorations");
+        PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS, "placing decorations");
         place_decorations(&out->dungeon, &out->areas, &out->placement,
                           out->effective_seed, &out->decorations);
-        fprintf(stderr, "[cgen] decorations: computers=%d teaching=%d boxes=%d bins=%d screens=%s\n",
-                out->decorations.computers.count, out->decorations.teaching.count,
-                out->decorations.boxes.count, out->decorations.bins.count,
-                out->decorations.screens ? "yes" : "no");
+        PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS,
+                     "decorations: computers=%d teaching=%d boxes=%d bins=%d screens=%s",
+                     out->decorations.computers.count, out->decorations.teaching.count,
+                     out->decorations.boxes.count, out->decorations.bins.count,
+                     out->decorations.screens ? "yes" : "no");
     }
 
     if (cfg->place_items) {
-        plog("placing items");
+        PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS, "placing items");
         int items_added = place_items(&out->dungeon, &out->areas, &out->placement,
                                       &out->decorations, out->effective_seed);
-        fprintf(stderr, "[cgen] items: %d\n", items_added);
+        PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS, "items: %d", items_added);
     }
 
     out->status = GENERATE_STATUS_SUCCESS;
@@ -204,7 +203,8 @@ GenerateStatus pipeline_run(const DungeonConfig *cfg, PipelineResult *out) {
 
         post_placement_failures++;
         attempt.stats.post_placement_failures = post_placement_failures;
-        fprintf(stderr, "[cgen] post-placement validation failed, retrying with next seed\n");
+        PROC_GEN_LOG(PROC_GEN_LOG_VALIDATION,
+                     "post-placement validation failed, retrying with next seed");
         if (post_placement_failures >= max_attempts) {
             attempt.stats.status = GENERATE_STATUS_POST_PLACEMENT_MAX_ATTEMPTS;
             attempt.status = GENERATE_STATUS_POST_PLACEMENT_MAX_ATTEMPTS;
@@ -240,12 +240,20 @@ GenerateStatus pipeline_generate_tmx(const DungeonConfig *cfg, const char *seed_
                      out->stats.post_generation_failures,
                      out->stats.post_structural_failures,
                      out->stats.post_placement_failures);
-    if (n < 0) { plog("seed log format failed"); out->status = GENERATE_STATUS_INTERNAL_ERROR; return out->status; }
+    if (n < 0) {
+        PROC_GEN_LOG(PROC_GEN_LOG_EXPORT, "seed log format failed");
+        out->status = GENERATE_STATUS_INTERNAL_ERROR;
+        return out->status;
+    }
 
-    plog("building TMX");
+    PROC_GEN_LOG(PROC_GEN_LOG_EXPORT, "building TMX");
     char *tmx = dungeon_to_tmx(&out->dungeon, &out->areas, logbuf, cfg,
                                &out->placement, &out->decorations);
-    if (!tmx) { plog("Failed to build TMX."); out->status = GENERATE_STATUS_TMX_EXPORT_FAILED; return out->status; }
+    if (!tmx) {
+        PROC_GEN_LOG(PROC_GEN_LOG_EXPORT, "Failed to build TMX.");
+        out->status = GENERATE_STATUS_TMX_EXPORT_FAILED;
+        return out->status;
+    }
     out->tmx = tmx;
     out->tmx_len = strlen(tmx);
     out->status = GENERATE_STATUS_SUCCESS;

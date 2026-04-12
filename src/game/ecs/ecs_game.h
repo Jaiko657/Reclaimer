@@ -51,6 +51,7 @@ typedef enum {
     ROLE_DRONE,
     ROLE_THIEF,
     ROLE_MECH,
+    ROLE_GUARD,
 } role_t;
 
 typedef enum {
@@ -88,6 +89,8 @@ typedef enum {
     AI_TASK_MECH_SEARCH_REPORT,
     AI_TASK_MECH_ENGAGING,
     AI_TASK_MECH_RETURN_HOME,
+
+    AI_TASK_GUARD_ENGAGING,
 } ai_task_type_t;
 
 typedef enum {
@@ -246,11 +249,18 @@ typedef struct {
     bool             has_report;
 } role_mech_transient_t;
 
+/* Guard role is a test-only chaser: wanders via shared PATROL, engages player
+   on sight, never attacks. No mission state needed across task transitions. */
+typedef struct {
+    char _unused;
+} role_guard_transient_t;
+
 typedef union {
     role_player_transient_t player;
     role_drone_transient_t drone;
     role_thief_transient_t thief;
     role_mech_transient_t  mech;
+    role_guard_transient_t guard;
 } role_transient_t;
 
 typedef struct {
@@ -463,6 +473,12 @@ typedef struct {
     bool arrived_home;       /* execution sets true within arrival radius */
 } ai_task_mech_return_home_t;
 
+typedef struct {
+    ai_task_type_t type;          /* AI_TASK_GUARD_ENGAGING */
+    location_point_t target_loc;  /* updated each frame from facts.sight */
+    bool lost_track;              /* execution sets when arrived at last_seen with no sight */
+} ai_task_guard_engaging_t;
+
 typedef union {
     ai_task_type_t type; /* overlap field for quick switch */
     ai_task_patrol_t patrol;
@@ -483,6 +499,7 @@ typedef union {
     ai_task_mech_search_report_t mech_search_report;
     ai_task_mech_engaging_t mech_engaging;
     ai_task_mech_return_home_t mech_return_home;
+    ai_task_guard_engaging_t guard_engaging;
 } cmp_ai_task_t;
 
 #define PERCEPTION_INBOX_CAP  32

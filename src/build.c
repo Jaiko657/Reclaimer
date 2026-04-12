@@ -192,6 +192,64 @@ static bool is_legacy_backend_file(const char *name)
         || cstr_ends_with(name, "_sdl.c");
 }
 
+typedef struct {
+    const char **items;
+    size_t count;
+} stub_list_t;
+
+static int stub_cmp(const void *a, const void *b)
+{
+    const char *sa = *(const char *const *)a;
+    const char *sb = *(const char *const *)b;
+    return strcmp(sa, sb);
+}
+
+static bool stub_list_contains(const stub_list_t *stubs, const char *feature)
+{
+    for (size_t i = 0; i < stubs->count; ++i) {
+        if (strcmp(stubs->items[i], feature) == 0) return true;
+    }
+    return false;
+}
+
+/* Returns true if the file should be excluded based on stub selection.
+ *
+ * Default rule: any *_stub.c is excluded.
+ * For each --stub <feature>: include <feature>_stub.c, exclude <feature>.c. */
+static bool stub_excludes_file(const char *name, const stub_list_t *stubs)
+{
+    if (cstr_ends_with(name, "_stub.c")) {
+        size_t name_len = strlen(name);
+        size_t suf_len = strlen("_stub.c");
+        for (size_t i = 0; i < stubs->count; ++i) {
+            const char *feat = stubs->items[i];
+            size_t feat_len = strlen(feat);
+            if (feat_len + suf_len == name_len
+                && memcmp(name, feat, feat_len) == 0
+                && memcmp(name + feat_len, "_stub.c", suf_len) == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    if (cstr_ends_with(name, ".c")) {
+        size_t name_len = strlen(name);
+        size_t c_len = strlen(".c");
+        for (size_t i = 0; i < stubs->count; ++i) {
+            const char *feat = stubs->items[i];
+            size_t feat_len = strlen(feat);
+            if (feat_len + c_len == name_len
+                && memcmp(name, feat, feat_len) == 0
+                && memcmp(name + feat_len, ".c", c_len) == 0) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 static void cmd_append_paths(Nob_Cmd *cmd, const Nob_File_Paths *paths)
 {
     for (size_t i = 0; i < paths->count; ++i) {
@@ -258,7 +316,7 @@ static bool gather_backend_sources_recursive(const char *parent, Nob_File_Paths 
     return true;
 }
 
-static bool gather_common_sources_recursive(const char *parent, Nob_File_Paths *out_sources)
+static bool gather_common_sources_recursive(const char *parent, const stub_list_t *stubs, Nob_File_Paths *out_sources, bool *seen_stub_for_feature)
 {
     Nob_File_Paths children = {0};
     if (!nob_read_entire_dir(parent, &children)) return false;
@@ -271,13 +329,29 @@ static bool gather_common_sources_recursive(const char *parent, Nob_File_Paths *
         Nob_File_Type type = nob_get_file_type(full);
         if (type == NOB_FILE_DIRECTORY) {
             if (strcmp(full, "src/backends") == 0) continue;
-            if (!gather_common_sources_recursive(full, out_sources)) return false;
+            if (!gather_common_sources_recursive(full, stubs, out_sources, seen_stub_for_feature)) return false;
             continue;
         }
 
         if (type != NOB_FILE_REGULAR) continue;
         if (!cstr_ends_with(name, ".c")) continue;
         if (is_legacy_backend_file(name)) continue;
+        if (stub_excludes_file(name, stubs)) continue;
+
+        if (cstr_ends_with(name, "_stub.c")) {
+            size_t suf_len = strlen("_stub.c");
+            size_t name_len = strlen(name);
+            for (size_t j = 0; j < stubs->count; ++j) {
+                const char *feat = stubs->items[j];
+                size_t feat_len = strlen(feat);
+                if (feat_len + suf_len == name_len
+                    && memcmp(name, feat, feat_len) == 0
+                    && memcmp(name + feat_len, "_stub.c", suf_len) == 0) {
+                    seen_stub_for_feature[j] = true;
+                    break;
+                }
+            }
+        }
 
         nob_da_append(out_sources, full);
     }
@@ -285,11 +359,32 @@ static bool gather_common_sources_recursive(const char *parent, Nob_File_Paths *
     return true;
 }
 
-static bool gather_common_sources(Nob_File_Paths *out_sources)
+static bool gather_common_sources(const stub_list_t *stubs, Nob_File_Paths *out_sources)
 {
-    if (!gather_common_sources_recursive("src/engine", out_sources)) return false;
-    if (!gather_common_sources_recursive("src/game", out_sources)) return false;
-    return true;
+    bool *seen = NULL;
+    if (stubs->count > 0) {
+        seen = calloc(stubs->count, sizeof(bool));
+        if (!seen) return false;
+    }
+
+    if (!gather_common_sources_recursive("src/engine", stubs, out_sources, seen)) {
+        free(seen);
+        return false;
+    }
+    if (!gather_common_sources_recursive("src/game", stubs, out_sources, seen)) {
+        free(seen);
+        return false;
+    }
+
+    bool ok = true;
+    for (size_t i = 0; i < stubs->count; ++i) {
+        if (!seen[i]) {
+            nob_log(NOB_ERROR, "--stub %s: no matching '*_stub.c' file found in src/engine or src/game", stubs->items[i]);
+            ok = false;
+        }
+    }
+    free(seen);
+    return ok;
 }
 
 static bool validate_backend_modules(const backend_config_t *cfg)
@@ -317,7 +412,21 @@ static const backend_config_t *find_backend_config(build_backend_t id)
     return NULL;
 }
 
-static bool build_backend_target(build_backend_t backend, bool debug_build)
+static const char *stubs_suffix(const stub_list_t *stubs)
+{
+    if (stubs->count == 0) return "";
+
+    Nob_String_Builder sb = {0};
+    nob_sb_append_cstr(&sb, "__stub");
+    for (size_t i = 0; i < stubs->count; ++i) {
+        nob_sb_append_cstr(&sb, "-");
+        nob_sb_append_cstr(&sb, stubs->items[i]);
+    }
+    nob_sb_append_null(&sb);
+    return nob_temp_strdup(sb.items);
+}
+
+static bool build_backend_target(build_backend_t backend, bool debug_build, const stub_list_t *stubs)
 {
     const backend_config_t *cfg = find_backend_config(backend);
     if (!cfg) {
@@ -331,12 +440,13 @@ static bool build_backend_target(build_backend_t backend, bool debug_build)
     Nob_File_Paths common_sources = {0};
 
     if (!gather_backend_sources_recursive(cfg->source_root, &backend_sources)) return false;
-    if (!gather_common_sources(&common_sources)) return false;
+    if (!gather_common_sources(stubs, &common_sources)) return false;
 
     bool effective_debug = cfg->force_debug ? true : debug_build;
+    const char *suffix = stubs_suffix(stubs);
     const char *target_name = cfg->force_debug
-        ? cfg->target_base
-        : (debug_build ? nob_temp_sprintf("%s_debug", cfg->target_base) : cfg->target_base);
+        ? nob_temp_sprintf("%s%s", cfg->target_base, suffix)
+        : (debug_build ? nob_temp_sprintf("%s_debug%s", cfg->target_base, suffix) : nob_temp_sprintf("%s%s", cfg->target_base, suffix));
 
     Nob_Cmd cmd = {0};
     nob_cmd_append(&cmd, "gcc");
@@ -459,6 +569,9 @@ int main(int argc, char **argv)
     bool debug_build = false;
     bool do_docs = false;
 
+    const char *stub_storage[32];
+    stub_list_t stubs = { .items = stub_storage, .count = 0 };
+
     for (int i = 1; i < argc; ++i) {
         Nob_String_View arg = nob_sv_from_cstr(argv[i]);
         if (nob_sv_eq(arg, nob_sv_from_cstr("--headless"))) {
@@ -473,7 +586,24 @@ int main(int argc, char **argv)
             debug_build = true;
         } else if (nob_sv_eq(arg, nob_sv_from_cstr("--release"))) {
             debug_build = false;
+        } else if (nob_sv_eq(arg, nob_sv_from_cstr("--stub"))) {
+            if (i + 1 >= argc) {
+                nob_log(NOB_ERROR, "--stub requires a feature name");
+                return 1;
+            }
+            const char *feature = argv[++i];
+            if (stubs.count >= sizeof(stub_storage) / sizeof(stub_storage[0])) {
+                nob_log(NOB_ERROR, "too many --stub args (max %zu)", sizeof(stub_storage) / sizeof(stub_storage[0]));
+                return 1;
+            }
+            if (!stub_list_contains(&stubs, feature)) {
+                stub_storage[stubs.count++] = feature;
+            }
         }
+    }
+
+    if (stubs.count > 1) {
+        qsort(stub_storage, stubs.count, sizeof(stub_storage[0]), stub_cmp);
     }
 
     if (do_sdl) {
@@ -497,7 +627,7 @@ int main(int argc, char **argv)
     build_backend_t backend = BACKEND_RAYLIB;
     if (do_headless) backend = BACKEND_HEADLESS;
     else if (do_opengl) backend = BACKEND_OPENGL;
-    if (!build_backend_target(backend, debug_build)) return 1;
+    if (!build_backend_target(backend, debug_build, &stubs)) return 1;
 
     return 0;
 }

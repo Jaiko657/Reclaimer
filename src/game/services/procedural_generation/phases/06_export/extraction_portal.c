@@ -1,5 +1,8 @@
 #include "extraction_portal.h"
 
+#include "../05_entities/internal.h"
+
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,9 +17,10 @@
 #define PORTAL_SIDE_CONNECTED_TOP_LEFT 419
 #define PORTAL_SIDE_CONNECTED_TOP_RIGHT 422
 
-#define PREFAB_PORTAL_RETURN "../prefabs/level_portal_return.ent"
+#define PREFAB_PORTAL_RETURN "../prefabs/extraction_zone.ent"
 #define PREFAB_PLAYER "../prefabs/player.ent"
 #define PREFAB_TARDAS "../prefabs/tardas.ent"
+#define PREFAB_DOOR "../prefabs/door.ent"
 
 typedef struct {
     int col;
@@ -247,18 +251,37 @@ static bool emit_portal_entities(Placement *placement, const PortalPlacement *p)
     double spawn_x = (double)((p->col + 1) * 32 + 8);
     double spawn_y = (double)((p->row - 1) * 32 + 12);
 
-    if (!portal_reserve_entities(placement, 3)) return false;
+    if (!portal_reserve_entities(placement, 4)) return false;
     PlacedEntity *portal = portal_push_entity(placement);
+    PlacedEntity *door   = portal_push_entity(placement);
     PlacedEntity *player = portal_push_entity(placement);
     PlacedEntity *tardas = portal_push_entity(placement);
-    if (!portal || !player || !tardas) return false;
+    if (!portal || !door || !player || !tardas) return false;
 
-    copy_str(portal->name, sizeof(portal->name), "load_map_portal");
+    copy_str(portal->name, sizeof(portal->name), "extraction_zone");
     copy_str(portal->prefab, sizeof(portal->prefab), PREFAB_PORTAL_RETURN);
     portal->x = (double)((p->col + 1) * 32);
     portal->y = (double)((p->row + 1) * 32);
     portal->w = 64;
     portal->h = 32;
+
+    /* Locked extraction door, one tile north of the zone, covering the two
+       inner tiles of the portal arch. door_tiles must list the (col,row) of
+       every tile cell the door overlays so the door system can animate them. */
+    copy_str(door->name, sizeof(door->name), "extraction_door");
+    copy_str(door->prefab, sizeof(door->prefab), PREFAB_DOOR);
+    door->x = (double)((p->col + 1) * 32);
+    door->y = (double)(p->row * 32);
+    door->w = 64;
+    door->h = 32;
+
+    char door_tiles_buf[32];
+    snprintf(door_tiles_buf, sizeof(door_tiles_buf), "%d,%d;%d,%d",
+             p->col + 1, p->row, p->col + 2, p->row);
+    entity_add_prop_string(door, "animationtype", "proximity-door");
+    entity_add_prop_string(door, "door_tiles", door_tiles_buf);
+    entity_add_prop_string(door, "locked", "true");
+    entity_add_prop_int(door, "proximity_radius", 8);
 
     copy_str(player->name, sizeof(player->name), "player");
     copy_str(player->prefab, sizeof(player->prefab), PREFAB_PLAYER);

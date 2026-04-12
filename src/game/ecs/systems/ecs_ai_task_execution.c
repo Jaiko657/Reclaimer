@@ -317,6 +317,9 @@ void sys_ai_task_execution(float dt)
             case ROLE_MECH:
                 ai_task_execution_mech_tick(idx, dt);
                 break;
+            case ROLE_GUARD:
+                ai_task_execution_guard_tick(idx, dt);
+                break;
             default:
                 break;
         }

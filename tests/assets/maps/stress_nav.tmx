@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="10" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="35">
+ <tileset firstgid="1" source="../tilesets/textures.tsx"/>
+ <tileset firstgid="852" source="../tilesets/props.tsx"/>
+ <layer id="1" name="background" width="10" height="18">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="walls" width="10" height="18">
+  <properties>
+   <property name="collision" value="true"/>
+  </properties>
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+3,6,6,6,6,6,6,6,6,9,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+373,6,6,6,6,6,6,6,6,379,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="Areas">
+  <object id="1" x="0" y="192" width="320" height="288">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="entities">
+  <object id="14" name="player" x="215.727" y="412.596" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/player.ent"/>
+   </properties>
+  </object>
+  <object id="20" name="guard" x="165.833" y="234.167" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/enemy_guard.ent"/>
+   </properties>
+  </object>
+  <object id="24" name="pipe_segment" x="158.105" y="330.354" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pipe_segment.ent"/>
+   </properties>
+  </object>
+  <object id="25" name="cable_bundle" x="198.104" y="275.021" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_cable_bundle.ent"/>
+   </properties>
+  </object>
+  <object id="26" name="pen_piece" x="120.438" y="277.687" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pen_piece.ent"/>
+   </properties>
+  </object>
+  <object id="27" name="broken_screen" x="82.1048" y="339.021" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_broken_screen.ent"/>
+   </properties>
+  </object>
+  <object id="28" name="casing_fragment" x="59.1045" y="280.021" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_casing_fragment.ent"/>
+   </properties>
+  </object>
+  <object id="29" name="plastic_bottle" x="241.229" y="325.313" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_plastic_bottle.ent"/>
+   </properties>
+  </object>
+  <object id="31" name="pipe_segment" x="147.605" y="372.667" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pipe_segment.ent"/>
+   </properties>
+  </object>
+  <object id="32" name="pen_piece" x="109.938" y="320" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pen_piece.ent"/>
+   </properties>
+  </object>
+  <object id="33" name="casing_fragment" x="48.6044" y="322.334" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_casing_fragment.ent"/>
+   </properties>
+  </object>
+  <object id="34" name="plastic_bottle" x="230.729" y="367.626" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_plastic_bottle.ent"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

@@ -9,19 +9,17 @@
 
 #include "internal.h"
 #include "../02_structural/structural.h"
+#include "../../proc_gen_debug.h"
 
-// in the environment; used to pinpoint which structural pass first diverges
 static void trace_grid(const char *label, const Dungeon *d) {
-    static int enabled = -1;
-    if (enabled < 0) enabled = getenv("DUNGEON_TRACE") != NULL;
-    if (!enabled) return;
+    if (!proc_gen_log_get_category(PROC_GEN_LOG_STRUCTURAL)) return;
     uint32_t h = 0x811c9dc5u;
     int n = d->grid.width * d->grid.height;
     for (int i = 0; i < n; ++i) {
         h ^= (uint32_t)(d->grid.cells[i] & 0xff);
         h = (uint32_t)(h * 0x01000193u);
     }
-    fprintf(stderr, "[trace] %s grid=%08x\n", label, h);
+    PROC_GEN_LOG(PROC_GEN_LOG_STRUCTURAL, "trace %s grid=%08x", label, h);
 }
 
 // Private stats block; exposed via dungeon_get_last_seed_fix_stats() so the
@@ -77,14 +75,14 @@ GenerateStatus dungeon_regenerate(Dungeon *d, const DungeonConfig *base_cfg,
         base_cfg->seed_fix_max_attempts > 0 ? base_cfg->seed_fix_max_attempts : 500;
 
     for (int attempt = 0; attempt < max_attempts; ++attempt) {
-        fprintf(stderr, "[cgen] attempt %d seed=%u\n", attempt, numeric_seed);
+        PROC_GEN_LOG(PROC_GEN_LOG_GENERATION, "attempt %d seed=%u", attempt, numeric_seed);
         dungeon_free(d);
         cfg.seed = numeric_seed;
         if (!dungeon_generate(d, &cfg)) {
-            fprintf(stderr, "[cgen] dungeon_generate failed\n");
+            PROC_GEN_LOG(PROC_GEN_LOG_GENERATION, "dungeon_generate failed");
             return GENERATE_STATUS_INTERNAL_ERROR;
         }
-        fprintf(stderr, "[cgen] dungeon_generate ok\n");
+        PROC_GEN_LOG(PROC_GEN_LOG_GENERATION, "dungeon_generate ok");
 
         // Post-generation validation: try in-place repath repair before rerolling the seed.
         if (cfg.seed_fix_post_generation && dungeon_has_corner_exit_rooms(d)) {
@@ -92,13 +90,15 @@ GenerateStatus dungeon_regenerate(Dungeon *d, const DungeonConfig *base_cfg,
                 dungeon_try_repair_corner_exits_by_repath(d, &cfg, 8) &&
                 !dungeon_has_corner_exit_rooms(d);
             if (!repaired) {
-                fprintf(stderr, "[cgen] post-generation validation failed after repair (corner exits)\n");
+                PROC_GEN_LOG(PROC_GEN_LOG_VALIDATION,
+                             "post-generation validation failed after repair (corner exits)");
                 post_generation_failures++;
                 last_failure_status = GENERATE_STATUS_POST_GENERATION_MAX_ATTEMPTS;
                 numeric_seed += 1;
                 continue;
             }
-            fprintf(stderr, "[cgen] post-generation validation repaired in-place\n");
+            PROC_GEN_LOG(PROC_GEN_LOG_VALIDATION,
+                         "post-generation validation repaired in-place");
         }
 
         trace_grid("structural:start", d);
@@ -126,7 +126,8 @@ GenerateStatus dungeon_regenerate(Dungeon *d, const DungeonConfig *base_cfg,
 
         if (cfg.seed_fix_post_structural &&
             (dungeon_has_corner_exit_rooms(d) || dungeon_has_invalid_hallway_components(d))) {
-            fprintf(stderr, "[cgen] post-structural validation failed, retrying with next seed\n");
+            PROC_GEN_LOG(PROC_GEN_LOG_VALIDATION,
+                         "post-structural validation failed, retrying with next seed");
             post_structural_failures++;
             last_failure_status = GENERATE_STATUS_POST_STRUCTURAL_MAX_ATTEMPTS;
             numeric_seed += 1;
@@ -142,7 +143,7 @@ GenerateStatus dungeon_regenerate(Dungeon *d, const DungeonConfig *base_cfg,
         return GENERATE_STATUS_SUCCESS;
     }
 
-    fprintf(stderr, "[cgen] seed-fix exhausted %d attempts\n", max_attempts);
+    PROC_GEN_LOG(PROC_GEN_LOG_GENERATION, "seed-fix exhausted %d attempts", max_attempts);
     if (out_effective_seed) *out_effective_seed = numeric_seed;
     if (last_failure_status == GENERATE_STATUS_SUCCESS) {
         last_failure_status = GENERATE_STATUS_INTERNAL_ERROR;

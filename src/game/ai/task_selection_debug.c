@@ -32,6 +32,7 @@ const char* task_selection_task_name(ai_task_type_t task)
         case AI_TASK_MECH_SEARCH_REPORT:return "MECH_SEARCH_REPORT";
         case AI_TASK_MECH_ENGAGING:     return "MECH_ENGAGING";
         case AI_TASK_MECH_RETURN_HOME:  return "MECH_RETURN_HOME";
+        case AI_TASK_GUARD_ENGAGING:    return "GUARD_ENGAGING";
         default:                     return "UNKNOWN";
     }
 }

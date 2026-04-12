@@ -22,7 +22,8 @@ extern "C" {
 #endif
 
 // Full artefact bundle produced by pipeline_run(). When tmx==NULL, TMX
-// generation was not requested or failed — see the generator log on stderr.
+// generation was not requested or failed — enable proc_gen_log via the
+// debug command (`set proc_gen_log all 1`) for diagnostics.
 typedef struct {
     Dungeon dungeon;
     Areas areas;

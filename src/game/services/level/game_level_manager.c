@@ -240,6 +240,15 @@ static void game_level_manager_begin_transition(level_transition_request_t trans
         LEVEL_TRANSITION_FADE_OUT_SEC + LEVEL_TRANSITION_LOAD_SCREEN_SEC;
     g_lm.waiting_for_ready = false;
     visibility_fade_out(LEVEL_TRANSITION_FADE_OUT_SEC);
+
+    /* Advance the prefetch horizon at the moment the transition starts so
+       generation of the level beyond the destination overlaps with the
+       cosmetic load screen instead of running serially after the destination
+       map is loaded. consume() is idempotent and the call at the end of
+       go_to_next_level() remains as a defensive backstop. */
+    if (transition == LEVEL_TRANSITION_GO_NEXT && g_lm.run_active) {
+        map_gen_manager_consume(g_lm.current_level + 1);
+    }
 }
 
 static void game_level_manager_finish_transition(void)

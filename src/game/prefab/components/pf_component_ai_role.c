@@ -26,6 +26,10 @@ static bool parse_role(const char* role_str, role_t* out_role)
         *out_role = ROLE_MECH;
         return true;
     }
+    if (strcmp(role_str, "guard") == 0) {
+        *out_role = ROLE_GUARD;
+        return true;
+    }
     return false;
 }
 
@@ -42,7 +46,7 @@ bool pf_component_role_build(const prefab_component_t* comp, const pf_override_c
     const char* role_str = pf_combined_value(comp, ovr, "role");
     if (!parse_role(role_str, &out_role->role)) {
         LOGC(LOGCAT_PREFAB, LOG_LVL_ERROR,
-             "ROLE: missing or invalid role '%s' (valid: player, drone, thief, mech)",
+             "ROLE: missing or invalid role '%s' (valid: player, drone, thief, mech, guard)",
              role_str ? role_str : "");
         return false;
     }
