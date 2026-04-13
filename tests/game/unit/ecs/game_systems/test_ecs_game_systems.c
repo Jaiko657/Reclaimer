@@ -83,7 +83,7 @@ void test_storage_deposit_processes_success_and_skips_invalid_pairs(void)
     ecs_entity_t not_storage = make_entity(14, 0);
     ecs_entity_t not_resource = make_entity(15, CMP_MASK(CMP_LIFTABLE));
 
-    cmp_resource_type[11] = RESOURCE_TYPE_METAL;
+    cmp_resource_type[11] = RESOURCE_TYPE_FERUS;
     cmp_liftable[11].just_dropped = true;
     cmp_liftable[12].state = GRAV_GUN_STATE_HELD;
     cmp_liftable[12].just_dropped = true;
@@ -101,7 +101,7 @@ void test_storage_deposit_processes_success_and_skips_invalid_pairs(void)
 
     TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_calls());
     TEST_ASSERT_EQUAL_UINT32(storage.idx, ecs_game_systems_stub_storage_add_last_entity().idx);
-    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_METAL, ecs_game_systems_stub_storage_add_last_type());
+    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, ecs_game_systems_stub_storage_add_last_type());
     TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_last_count());
     TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_destroy_calls());
     TEST_ASSERT_EQUAL_UINT32(resource.idx, ecs_game_systems_stub_destroy_last_entity().idx);
@@ -154,7 +154,7 @@ void test_unloader_refreshes_unpacker_and_spawns_resource_from_unpacker_position
     cmp_unpacker[32].ready = false;
     cmp_unpacker[32].spawned_entity = (ecs_entity_t){ .idx = 99, .gen = 1 };
 
-    ecs_game_systems_stub_set_storage_take_result(true, RESOURCE_TYPE_METAL);
+    ecs_game_systems_stub_set_storage_take_result(true, RESOURCE_TYPE_FERUS);
     ecs_game_systems_stub_set_spawn_result(spawned);
     ecs_game_systems_stub_add_prox_pair(unloader, storage);
 
@@ -210,12 +210,12 @@ void test_recycler_moves_matching_resource_into_bin_and_uses_fallback_storage(vo
                                                 CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY) | CMP_MASK(CMP_VEL));
     ecs_entity_t player_storage = make_entity(52, CMP_MASK(CMP_STORAGE));
 
-    cmp_recycle_bin[50].type = RESOURCE_TYPE_METAL;
+    cmp_recycle_bin[50].type = RESOURCE_TYPE_FERUS;
     cmp_recycle_bin[50].storage = ecs_null();
     cmp_pos[50] = (cmp_position_t){ .x = 100.0f, .y = 200.0f };
     cmp_col[50] = (cmp_collider_t){ .hx = 10.0f, .hy = 8.0f };
 
-    cmp_resource_type[51] = RESOURCE_TYPE_METAL;
+    cmp_resource_type[51] = RESOURCE_TYPE_FERUS;
     cmp_liftable[51].just_dropped = true;
     cmp_col[51] = (cmp_collider_t){ .hx = 1.0f, .hy = 2.0f };
     cmp_vel[51] = (cmp_velocity_t){ .x = 5.0f, .y = -4.0f };
@@ -227,7 +227,7 @@ void test_recycler_moves_matching_resource_into_bin_and_uses_fallback_storage(vo
 
     TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_calls());
     TEST_ASSERT_EQUAL_UINT32(player_storage.idx, ecs_game_systems_stub_storage_add_last_entity().idx);
-    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_METAL, ecs_game_systems_stub_storage_add_last_type());
+    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, ecs_game_systems_stub_storage_add_last_type());
     TEST_ASSERT_EQUAL_FLOAT(100.0f, cmp_pos[51].x);
     TEST_ASSERT_EQUAL_FLOAT(194.0f, cmp_pos[51].y);
     TEST_ASSERT_TRUE(cmp_liftable[51].recycle_active);
@@ -247,7 +247,7 @@ void test_recycler_rejects_wrong_material_and_missing_storage(void)
     ecs_entity_t wrong = make_entity(61, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
     ecs_entity_t missing_storage = make_entity(62, 0);
 
-    cmp_recycle_bin[60].type = RESOURCE_TYPE_METAL;
+    cmp_recycle_bin[60].type = RESOURCE_TYPE_FERUS;
     cmp_recycle_bin[60].storage = missing_storage;
     cmp_resource_type[61] = RESOURCE_TYPE_PLASTIC;
     cmp_liftable[61].just_dropped = true;

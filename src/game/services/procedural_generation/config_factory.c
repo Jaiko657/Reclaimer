@@ -56,6 +56,7 @@ DungeonConfig config_factory_base_config(void) {
         .max_thieves = 0,
         .max_drones = 1,
         .drone_min_tile_distance = 8,
+        .max_objectives = 1,
 
         .seed_fix_post_generation = true,
         .seed_fix_post_structural = true,
@@ -98,6 +99,13 @@ DungeonConfig config_factory_config_for_level(int level) {
     // intro_limited_drones: levels 1-6, after=stop.
     if (clamped_level >= 1 && clamped_level <= 6) {
         cfg.max_drones = 1;
+    }
+
+    // objective_ramp: levels 1-5 stay at 1; ramp 1->5 across levels 5-20.
+    if (clamped_level >= 5) {
+        int effective_level = clamp_int(clamped_level, 5, 20);
+        int value = 1 + ((effective_level - 5) * 4) / 15;
+        cfg.max_objectives = clamp_int(value, 1, 5);
     }
 
     // unlock_thieves: levels 4-10, after=hold.

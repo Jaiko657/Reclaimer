@@ -123,6 +123,7 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
         .max_thieves = cfg->max_thieves,
         .drone_pairs = cfg->max_drones,
         .drone_min_tile_distance = cfg->drone_min_tile_distance,
+        .max_objectives = cfg->max_objectives,
     };
     PROC_GEN_LOG(PROC_GEN_LOG_ENTITIES, "placing entities");
     if (!place_entities(&out->dungeon, &out->areas, &popts, &out->placement)) {
@@ -142,9 +143,10 @@ static GenerateStatus pipeline_run_once(const DungeonConfig *cfg, PipelineResult
         }
     }
     PROC_GEN_LOG(PROC_GEN_LOG_ENTITIES,
-                 "placement: entities=%d mech=%d thieves=%d drones=%d",
+                 "placement: entities=%d mech=%d thieves=%d drones=%d objectives=%d",
                  out->placement.entity_count, out->placement.mech_placed,
-                 out->placement.thief_count, out->placement.drone_pairs);
+                 out->placement.thief_count, out->placement.drone_pairs,
+                 out->placement.objective_count);
 
     if (cfg->place_struts) {
         PROC_GEN_LOG(PROC_GEN_LOG_DECORATIONS, "placing struts");

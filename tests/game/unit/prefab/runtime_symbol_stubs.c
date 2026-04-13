@@ -110,7 +110,7 @@ cmp_security_system_t cmp_security_system[ECS_MAX_ENTITIES];
 const char* resource_type_to_string(resource_type_t type)
 {
     switch (type) {
-        case RESOURCE_TYPE_METAL: return "metal";
+        case RESOURCE_TYPE_FERUS: return "metal";
         case RESOURCE_TYPE_PLASTIC:
         default: return "plastic";
     }
@@ -120,7 +120,7 @@ bool resource_type_from_string(const char* s, resource_type_t* out)
 {
     if (!out) return false;
     if (s && (s[0] == 'm' || s[0] == 'M')) {
-        *out = RESOURCE_TYPE_METAL;
+        *out = RESOURCE_TYPE_FERUS;
         return true;
     }
     *out = RESOURCE_TYPE_PLASTIC;

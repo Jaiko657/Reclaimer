@@ -40,6 +40,7 @@ static const char *PROC_GEN_SOURCES[] = {
     "src/game/services/procedural_generation/phases/05_entities/common.c",
     "src/game/services/procedural_generation/phases/05_entities/context.c",
     "src/game/services/procedural_generation/phases/05_entities/drones.c",
+    "src/game/services/procedural_generation/phases/05_entities/heat_exchangers.c",
     "src/game/services/procedural_generation/phases/05_entities/mech.c",
     "src/game/services/procedural_generation/phases/05_entities/placement.c",
     "src/game/services/procedural_generation/phases/05_entities/player.c",

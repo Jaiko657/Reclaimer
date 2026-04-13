@@ -59,6 +59,10 @@ bool place_entities(Dungeon *d, const Areas *areas,
         place_emit_drones(&ctx, &blocked, opts, &rng, security_name, out);
     }
 
+    // Heat-exchanger objectives use the same back-wall search as drones; share
+    // the blocked-cell set so they never claim a tile a drone node took.
+    place_emit_heat_exchangers(&ctx, &blocked, opts, &rng, out);
+
     blocked_free(&blocked);
     place_ctx_free(&ctx);
     return true;

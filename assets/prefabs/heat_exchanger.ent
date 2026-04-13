@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="heat_exchanger">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/heat exchanger.png" src="0,0,32,32" ox="16" oy="29"/>
+  <component type="COL" override="true"/>
+  <component type="NAME">
+    <property name="value" value="heat_exchanger"/>
+  </component>
+</prefab>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="24" height="16" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="130">
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="24" height="16" tilewidth="32" tileheight="32" infinite="1" nextlayerid="10" nextobjectid="136">
  <tileset firstgid="1" source="../tilesets/textures.tsx"/>
  <tileset firstgid="852" source="../tilesets/props.tsx"/>
  <layer id="1" name="background" width="24" height="16">
@@ -150,14 +150,9 @@
     <property name="entityprefab" value="../prefabs/player.ent"/>
    </properties>
   </object>
-  <object id="55" name="tardas" x="130" y="138" width="30" height="14">
+  <object id="55" name="tardas" x="198.333" y="291.667" width="30" height="14">
    <properties>
     <property name="entityprefab" value="../prefabs/tardas.ent"/>
-   </properties>
-  </object>
-  <object id="56" name="plastic" x="234.667" y="111" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/material_plastic.ent"/>
    </properties>
   </object>
   <object id="58" name="gravity_gun" x="74" y="120" width="14" height="7">
@@ -165,32 +160,12 @@
     <property name="entityprefab" value="../prefabs/gravity_gun.ent"/>
    </properties>
   </object>
-  <object id="61" name="bio" x="254.333" y="110.667" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/material_bio.ent"/>
-   </properties>
-  </object>
-  <object id="62" name="glass" x="215.667" y="111" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/material_glass.ent"/>
-   </properties>
-  </object>
-  <object id="64" name="metal" x="190.667" y="111" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/material_ferus.ent"/>
-   </properties>
-  </object>
-  <object id="66" name="copper" x="172" y="112" width="16" height="16">
-   <properties>
-    <property name="entityprefab" value="../prefabs/material_nonferus.ent"/>
-   </properties>
-  </object>
   <object id="70" name="gravity_gun_charger" x="74" y="159" width="14" height="7">
    <properties>
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="75" name="refinery" x="368.667" y="216" width="32" height="32">
+  <object id="75" name="refinery" x="352" y="216" width="32" height="32">
    <properties>
     <property name="entityprefab" value="../prefabs/refiner.ent"/>
    </properties>
@@ -247,8 +222,38 @@
     <property name="recyclebintype" value="bio"/>
    </properties>
   </object>
+  <object id="130" name="pipe_segment" x="290.167" y="265.312" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pipe_segment.ent"/>
+   </properties>
+  </object>
+  <object id="131" name="cable_bundle" x="309.833" y="264.98" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_cable_bundle.ent"/>
+   </properties>
+  </object>
+  <object id="132" name="pen_piece" x="271.167" y="265.312" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_pen_piece.ent"/>
+   </properties>
+  </object>
+  <object id="133" name="broken_screen" x="246.167" y="265.312" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_broken_screen.ent"/>
+   </properties>
+  </object>
+  <object id="134" name="casing_fragment" x="227.5" y="266.312" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_casing_fragment.ent"/>
+   </properties>
+  </object>
+  <object id="135" name="plastic_bottle" x="309.291" y="285.02" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_plastic_bottle.ent"/>
+   </properties>
+  </object>
  </objectgroup>
- <objectgroup id="9" name="Areas">
+ <objectgroup id="9" name="Areas" visible="0">
   <object id="98" x="320" y="224" width="241" height="160">
    <properties>
     <property name="AreaType" value="room"/>

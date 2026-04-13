@@ -82,6 +82,8 @@ typedef struct {
     // Max drone+security_node pairs.
     int max_drones;
     int drone_min_tile_distance;
+    // Max heat_exchanger objective entities placed on empty back walls.
+    int max_objectives;
 
     // Seed fix behaviour
     bool seed_fix_post_generation;

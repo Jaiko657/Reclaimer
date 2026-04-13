@@ -32,6 +32,7 @@ extern "C" {
 #define PREFAB_SECURITY_SYSTEM "../prefabs/security_system.ent"
 #define PREFAB_DRONE           "../prefabs/enemy_drone.ent"
 #define PREFAB_SECURITY_NODE   "../prefabs/security_node.ent"
+#define PREFAB_HEAT_EXCHANGER  "../prefabs/heat_exchanger.ent"
 
 // --- Shared tile/run helpers ---
 
@@ -138,6 +139,13 @@ bool place_emit_security(const PlaceCtx *ctx, const MechSpot *mech,
 void place_emit_drones(const PlaceCtx *ctx, BlockedCells *blocked,
                        const PlacementOpts *opts, PlacementRng *rng,
                        const char *security_system_name, Placement *out);
+
+// heat_exchangers.c: spawn up to `max_objectives` heat-exchanger entities on
+// empty north walls, sharing the same blocked-cell set as drones so spots
+// never overlap. No gameplay system consumes these yet.
+void place_emit_heat_exchangers(const PlaceCtx *ctx, BlockedCells *blocked,
+                                const PlacementOpts *opts, PlacementRng *rng,
+                                Placement *out);
 
 // thieves.c: one thief per deadend room, sorted by distance from start.
 void place_emit_thieves(const PlaceCtx *ctx, PlacementRng *rng,

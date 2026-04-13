@@ -71,6 +71,7 @@ typedef struct {
     bool mech_placed;
     bool security_placed;
     int drone_pairs;
+    int objective_count;
     bool player_placed;
 } Placement;
 
@@ -81,6 +82,7 @@ typedef struct {
     int max_thieves;
     int drone_pairs;
     int drone_min_tile_distance;
+    int max_objectives;
 } PlacementOpts;
 
 // Runs the full placement pipeline. `dungeon` must already have tiled layers

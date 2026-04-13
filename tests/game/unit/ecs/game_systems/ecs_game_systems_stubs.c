@@ -45,6 +45,7 @@ cmp_door_t cmp_door[ECS_MAX_ENTITIES];
 cmp_unloader_t cmp_unloader[ECS_MAX_ENTITIES];
 cmp_unpacker_t cmp_unpacker[ECS_MAX_ENTITIES];
 resource_type_t cmp_resource_type[ECS_MAX_ENTITIES];
+item_type_t cmp_item_type[ECS_MAX_ENTITIES];
 cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
 cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
@@ -71,6 +72,7 @@ ecs_component_t CMP_SECURITY_NODE = 19;
 ecs_component_t CMP_MECH_ACTION = 20;
 ecs_component_t CMP_TARDAS = 21;
 ecs_component_t CMP_RESOURCE = 22;
+ecs_component_t CMP_ITEM = 37;
 ecs_component_t CMP_STORAGE = 23;
 ecs_component_t CMP_RECYCLE_BIN = 24;
 ecs_component_t CMP_LIFTABLE = 25;
@@ -579,8 +581,11 @@ bool cmp_resource_get_type(ecs_entity_t e, resource_type_t *out_type)
 const char *resource_type_to_string(resource_type_t type)
 {
     switch (type) {
+        case RESOURCE_TYPE_FERUS: return "Ferus";
+        case RESOURCE_TYPE_NON_FERUS: return "NonFerus";
         case RESOURCE_TYPE_PLASTIC: return "Plastic";
-        case RESOURCE_TYPE_METAL: return "Metal";
+        case RESOURCE_TYPE_GLASS: return "Glass";
+        case RESOURCE_TYPE_BIO: return "Bio";
         default: return "Resource";
     }
 }

@@ -4,10 +4,10 @@
 
 #include <stddef.h>
 
-static bool resource_held_for_storage(int idx)
+static bool item_held_for_storage(int idx)
 {
-    // True only for liftable resources currently held by the grav gun (eligible for storage).
-    if ((ecs_mask[idx] & (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE))) return false;
+    // True only for liftable items currently held by the grav gun (eligible for storage).
+    if ((ecs_mask[idx] & (CMP_MASK(CMP_ITEM) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_ITEM) | CMP_MASK(CMP_LIFTABLE))) return false;
     return cmp_liftable[idx].state == GRAV_GUN_STATE_HELD;
 }
 
@@ -79,13 +79,13 @@ static bool billboard_filter_player_targeting(int trigger_idx, int matched_idx, 
     return true;
 }
 
-static bool billboard_filter_resource_targeting(int trigger_idx, int matched_idx, void* data)
+static bool billboard_filter_item_targeting(int trigger_idx, int matched_idx, void* data)
 {
-    // Filter: for non-player triggers, only allow held resources intended for storage.
+    // Filter: for non-player triggers, only allow held items intended for storage.
     (void)data;
     if (trigger_idx < 0 || matched_idx < 0) return false;
     if ((cmp_trigger[trigger_idx].target_mask & CMP_MASK(CMP_ROLE)) != 0) return true;
-    return resource_held_for_storage(matched_idx);
+    return item_held_for_storage(matched_idx);
 }
 
 void ecs_billboards_register_game_filters(void)
@@ -96,5 +96,5 @@ void ecs_billboards_register_game_filters(void)
     ecs_billboards_add_filter(billboard_filter_ignore_held_gun, NULL);
     ecs_billboards_add_filter(billboard_filter_noise_maker_pickupable, NULL);
     ecs_billboards_add_filter(billboard_filter_player_targeting, NULL);
-    ecs_billboards_add_filter(billboard_filter_resource_targeting, NULL);
+    ecs_billboards_add_filter(billboard_filter_item_targeting, NULL);
 }

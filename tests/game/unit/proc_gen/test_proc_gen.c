@@ -109,3 +109,90 @@ void test_proc_gen_level20_seed_ecoreclaimer_is_deterministic(void)
     free(tmx_a);
     free(tmx_b);
 }
+
+void test_proc_gen_different_seeds_produce_different_maps(void)
+{
+    char *tmx_a = NULL;
+    char *tmx_b = NULL;
+    size_t len_a = 0;
+    size_t len_b = 0;
+
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(1, "matthew", &tmx_a, &len_a),
+        "first generation failed");
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(1, "EcoReclaimer", &tmx_b, &len_b),
+        "second generation failed");
+
+    char *hash_a = hash_long_string(tmx_a, len_a);
+    char *hash_b = hash_long_string(tmx_b, len_b);
+
+    TEST_ASSERT_NOT_NULL(hash_a);
+    TEST_ASSERT_NOT_NULL(hash_b);
+    TEST_ASSERT_FALSE_MESSAGE(
+        strcmp(hash_a, hash_b) == 0,
+        "level 1 with seeds 'matthew' and 'EcoReclaimer' produced identical maps");
+
+    free(hash_a);
+    free(hash_b);
+    free(tmx_a);
+    free(tmx_b);
+}
+
+void test_proc_gen_same_seed_different_levels_produce_different_maps(void)
+{
+    char *tmx_a = NULL;
+    char *tmx_b = NULL;
+    size_t len_a = 0;
+    size_t len_b = 0;
+
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(1, "matthew", &tmx_a, &len_a),
+        "level 1 generation failed");
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(20, "matthew", &tmx_b, &len_b),
+        "level 20 generation failed");
+
+    char *hash_a = hash_long_string(tmx_a, len_a);
+    char *hash_b = hash_long_string(tmx_b, len_b);
+
+    TEST_ASSERT_NOT_NULL(hash_a);
+    TEST_ASSERT_NOT_NULL(hash_b);
+    TEST_ASSERT_FALSE_MESSAGE(
+        strcmp(hash_a, hash_b) == 0,
+        "seed 'matthew' produced identical maps for level 1 and level 20");
+
+    free(hash_a);
+    free(hash_b);
+    free(tmx_a);
+    free(tmx_b);
+}
+
+void test_proc_gen_empty_seed_is_deterministic(void)
+{
+    char *tmx_a = NULL;
+    char *tmx_b = NULL;
+    size_t len_a = 0;
+    size_t len_b = 0;
+
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(1, "", &tmx_a, &len_a),
+        "first generation with empty seed failed");
+    TEST_ASSERT_TRUE_MESSAGE(
+        generate_tmx_for_seed_str(1, "", &tmx_b, &len_b),
+        "second generation with empty seed failed");
+
+    char *hash_a = hash_long_string(tmx_a, len_a);
+    char *hash_b = hash_long_string(tmx_b, len_b);
+
+    TEST_ASSERT_NOT_NULL(hash_a);
+    TEST_ASSERT_NOT_NULL(hash_b);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(
+        hash_a, hash_b,
+        "level 1 generation with empty seed is not deterministic");
+
+    free(hash_a);
+    free(hash_b);
+    free(tmx_a);
+    free(tmx_b);
+}

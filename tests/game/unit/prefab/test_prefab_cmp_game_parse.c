@@ -33,11 +33,11 @@ void test_prefab_cmp_game_parse_resource_alias_and_apply(void)
     prefab_component_t comp = make_comp("RESOURCE", props, 1);
     pf_component_resource_t out = {0};
     TEST_ASSERT_TRUE(pf_component_resource_build(&comp, NULL, &out));
-    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_METAL, out.type);
+    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, out.type);
 
     ecs_entity_t e = ecs_create();
     pf_component_resource_ops()->apply(e, &out);
-    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_METAL, cmp_resource_type[ent_index_checked(e)]);
+    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, cmp_resource_type[ent_index_checked(e)]);
 }
 
 void test_prefab_cmp_game_parse_storage_build_and_apply(void)

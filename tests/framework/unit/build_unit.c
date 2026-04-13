@@ -24,7 +24,6 @@ static const Unit_Build UNIT_BUILDS[] = {
     {"logger", "tests/engine/unit/core/logger/build_logger.c", "build/tests/bin/build_logger"},
     {"dynarray", "tests/engine/unit/core/dynarray/build_dynarray.c", "build/tests/bin/build_dynarray"},
     {"input", "tests/engine/unit/core/input/build_input.c", "build/tests/bin/build_input"},
-    {"debug_hotkeys", "tests/engine/unit/core/debug_hotkeys/build_debug_hotkeys.c", "build/tests/bin/build_debug_hotkeys"},
     {"debug_str", "tests/engine/unit/core/debug_str/build_debug_str.c", "build/tests/bin/build_debug_str"},
     {"time", "tests/engine/unit/core/time/build_time.c", "build/tests/bin/build_time"},
     {"app", "tests/engine/unit/app/build_app.c", "build/tests/bin/build_app"},

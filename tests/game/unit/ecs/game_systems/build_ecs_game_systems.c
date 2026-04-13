@@ -95,6 +95,7 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/systems/ecs_mech_action.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_conveyor.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_door_systems.c");
+    nob_da_append(&sources, "src/game/ecs/helpers/ecs_item_helpers.c");
     nob_da_append(&sources, "tests/game/unit/ecs/game_systems/ecs_game_systems_stubs.c");
     nob_da_append(&sources, "tests/game/unit/ecs/game_systems/test_ecs_game_systems.c");
     nob_da_append(&sources, runner_path);
