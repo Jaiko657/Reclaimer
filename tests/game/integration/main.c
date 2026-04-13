@@ -22,6 +22,7 @@ SUITE_DECL(spawn_prefab_tests);
 SUITE_DECL(level_manager_tests);
 SUITE_DECL(security_system_tests);
 SUITE_DECL(mech_tests);
+SUITE_DECL(grav_gun_tests);
 
 #define MAX_SUITE_STUBS 7
 
@@ -47,6 +48,7 @@ static const IntegrationSuite g_suites[] = {
     SUITE(level_manager_tests, "map_gen"), //use stubbed version otherwise might die to gas room etc
     SUITE(security_system_tests),
     SUITE(mech_tests),
+    SUITE(grav_gun_tests),
 };
 
 static const size_t g_suite_count = sizeof(g_suites) / sizeof(g_suites[0]);

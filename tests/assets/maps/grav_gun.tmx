@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.0" orientation="orthogonal" renderorder="right-down" width="10" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="44">
+ <tileset firstgid="1" source="../tilesets/textures.tsx"/>
+ <tileset firstgid="852" source="../tilesets/props.tsx"/>
+ <layer id="1" name="background" width="10" height="18">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+72,72,72,72,72,72,72,72,72,72,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="walls" width="10" height="18">
+  <properties>
+   <property name="collision" value="true"/>
+  </properties>
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+3,6,6,6,6,6,6,6,6,9,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+76,0,0,0,0,0,0,0,0,84,
+373,6,6,6,6,6,6,6,6,379,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="Areas" visible="0">
+  <object id="1" x="0" y="192" width="320" height="288">
+   <properties>
+    <property name="AreaType" value="room"/>
+    <property name="area_id" value="0"/>
+    <property name="distance_from_start" type="int" value="0"/>
+    <property name="door_count" type="int" value="2"/>
+    <property name="importance" type="float" value="1"/>
+    <property name="room_color" value="Blue"/>
+    <property name="room_type" value="start"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="entities">
+  <object id="14" name="player" x="215.727" y="412.596" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/player.ent"/>
+   </properties>
+  </object>
+  <object id="35" name="tardas" x="147.098" y="417.695" width="30" height="14">
+   <properties>
+    <property name="entityprefab" value="../prefabs/tardas.ent"/>
+   </properties>
+  </object>
+  <object id="36" name="gravity_gun" x="221.408" y="371.316" width="14" height="7">
+   <properties>
+    <property name="entityprefab" value="../prefabs/gravity_gun.ent"/>
+   </properties>
+  </object>
+  <object id="37" name="broken_screen" x="99.5058" y="370.567" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_broken_screen.ent"/>
+   </properties>
+  </object>
+  <object id="38" name="casing_fragment" x="152.246" y="368.321" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/item_casing_fragment.ent"/>
+   </properties>
+  </object>
+  <object id="43" name="none-liftable" x="264" y="264.75" width="16" height="16">
+   <properties>
+    <property name="entityprefab" value="../prefabs/ingot_ferus.ent"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>
