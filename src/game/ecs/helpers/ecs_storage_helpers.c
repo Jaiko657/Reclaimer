@@ -1,6 +1,5 @@
 #include "game/ecs/helpers/ecs_storage_helpers.h"
 
-#include "game/ecs/helpers/ecs_player_helpers.h"
 #include "engine/ecs/core/ecs_core.h"
 #include "engine/core/time/time.h" //for random seed
 
@@ -124,28 +123,3 @@ bool ecs_storage_take_random_item(ecs_entity_t e, item_type_t* out_type)
     return false;
 }
 
-ecs_entity_t ecs_storage_find_player(void)
-{
-    ecs_entity_t player = ecs_find_player();
-    int idx = ent_index_checked(player);
-    if (idx < 0) return ecs_null();
-    if ((ecs_mask[idx] & CMP_MASK(CMP_STORAGE)) == 0) return ecs_null();
-    return player;
-}
-
-ecs_entity_t ecs_storage_find_tardas(void)
-{
-    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & (CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE))) != (CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE))) continue;
-        return handle_from_index(i);
-    }
-
-    for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
-        if (!ecs_alive_idx(i)) continue;
-        if ((ecs_mask[i] & CMP_MASK(CMP_STORAGE)) == 0) continue;
-        if (ecs_role_is_player_idx(i)) continue;
-        return handle_from_index(i);
-    }
-    return ecs_null();
-}

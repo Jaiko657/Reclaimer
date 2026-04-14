@@ -23,6 +23,7 @@ SUITE_DECL(level_manager_tests);
 SUITE_DECL(security_system_tests);
 SUITE_DECL(mech_tests);
 SUITE_DECL(grav_gun_tests);
+SUITE_DECL(emp_tests);
 
 #define MAX_SUITE_STUBS 7
 
@@ -49,6 +50,7 @@ static const IntegrationSuite g_suites[] = {
     SUITE(security_system_tests),
     SUITE(mech_tests),
     SUITE(grav_gun_tests),
+    SUITE(emp_tests),
 };
 
 static const size_t g_suite_count = sizeof(g_suites) / sizeof(g_suites[0]);

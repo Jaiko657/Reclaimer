@@ -179,10 +179,14 @@ void place_emit_heat_exchangers(const PlaceCtx *ctx, BlockedCells *blocked,
         placed_count++;
         blocked_add(blocked, spot->wall_idx);
 
+        bool is_solar = placement_rng_next(rng) < 0.5;
+        const char *prefab_path = is_solar ? PREFAB_SOLAR_PANEL : PREFAB_HEAT_EXCHANGER;
+        const char *name_prefix = is_solar ? "solar_panel" : "heat_exchanger";
+
         PlacedEntity *ent = placement_push_entity(out);
         if (ent) {
-            snprintf(ent->name, sizeof(ent->name), "heat_exchanger_room_%d", room_id);
-            snprintf(ent->prefab, sizeof(ent->prefab), "%s", PREFAB_HEAT_EXCHANGER);
+            snprintf(ent->name, sizeof(ent->name), "%s_room_%d", name_prefix, room_id);
+            snprintf(ent->prefab, sizeof(ent->prefab), "%s", prefab_path);
             ent->x = spot->x * 32.0;
             ent->y = spot->y * 32.0;
             ent->w = 32;

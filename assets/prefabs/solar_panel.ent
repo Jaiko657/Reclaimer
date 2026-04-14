@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="solar_panel">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/solar_panel.png" src="0,0,32,32" ox="16" oy="29"/>
+  <component type="COL" override="true"/>
+  <component type="TRIGGER" pad="32" target_mask="ROLE"/>
+  <component type="BILLBOARD" text="Hold E to repair solar panel" y_offset="-24" linger="0" state="inactive"/>
+  <component type="REPAIRABLE_OBJECTIVE">
+    <property name="objective_name" value="solar panel"/>
+  </component>
+  <component type="NAME">
+    <property name="value" value="solar_panel"/>
+  </component>
+</prefab>

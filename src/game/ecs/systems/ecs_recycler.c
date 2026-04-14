@@ -4,6 +4,7 @@
 #include "game/ecs/helpers/ecs_resource_helpers.h"
 #include "engine/ecs/ecs_proximity.h"
 #include "game/ecs/helpers/ecs_storage_helpers.h"
+#include "game/ecs/helpers/ecs_player_helpers.h"
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/services/toast/toast.h"
 
@@ -33,16 +34,11 @@ static void sys_recycle_bins_impl(void)
             continue;
         }
 
-        ecs_entity_t storage_entity = bin->storage;
-        int storage_idx = ent_index_checked(storage_entity);
-        if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_MASK(CMP_STORAGE)) == 0) {
-            storage_entity = ecs_storage_find_player();
-            storage_idx = ent_index_checked(storage_entity);
-            if (storage_idx < 0 || (ecs_mask[storage_idx] & CMP_MASK(CMP_STORAGE)) == 0) continue;
-            bin->storage = storage_entity;
-        }
+        ecs_entity_t player = ecs_find_player();
+        int player_idx = ent_index_checked(player);
+        if (player_idx < 0 || (ecs_mask[player_idx] & CMP_MASK(CMP_STORAGE)) == 0) continue;
 
-        ecs_storage_add_resource(storage_entity, dropped_type, 1);
+        ecs_storage_add_resource(player, dropped_type, 1);
 
         float bin_x = cmp_pos[ia].x;
         float bin_y = cmp_pos[ia].y;

@@ -4,14 +4,23 @@
 
 #include "engine/app/engine_scheduler/engine_scheduler.h"
 #include "engine/core/gfx/gfx.h"
+#include "engine/core/logger/logger.h"
 #include "engine/services/effects/fx_anim_library.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
 #include "game/ecs/systems/ecs_ai_task_internal.h"
+#include "game/ecs/systems/ecs_emp_debug.h"
 #include "game/game_actions.h"
 #include "game/game_fx_ids.h"
 #include "game/game_manager.h"
 #include "game/player_tools.h"
 #include "game/services/navigation/location_point.h"
+
+#if DEBUG_BUILD
+static bool g_emp_log_enabled = false;
+
+void emp_log_set_enabled(bool enabled) { g_emp_log_enabled = enabled; }
+bool emp_log_get_enabled(void)         { return g_emp_log_enabled; }
+#endif
 
 static const float EMP_DISABLE_DURATION_SEC = 5.0f;
 static const float EMP_FLASH_DURATION_SEC = 0.35f;
@@ -70,6 +79,14 @@ static void emp_apply_pulse_at(float x, float y, float radius)
 {
     const float radius2 = radius * radius;
     (void)fx_anim_library_spawn(GAME_FX_EMP_PULSE, (gfx_vec2){ x, y });
+
+#if DEBUG_BUILD
+    if (g_emp_log_enabled) {
+        LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
+             "emp_pulse: x=%.1f y=%.1f radius=%.1f", x, y, radius);
+    }
+#endif
+
     for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
         if (!ecs_alive_idx(i)) continue;
         if ((ecs_mask[i] & (CMP_MASK(CMP_EMPABLE) | CMP_MASK(CMP_POS)))
@@ -88,6 +105,15 @@ static void emp_apply_pulse_at(float x, float y, float radius)
             cmp_empable[i].flash_timer = EMP_FLASH_DURATION_SEC;
         }
         cmp_empable[i].static_fx_timer_sec = 0.0f;
+
+#if DEBUG_BUILD
+        if (g_emp_log_enabled) {
+            ecs_entity_t e = handle_from_index(i);
+            LOGC(LOGCAT_AI, LOG_LVL_DEBUG,
+                 "emp_hit: entity=%u:%u dx=%.1f dy=%.1f disabled=%.2f",
+                 e.idx, e.gen, dx, dy, EMP_DISABLE_DURATION_SEC);
+        }
+#endif
     }
 }
 

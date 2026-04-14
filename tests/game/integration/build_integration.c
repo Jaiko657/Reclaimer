@@ -40,6 +40,7 @@ static bool compile_integration_runner(const char *cc)
         "tests/game/integration/security_system_tests.c",
         "tests/game/integration/mech_tests.c",
         "tests/game/integration/grav_gun_tests.c",
+        "tests/game/integration/emp_tests.c",
         "tests/framework/integration/harness.c",
         "tests/framework/junit/junit_report.c",
         "third_party/Unity/src/unity.c",

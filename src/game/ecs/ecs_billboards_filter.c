@@ -88,6 +88,16 @@ static bool billboard_filter_item_targeting(int trigger_idx, int matched_idx, vo
     return item_held_for_storage(matched_idx);
 }
 
+static bool billboard_filter_repaired_objective(int trigger_idx, int matched_idx, void* data)
+{
+    // Filter: hide the prompt for objectives that have been fixed.
+    (void)matched_idx;
+    (void)data;
+    if (trigger_idx < 0) return true;
+    if ((ecs_mask[trigger_idx] & CMP_MASK(CMP_REPAIRABLE_OBJECTIVE)) == 0) return true;
+    return !cmp_repairable_objective[trigger_idx].fixed;
+}
+
 void ecs_billboards_register_game_filters(void)
 {
     // Register the game-specific billboard filters in evaluation order.
@@ -97,4 +107,5 @@ void ecs_billboards_register_game_filters(void)
     ecs_billboards_add_filter(billboard_filter_noise_maker_pickupable, NULL);
     ecs_billboards_add_filter(billboard_filter_player_targeting, NULL);
     ecs_billboards_add_filter(billboard_filter_item_targeting, NULL);
+    ecs_billboards_add_filter(billboard_filter_repaired_objective, NULL);
 }

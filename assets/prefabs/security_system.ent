@@ -8,6 +8,7 @@
   <component type="SECURITY_SYSTEM">
     <property name="report_forwarding_entity" value="none"/>
   </component>
+  <component type="OBJECTIVE_TRACKER"/>
   <component type="NAME">
     <property name="value" value="security_system"/>
   </component>

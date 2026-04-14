@@ -62,7 +62,7 @@ DungeonConfig config_factory_base_config(void) {
         .seed_fix_post_structural = true,
         .seed_fix_post_placement = true,
         .seed_fix_max_seconds = 0.0,
-        .seed_fix_max_attempts = 700,
+        .seed_fix_max_attempts = 2000,
 
         .seed = 0,
     };
@@ -101,12 +101,9 @@ DungeonConfig config_factory_config_for_level(int level) {
         cfg.max_drones = 1;
     }
 
-    // objective_ramp: levels 1-5 stay at 1; ramp 1->5 across levels 5-20.
-    if (clamped_level >= 5) {
-        int effective_level = clamp_int(clamped_level, 5, 20);
-        int value = 1 + ((effective_level - 5) * 4) / 15;
-        cfg.max_objectives = clamp_int(value, 1, 5);
-    }
+    // objective_ramp: L1-3=1, L4-5=2, L6+ starts at 3 and +1 every 4 levels.
+    if (clamped_level >= 4) cfg.max_objectives = 2;
+    if (clamped_level >= 6) cfg.max_objectives = 3 + (clamped_level - 6) / 4;
 
     // unlock_thieves: levels 4-10, after=hold.
     if (clamped_level >= 4) {

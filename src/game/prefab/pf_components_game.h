@@ -69,6 +69,16 @@ typedef struct {
 bool pf_component_recycle_bin_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_recycle_bin_t* out_recycle_bin);
 
 typedef struct {
+    char objective_name[32];
+} pf_component_repairable_objective_t;
+bool pf_component_repairable_objective_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_repairable_objective_t* out);
+
+typedef struct {
+    int unused;
+} pf_component_objective_tracker_t;
+bool pf_component_objective_tracker_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_objective_tracker_t* out);
+
+typedef struct {
     item_type_t type;
 } pf_component_item_t;
 bool pf_component_item_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_item_t* out_item);
@@ -159,6 +169,8 @@ const pf_component_ops_t* pf_component_opens_door_ops(void);
 const pf_component_ops_t* pf_component_resource_ops(void);
 const pf_component_ops_t* pf_component_storage_ops(void);
 const pf_component_ops_t* pf_component_recycle_bin_ops(void);
+const pf_component_ops_t* pf_component_repairable_objective_ops(void);
+const pf_component_ops_t* pf_component_objective_tracker_ops(void);
 const pf_component_ops_t* pf_component_item_ops(void);
 const pf_component_ops_t* pf_component_item_recycler_ops(void);
 const pf_component_ops_t* pf_component_refiner_ops(void);

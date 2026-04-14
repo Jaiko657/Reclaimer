@@ -196,3 +196,4 @@ void test_proc_gen_empty_seed_is_deterministic(void)
     free(tmx_a);
     free(tmx_b);
 }
+

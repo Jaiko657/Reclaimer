@@ -33,6 +33,7 @@ extern "C" {
 #define PREFAB_DRONE           "../prefabs/enemy_drone.ent"
 #define PREFAB_SECURITY_NODE   "../prefabs/security_node.ent"
 #define PREFAB_HEAT_EXCHANGER  "../prefabs/heat_exchanger.ent"
+#define PREFAB_SOLAR_PANEL     "../prefabs/solar_panel.ent"
 
 // --- Shared tile/run helpers ---
 

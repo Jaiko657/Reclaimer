@@ -24,6 +24,8 @@ void pf_components_game_register_all(void)
     pf_register_set(pf_component_item_ops());
     pf_register_set(pf_component_storage_ops());
     pf_register_set(pf_component_recycle_bin_ops());
+    pf_register_set(pf_component_repairable_objective_ops());
+    pf_register_set(pf_component_objective_tracker_ops());
     pf_register_set(pf_component_item_recycler_ops());
     pf_register_set(pf_component_refiner_ops());
     pf_register_set(pf_component_liftable_ops());

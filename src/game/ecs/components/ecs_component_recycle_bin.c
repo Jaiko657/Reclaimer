@@ -12,6 +12,6 @@ void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type)
 {
     int i = ent_index_checked(e);
     if (i < 0) return;
-    cmp_recycle_bin[i] = (cmp_recycle_bin_t){ .type = type, .storage = ecs_null() };
+    cmp_recycle_bin[i] = (cmp_recycle_bin_t){ .type = type };
     ecs_mask[i] |= CMP_MASK(CMP_RECYCLE_BIN);
 }
