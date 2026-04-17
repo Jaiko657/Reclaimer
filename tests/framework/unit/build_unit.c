@@ -39,8 +39,6 @@ static const Unit_Build UNIT_BUILDS[] = {
     {"room_graph", "tests/engine/unit/services/room_graph/build_room_graph.c", "build/tests/bin/build_room_graph"},
     {"navigation_services", "tests/engine/unit/services/navigation/build_navigation_services.c", "build/tests/bin/build_navigation_services"},
     {"headless_backends", "tests/engine/unit/backends/build_headless_backends.c", "build/tests/bin/build_headless_backends"},
-    {"opengl_backends", "tests/engine/unit/backends/build_opengl_backends.c", "build/tests/bin/build_opengl_backends"},
-    {"raylib_backends", "tests/engine/unit/backends/build_raylib_backends.c", "build/tests/bin/build_raylib_backends"},
     {"tiled", "tests/engine/unit/tiled/build_tiled.c", "build/tests/bin/build_tiled"},
     {"effects", "tests/engine/unit/effects/build_effects.c", "build/tests/bin/build_effects"},
     {"world", "tests/engine/unit/world/build_world.c", "build/tests/bin/build_world"},

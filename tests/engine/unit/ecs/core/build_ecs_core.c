@@ -126,8 +126,11 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_resource.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_storage.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_recycle_bin.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_item.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_repairable_objective.c");
     nob_da_append(&sources, "src/game/ecs/helpers/ecs_resource_helpers.c");
     nob_da_append(&sources, "src/game/ecs/helpers/ecs_storage_helpers.c");
+    nob_da_append(&sources, "src/game/ecs/helpers/ecs_item_helpers.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_storage.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_unloader.c");
     nob_da_append(&sources, "src/game/ecs/systems/ecs_recycler.c");

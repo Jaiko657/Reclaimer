@@ -40,6 +40,8 @@ void sys_storage_deposit_adapt(float dt, const input_t* in);
 void sys_unloader_tick_adapt(float dt, const input_t* in);
 void sys_repairable_objective_adapt(float dt, const input_t* in);
 void sys_objective_tracker_adapt(float dt, const input_t* in);
+void sys_upgrade_station_adapt(float dt, const input_t* in);
+void sys_inventory_input_adapt(float dt, const input_t* in);
 void sys_doors_tick_adapt(float dt, const input_t* in);
 void sys_acid_emitter_tick_adapt(float dt, const input_t* in);
 void sys_room_tracker_adapt(float dt, const input_t* in);
@@ -118,7 +120,9 @@ void schedule_systems_game_register_all(void)
     engine_scheduler_register(PHASE_SIM_POST, 120, sys_storage_deposit_adapt, "storage_deposit");
     engine_scheduler_register(PHASE_SIM_POST, 130, sys_unloader_tick_adapt, "unloader_tick");
     engine_scheduler_register(PHASE_SIM_POST, 132, sys_repairable_objective_adapt, "repairable_objective");
+    engine_scheduler_register(PHASE_SIM_POST, 134, sys_upgrade_station_adapt, "upgrade_station");
     engine_scheduler_register(PHASE_SIM_POST, 200, sys_objective_tracker_adapt, "objective_tracker");
+    engine_scheduler_register(PHASE_SIM_POST, 250, sys_inventory_input_adapt, "inventory_input");
     engine_scheduler_register(PHASE_SIM_POST, 150, sys_grav_gun_tool_adapt, "grav_gun_tool");
     engine_scheduler_register(PHASE_SIM_POST, 155, sys_ingot_pickup_adapt, "ingot_pickup");
     engine_scheduler_register(PHASE_SIM_POST, 175, sys_grav_gun_charger_adapt, "grav_gun_charger");

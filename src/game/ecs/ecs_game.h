@@ -703,17 +703,28 @@ typedef struct {
 } cmp_recycle_bin_t;
 
 typedef struct {
-    char  objective_name[32];
-    bool  fixed;
-    float repair_progress;
-    float spark_timer;
-    float green_flash_timer;
-    bool  targeted_this_frame;
+    char            objective_name[32];
+    bool            fixed;
+    float           repair_progress;
+    float           spark_timer;
+    float           green_flash_timer;
+    bool            targeted_this_frame;
+    resource_type_t cost_type;
+    int             cost_count;
 } cmp_repairable_objective_t;
 
 typedef struct {
     int last_fixed_count;
 } cmp_objective_tracker_t;
+
+typedef enum {
+    UPGRADE_KIND_ENERGY = 0,
+    UPGRADE_KIND_COOLING,
+} upgrade_kind_t;
+
+typedef struct {
+    upgrade_kind_t kind;
+} cmp_upgrade_station_t;
 
 typedef enum {
     AI_LOG_FACT_CHANGES   = 1u << 0, /* can_see_target, target changes, etc. */
@@ -744,6 +755,7 @@ extern ecs_component_t CMP_STORAGE;
 extern ecs_component_t CMP_RECYCLE_BIN;
 extern ecs_component_t CMP_REPAIRABLE_OBJECTIVE;
 extern ecs_component_t CMP_OBJECTIVE_TRACKER;
+extern ecs_component_t CMP_UPGRADE_STATION;
 extern ecs_component_t CMP_ITEM_RECYCLER;
 extern ecs_component_t CMP_REFINER;
 extern ecs_component_t CMP_LIFTABLE;
@@ -792,6 +804,7 @@ extern cmp_storage_t cmp_storage[ECS_MAX_ENTITIES];
 extern cmp_recycle_bin_t cmp_recycle_bin[ECS_MAX_ENTITIES];
 extern cmp_repairable_objective_t cmp_repairable_objective[ECS_MAX_ENTITIES];
 extern cmp_objective_tracker_t cmp_objective_tracker[ECS_MAX_ENTITIES];
+extern cmp_upgrade_station_t cmp_upgrade_station[ECS_MAX_ENTITIES];
 extern cmp_item_recycler_t cmp_item_recycler[ECS_MAX_ENTITIES];
 extern cmp_refiner_t cmp_refiner[ECS_MAX_ENTITIES];
 extern cmp_perception_inbox_t cmp_perception_inbox[ECS_MAX_ENTITIES];
@@ -836,8 +849,10 @@ void cmp_add_resource_refined(ecs_entity_t e, resource_type_t type);
 void cmp_add_item(ecs_entity_t e, item_type_t type);
 void cmp_add_storage(ecs_entity_t e, int capacity);
 void cmp_add_recycle_bin(ecs_entity_t e, resource_type_t type);
-void cmp_add_repairable_objective(ecs_entity_t e, const char* objective_name);
+void cmp_add_repairable_objective(ecs_entity_t e, const char* objective_name,
+                                  resource_type_t cost_type, int cost_count);
 void cmp_add_objective_tracker(ecs_entity_t e);
+void cmp_add_upgrade_station(ecs_entity_t e, upgrade_kind_t kind);
 void cmp_add_item_recycler(ecs_entity_t e, float output_x, float output_y);
 void cmp_add_refiner(ecs_entity_t e, float warmup_duration, float output_x, float output_y);
 void cmp_add_opens_door(ecs_entity_t e);

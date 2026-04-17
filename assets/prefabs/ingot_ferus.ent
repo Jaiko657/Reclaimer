@@ -13,4 +13,5 @@
   </component>
   <component type="TRIGGER" pad="8" target_mask="ROLE"/>
   <component type="BILLBOARD" text="E to store" y_offset="-10" linger="0.10" state="inactive"/>
+  <component type="NAME"/>
 </prefab>

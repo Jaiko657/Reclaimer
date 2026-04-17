@@ -10,7 +10,7 @@ typedef struct {
     int seq;
 } systems_registration_call_t;
 
-extern systems_registration_call_t g_systems_registration_calls[64];
+extern systems_registration_call_t g_systems_registration_calls[128];
 extern int g_systems_registration_call_count;
 extern int g_systems_init_seq;
 extern int g_ecs_render_hooks_seq;

@@ -1,9 +1,11 @@
 #include "game/ecs/ecs_game.h"
 #include "game/ecs/helpers/ecs_player_helpers.h"
+#include "game/ecs/helpers/ecs_resource_helpers.h"
 #include "game/game_actions.h"
 #include "engine/core/input/input.h"
 #include "engine/services/effects/effects.h"
 #include "engine/services/effects/fx_anim_library.h"
+#include "engine/services/toast/toast.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -30,10 +32,19 @@ void sys_repairable_objective_adapt(float dt, const input_t* in)
     int target_idx = -1;
     float best_dist_sq = (REPAIR_RANGE * REPAIR_RANGE) + 1.0f;
 
+    bool player_has_storage = have_player && (ecs_mask[player_idx] & CMP_MASK(CMP_STORAGE));
+
     if (have_player && holding_e) {
         for (int i = 0; i < ECS_MAX_ENTITIES; ++i) {
             if ((ecs_mask[i] & CMP_MASK(CMP_REPAIRABLE_OBJECTIVE)) == 0) continue;
-            if (cmp_repairable_objective[i].fixed) continue;
+            cmp_repairable_objective_t* obj = &cmp_repairable_objective[i];
+            if (obj->fixed) continue;
+            // Affordability gate: needed resources must be in player storage
+            // before we even let progress accumulate.
+            if (obj->cost_count > 0) {
+                if (!player_has_storage) continue;
+                if (cmp_storage[player_idx].counts[obj->cost_type] < obj->cost_count) continue;
+            }
             float dx = cmp_pos[i].x - px;
             float dy = cmp_pos[i].y - py;
             float d2 = dx * dx + dy * dy;
@@ -59,6 +70,16 @@ void sys_repairable_objective_adapt(float dt, const input_t* in)
             }
 
             if (obj->repair_progress >= REPAIR_DURATION_S) {
+                if (obj->cost_count > 0) {
+                    if (!player_has_storage ||
+                        cmp_storage[player_idx].counts[obj->cost_type] < obj->cost_count) {
+                        obj->repair_progress = 0.0f;
+                        ui_toast(1.5f, "Need %d %s", obj->cost_count,
+                                 resource_type_to_string(obj->cost_type));
+                        continue;
+                    }
+                    cmp_storage[player_idx].counts[obj->cost_type] -= obj->cost_count;
+                }
                 obj->fixed = true;
                 obj->repair_progress = 0.0f;
                 obj->green_flash_timer = GREEN_FLASH_S;
@@ -91,6 +112,16 @@ void sys_repairable_objective_adapt(float dt, const input_t* in)
                              "Repairing %s... %.1fs", obj->objective_name,
                              REPAIR_DURATION_S - obj->repair_progress);
                     cmp_billboard[i].state = BILLBOARD_ACTIVE;
+                } else if (obj->cost_count > 0 && player_has_storage &&
+                           cmp_storage[player_idx].counts[obj->cost_type] < obj->cost_count) {
+                    snprintf(cmp_billboard[i].text, sizeof(cmp_billboard[i].text),
+                             "Need %d %s to repair %s", obj->cost_count,
+                             resource_type_to_string(obj->cost_type),
+                             obj->objective_name);
+                } else if (obj->cost_count > 0) {
+                    snprintf(cmp_billboard[i].text, sizeof(cmp_billboard[i].text),
+                             "Hold E to repair %s (%d %s)", obj->objective_name,
+                             obj->cost_count, resource_type_to_string(obj->cost_type));
                 } else {
                     snprintf(cmp_billboard[i].text, sizeof(cmp_billboard[i].text),
                              "Hold E to repair %s", obj->objective_name);

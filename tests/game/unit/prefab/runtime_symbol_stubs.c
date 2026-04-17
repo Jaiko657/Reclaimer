@@ -90,6 +90,25 @@ bool ecs_storage_add_resource(ecs_entity_t e, resource_type_t type, int count)
     return true;
 }
 
+bool ecs_storage_add_item(ecs_entity_t e, item_type_t type, int count)
+{
+    (void)e; (void)type; (void)count;
+    return true;
+}
+
+bool ecs_storage_take_random_item(ecs_entity_t e, item_type_t* out_type)
+{
+    (void)e;
+    if (out_type) *out_type = (item_type_t)0;
+    return false;
+}
+
+int ecs_storage_item_total(ecs_entity_t e)
+{
+    (void)e;
+    return 0;
+}
+
 bool ecs_storage_take_random(ecs_entity_t e, resource_type_t* out_type)
 {
     (void)e;

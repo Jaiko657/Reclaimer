@@ -20,7 +20,7 @@ ecs_component_t CMP_POS = 0;
 ecs_component_t CMP_COL = 4;
 ecs_component_t CMP_ROLE = 9;
 ecs_component_t CMP_ACID_EMITTER = 55;
-systems_registration_call_t g_systems_registration_calls[64];
+systems_registration_call_t g_systems_registration_calls[128];
 int g_systems_registration_call_count = 0;
 int g_systems_init_seq = 0;
 int g_ecs_render_hooks_seq = 0;
@@ -588,3 +588,22 @@ void game_manager_game_over(game_over_reason_t reason)
 {
     (void)reason;
 }
+
+#define EMPTY_ADAPT(name) void name(float dt, const input_t* in) { (void)dt; (void)in; }
+
+EMPTY_ADAPT(sys_extraction_zone_tick_adapt)
+EMPTY_ADAPT(sys_game_level_manager_update_adapt)
+EMPTY_ADAPT(sys_ingot_pickup_adapt)
+EMPTY_ADAPT(sys_inventory_input_adapt)
+EMPTY_ADAPT(sys_item_recycler_adapt)
+EMPTY_ADAPT(sys_item_recycler_anim_adapt)
+EMPTY_ADAPT(sys_level_portal_tick_adapt)
+EMPTY_ADAPT(sys_map_gen_manager_update_adapt)
+EMPTY_ADAPT(sys_objective_tracker_adapt)
+EMPTY_ADAPT(sys_refiner_anim_adapt)
+EMPTY_ADAPT(sys_refiner_deposit_adapt)
+EMPTY_ADAPT(sys_refiner_tick_adapt)
+EMPTY_ADAPT(sys_repairable_objective_adapt)
+EMPTY_ADAPT(sys_upgrade_station_adapt)
+
+#undef EMPTY_ADAPT

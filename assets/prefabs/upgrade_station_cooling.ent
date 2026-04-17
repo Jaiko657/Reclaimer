@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab name="upgrade_station_cooling">
+  <component type="POS" override="true"/>
+  <component type="SPR" path="assets/images/upgrade_station.png" src="0,0,32,32" ox="16" oy="16"/>
+  <component type="COL" override="true"/>
+  <component type="TRIGGER" pad="32" target_mask="ROLE"/>
+  <component type="BILLBOARD" text="E: +Cooling (2 Iron)" y_offset="-24" linger="0" state="inactive"/>
+  <component type="UPGRADE_STATION">
+    <property name="upgrade_kind" value="cooling"/>
+  </component>
+  <component type="NAME">
+    <property name="value" value="upgrade_station_cooling"/>
+  </component>
+</prefab>

@@ -7,6 +7,8 @@
   <component type="BILLBOARD" text="Hold E to repair heat exchanger" y_offset="-24" linger="0" state="inactive"/>
   <component type="REPAIRABLE_OBJECTIVE">
     <property name="objective_name" value="heat exchanger"/>
+    <property name="cost_resource" value="Iron"/>
+    <property name="cost_count" value="1"/>
   </component>
   <component type="NAME">
     <property name="value" value="heat_exchanger"/>

@@ -56,10 +56,11 @@ bool pf_component_ai_patrol_build(const prefab_component_t* comp, const pf_overr
 typedef struct {
     int capacity;
     bool has_capacity;
-    int initial_plastic;
-    bool has_initial_plastic;
-    int initial_metal;
-    bool has_initial_metal;
+    int initial_each;
+    bool has_initial_each;
+    item_type_t initial_item_type;
+    int initial_item_count;
+    bool has_initial_item;
 } pf_component_storage_t;
 bool pf_component_storage_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_storage_t* out_storage);
 
@@ -69,7 +70,9 @@ typedef struct {
 bool pf_component_recycle_bin_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_recycle_bin_t* out_recycle_bin);
 
 typedef struct {
-    char objective_name[32];
+    char            objective_name[32];
+    resource_type_t cost_type;
+    int             cost_count;
 } pf_component_repairable_objective_t;
 bool pf_component_repairable_objective_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_repairable_objective_t* out);
 
@@ -77,6 +80,11 @@ typedef struct {
     int unused;
 } pf_component_objective_tracker_t;
 bool pf_component_objective_tracker_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_objective_tracker_t* out);
+
+typedef struct {
+    upgrade_kind_t kind;
+} pf_component_upgrade_station_t;
+bool pf_component_upgrade_station_build(const prefab_component_t* comp, const pf_override_ctx_t* ovr, pf_component_upgrade_station_t* out);
 
 typedef struct {
     item_type_t type;
@@ -171,6 +179,7 @@ const pf_component_ops_t* pf_component_storage_ops(void);
 const pf_component_ops_t* pf_component_recycle_bin_ops(void);
 const pf_component_ops_t* pf_component_repairable_objective_ops(void);
 const pf_component_ops_t* pf_component_objective_tracker_ops(void);
+const pf_component_ops_t* pf_component_upgrade_station_ops(void);
 const pf_component_ops_t* pf_component_item_ops(void);
 const pf_component_ops_t* pf_component_item_recycler_ops(void);
 const pf_component_ops_t* pf_component_refiner_ops(void);

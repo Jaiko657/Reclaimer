@@ -14,6 +14,7 @@ void debug_command_register_facts_overlay(void);
 void debug_command_register_door_state_overlay(void);
 void debug_command_register_grav_gun(void);
 void debug_command_register_emp(void);
+void debug_command_register_upgrade_station(void);
 void debug_command_register_run_test(void);
 void debug_command_register_awareness_indicator(void);
 void debug_command_register_game_manager(void);
@@ -35,6 +36,7 @@ void debug_command_game_register_all(void)
     debug_command_register_door_state_overlay();
     debug_command_register_grav_gun();
     debug_command_register_emp();
+    debug_command_register_upgrade_station();
     debug_command_register_run_test();
     debug_command_register_awareness_indicator();
     debug_command_register_game_manager();

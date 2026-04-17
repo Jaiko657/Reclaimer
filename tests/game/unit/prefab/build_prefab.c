@@ -198,6 +198,15 @@ int main(int argc, char **argv)
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_resource.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_storage.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_recycle_bin.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_item.c");
+    nob_da_append(&sources, "src/game/ecs/helpers/ecs_item_helpers.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_repairable_objective.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_objective_tracker.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_upgrade_station.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_item_recycler.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_refiner.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_level_portal.c");
+    nob_da_append(&sources, "src/game/ecs/components/ecs_component_extraction_zone.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_opens_door.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_perception_inbox.c");
     nob_da_append(&sources, "src/game/ecs/components/ecs_component_acid_emitter.c");

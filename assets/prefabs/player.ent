@@ -5,7 +5,9 @@
   <component type="SPR" path="assets/images/player.png" src="0,16,16,16" ox="8" oy="8"/>
   <component type="ROLE" role="player"/>
   <component type="OPENS_DOOR"/>
-  <component type="STORAGE"/>
+  <component type="STORAGE">
+    <property name="initial_each" value="1"/>
+  </component>
   <component type="COL" hx="6" hy="8"/>
   <component type="PHYS_BODY">
     <property name="type" value="dynamic"/>

@@ -18,6 +18,7 @@ void ecs_component_storage_register(void); // from ecs_component_storage.c
 void ecs_component_recycle_bin_register(void); // from ecs_component_recycle_bin.c
 void ecs_component_repairable_objective_register(void); // from ecs_component_repairable_objective.c
 void ecs_component_objective_tracker_register(void); // from ecs_component_objective_tracker.c
+void ecs_component_upgrade_station_register(void); // from ecs_component_upgrade_station.c
 void ecs_component_item_recycler_register(void); // from ecs_component_item_recycler.c
 void ecs_component_refiner_register(void); // from ecs_component_refiner.c
 void ecs_component_liftable_register(void); // from ecs_component_liftable.c
@@ -57,6 +58,7 @@ void ecs_components_game_register_all(void)
     ecs_component_recycle_bin_register();
     ecs_component_repairable_objective_register();
     ecs_component_objective_tracker_register();
+    ecs_component_upgrade_station_register();
     ecs_component_item_recycler_register();
     ecs_component_refiner_register();
     ecs_component_liftable_register();

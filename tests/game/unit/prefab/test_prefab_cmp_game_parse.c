@@ -44,10 +44,11 @@ void test_prefab_cmp_game_parse_storage_build_and_apply(void)
 {
     prefab_kv_t props[] = {
         {.name = "capacity", .value = "7"},
-        {.name = "initial_plastic", .value = "2"},
-        {.name = "initial_metal", .value = "3"},
+        {.name = "initial_each", .value = "1"},
+        {.name = "initial_item", .value = "PlasticBottle"},
+        {.name = "initial_item_count", .value = "2"},
     };
-    prefab_component_t comp = make_comp("STORAGE", props, 3);
+    prefab_component_t comp = make_comp("STORAGE", props, 4);
     pf_component_storage_t out = {0};
     TEST_ASSERT_TRUE(pf_component_storage_build(&comp, NULL, &out));
     TEST_ASSERT_TRUE(out.has_capacity);

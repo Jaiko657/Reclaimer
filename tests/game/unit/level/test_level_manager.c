@@ -125,7 +125,9 @@ void test_request_go_to_next_when_ready_transitions_and_consumes(void)
     TEST_ASSERT_EQUAL_INT(1, level_stub_scenes_transition_calls());
     TEST_ASSERT_EQUAL_STRING("assets/maps/stub_level_01.tmx",
                              level_stub_scenes_last_transition_path());
-    TEST_ASSERT_EQUAL_INT(1, level_stub_map_gen_consume_calls());
+    /* consume() fires twice now: once eagerly at begin_transition for prefetch,
+       and once again at the end of go_to_next_level as a defensive backstop. */
+    TEST_ASSERT_EQUAL_INT(2, level_stub_map_gen_consume_calls());
     TEST_ASSERT_EQUAL_INT(1, level_stub_map_gen_last_consumed_level());
     TEST_ASSERT_EQUAL_INT(1, level_stub_grav_gun_force_equip_calls());
     TEST_ASSERT_EQUAL_INT(1, level_stub_noisemaker_gather_calls());

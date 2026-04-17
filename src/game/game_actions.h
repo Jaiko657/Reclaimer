@@ -12,6 +12,7 @@ extern input_action ACT_LIFT;
 extern input_action ACT_SLOT_1;
 extern input_action ACT_SLOT_2;
 extern input_action ACT_SLOT_3;
+extern input_action ACT_INVENTORY;
 
 void input_actions_game_register(void);
 // Converts the directional input actions into a normalized 2D axis vector. (replaces it in engine input_t)

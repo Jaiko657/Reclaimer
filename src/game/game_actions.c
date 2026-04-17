@@ -12,6 +12,7 @@ input_action ACT_LIFT;
 input_action ACT_SLOT_1;
 input_action ACT_SLOT_2;
 input_action ACT_SLOT_3;
+input_action ACT_INVENTORY;
 
 static void input_actions_register(void)
 {
@@ -25,6 +26,7 @@ static void input_actions_register(void)
     ACT_SLOT_1 = input_register_action("ACT_SLOT_1");
     ACT_SLOT_2 = input_register_action("ACT_SLOT_2");
     ACT_SLOT_3 = input_register_action("ACT_SLOT_3");
+    ACT_INVENTORY = input_register_action("ACT_INVENTORY");
 }
 
 static void input_actions_bind_defaults(void)
@@ -43,6 +45,7 @@ static void input_actions_bind_defaults(void)
     input_bind_default(ACT_SLOT_1, INPUT_KEY_ONE);
     input_bind_default(ACT_SLOT_2, INPUT_KEY_TWO);
     input_bind_default(ACT_SLOT_3, INPUT_KEY_THREE);
+    input_bind_default(ACT_INVENTORY, INPUT_KEY_TAB);
 }
 
 void input_actions_game_register(void)

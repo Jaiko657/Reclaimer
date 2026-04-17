@@ -31,9 +31,10 @@ bool resource_type_from_string(const char* s, resource_type_t* out_type)
         *out_type = RESOURCE_TYPE_FERUS;
         return true;
     }
-    // Legacy aliases
-    if (strcasecmp("Metal", s) == 0) { *out_type = RESOURCE_TYPE_FERUS; return true; }
-    if (strcasecmp("METAL", s) == 0) { *out_type = RESOURCE_TYPE_FERUS; return true; }
+    // Legacy / display aliases
+    if (strcasecmp("Metal", s) == 0)  { *out_type = RESOURCE_TYPE_FERUS;     return true; }
+    if (strcasecmp("Iron", s) == 0)   { *out_type = RESOURCE_TYPE_FERUS;     return true; }
+    if (strcasecmp("Copper", s) == 0) { *out_type = RESOURCE_TYPE_NON_FERUS; return true; }
     return false;
 }
 

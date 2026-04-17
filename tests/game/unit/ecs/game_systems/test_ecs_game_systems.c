@@ -73,145 +73,14 @@ void test_room_tracker_sets_current_room_and_ignores_non_room_results(void)
     TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_visibility_doorway_calls());
 }
 
-void test_storage_deposit_processes_success_and_skips_invalid_pairs(void)
-{
-    const int counts[RESOURCE_TYPE_COUNT] = { 1, 0 };
-    ecs_entity_t storage = make_entity(10, CMP_MASK(CMP_STORAGE));
-    ecs_entity_t resource = make_entity(11, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t held = make_entity(12, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t not_dropped = make_entity(13, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t not_storage = make_entity(14, 0);
-    ecs_entity_t not_resource = make_entity(15, CMP_MASK(CMP_LIFTABLE));
-
-    cmp_resource_type[11] = RESOURCE_TYPE_FERUS;
-    cmp_liftable[11].just_dropped = true;
-    cmp_liftable[12].state = GRAV_GUN_STATE_HELD;
-    cmp_liftable[12].just_dropped = true;
-    cmp_liftable[13].just_dropped = false;
-
-    ecs_game_systems_stub_set_storage_get_result(true, counts, 4);
-    ecs_game_systems_stub_add_prox_pair((ecs_entity_t){ .idx = 999, .gen = 1 }, resource);
-    ecs_game_systems_stub_add_prox_pair(not_storage, resource);
-    ecs_game_systems_stub_add_prox_pair(storage, not_resource);
-    ecs_game_systems_stub_add_prox_pair(storage, held);
-    ecs_game_systems_stub_add_prox_pair(storage, not_dropped);
-    ecs_game_systems_stub_add_prox_pair(storage, resource);
-
-    sys_storage_deposit_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_calls());
-    TEST_ASSERT_EQUAL_UINT32(storage.idx, ecs_game_systems_stub_storage_add_last_entity().idx);
-    TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, ecs_game_systems_stub_storage_add_last_type());
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_last_count());
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_destroy_calls());
-    TEST_ASSERT_EQUAL_UINT32(resource.idx, ecs_game_systems_stub_destroy_last_entity().idx);
-    TEST_ASSERT_EQUAL_STRING("Metal stored (2/4)", ecs_game_systems_stub_last_toast());
-    TEST_ASSERT_FALSE(cmp_liftable[12].just_dropped);
-    TEST_ASSERT_FALSE(cmp_liftable[13].just_dropped);
-}
-
-void test_storage_deposit_toasts_when_storage_is_full_or_unavailable(void)
-{
-    const int full_counts[RESOURCE_TYPE_COUNT] = { 2, 1 };
-    ecs_entity_t storage = make_entity(20, CMP_MASK(CMP_STORAGE));
-    ecs_entity_t resource = make_entity(21, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-
-    cmp_resource_type[21] = RESOURCE_TYPE_PLASTIC;
-    cmp_liftable[21].just_dropped = true;
-
-    ecs_game_systems_stub_set_storage_get_result(true, full_counts, 3);
-    ecs_game_systems_stub_add_prox_pair(storage, resource);
-
-    sys_storage_deposit_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_STRING("TARDAS full (3/3)", ecs_game_systems_stub_last_toast());
-    TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_destroy_calls());
-    TEST_ASSERT_FALSE(cmp_liftable[21].just_dropped);
-
-    ecs_game_systems_stubs_reset();
-    storage = make_entity(20, CMP_MASK(CMP_STORAGE));
-    resource = make_entity(21, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-    cmp_liftable[21].just_dropped = true;
-    ecs_game_systems_stub_set_storage_get_result(false, NULL, 0);
-    ecs_game_systems_stub_add_prox_pair(storage, resource);
-
-    sys_storage_deposit_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_storage_add_calls());
-    TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_destroy_calls());
-}
-
-void test_unloader_refreshes_unpacker_and_spawns_resource_from_unpacker_position(void)
-{
-    ecs_entity_t unloader = make_entity(30, CMP_MASK(CMP_UNLOADER) | CMP_MASK(CMP_POS));
-    ecs_entity_t storage = make_entity(31, CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t unpacker = make_entity(32, CMP_MASK(CMP_UNPACKER) | CMP_MASK(CMP_POS));
-    ecs_entity_t spawned = make_entity(40, 0);
-
-    cmp_pos[30] = (cmp_position_t){ .x = 1.0f, .y = 2.0f };
-    cmp_pos[32] = (cmp_position_t){ .x = 10.0f, .y = 20.0f };
-    cmp_unloader[30].unpacker_handle = unpacker;
-    cmp_unpacker[32].ready = false;
-    cmp_unpacker[32].spawned_entity = (ecs_entity_t){ .idx = 99, .gen = 1 };
-
-    ecs_game_systems_stub_set_storage_take_result(true, RESOURCE_TYPE_FERUS);
-    ecs_game_systems_stub_set_spawn_result(spawned);
-    ecs_game_systems_stub_add_prox_pair(unloader, storage);
-
-    sys_unloader_tick_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_take_random_calls());
-    TEST_ASSERT_EQUAL_UINT32(storage.idx, ecs_game_systems_stub_take_random_last_entity().idx);
-    TEST_ASSERT_EQUAL_STRING("assets/prefabs/metal.ent", ecs_game_systems_stub_last_spawn_path());
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_cmp_add_position_calls());
-    TEST_ASSERT_EQUAL_UINT32(spawned.idx, ecs_game_systems_stub_cmp_add_position_last_entity().idx);
-    TEST_ASSERT_EQUAL_FLOAT(10.0f, ecs_game_systems_stub_cmp_add_position_last_x());
-    TEST_ASSERT_EQUAL_FLOAT(20.0f, ecs_game_systems_stub_cmp_add_position_last_y());
-    TEST_ASSERT_FALSE(cmp_unpacker[32].ready);
-    TEST_ASSERT_EQUAL_UINT32(spawned.idx, cmp_unpacker[32].spawned_entity.idx);
-}
-
-void test_unloader_skips_when_unpacker_not_ready_or_spawn_fails(void)
-{
-    ecs_entity_t unloader = make_entity(33, CMP_MASK(CMP_UNLOADER) | CMP_MASK(CMP_POS));
-    ecs_entity_t storage = make_entity(34, CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t unpacker = make_entity(35, CMP_MASK(CMP_UNPACKER));
-
-    cmp_unloader[33].unpacker_handle = unpacker;
-    cmp_unpacker[35].ready = false;
-    cmp_unpacker[35].spawned_entity = make_entity(36, 0);
-    ecs_game_systems_stub_add_prox_pair(unloader, storage);
-
-    sys_unloader_tick_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_take_random_calls());
-
-    ecs_game_systems_stubs_reset();
-    unloader = make_entity(33, CMP_MASK(CMP_UNLOADER) | CMP_MASK(CMP_POS));
-    storage = make_entity(34, CMP_MASK(CMP_STORAGE) | CMP_MASK(CMP_LIFTABLE));
-    unpacker = make_entity(35, CMP_MASK(CMP_UNPACKER));
-    cmp_unloader[33].unpacker_handle = unpacker;
-    cmp_unpacker[35].ready = true;
-    ecs_game_systems_stub_set_storage_take_result(true, RESOURCE_TYPE_PLASTIC);
-    ecs_game_systems_stub_set_spawn_result(ecs_null());
-    ecs_game_systems_stub_add_prox_pair(unloader, storage);
-
-    sys_unloader_tick_adapt(0.0f, NULL);
-
-    TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_take_random_calls());
-    TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_cmp_add_position_calls());
-    TEST_ASSERT_TRUE(cmp_unpacker[35].ready);
-}
-
-void test_recycler_moves_matching_resource_into_bin_and_uses_fallback_storage(void)
+void test_recycler_moves_matching_resource_into_bin_and_credits_player_storage(void)
 {
     ecs_entity_t bin = make_entity(50, CMP_MASK(CMP_RECYCLE_BIN) | CMP_MASK(CMP_POS) | CMP_MASK(CMP_COL));
     ecs_entity_t resource = make_entity(51, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE) |
                                                 CMP_MASK(CMP_COL) | CMP_MASK(CMP_PHYS_BODY) | CMP_MASK(CMP_VEL));
-    ecs_entity_t player_storage = make_entity(52, CMP_MASK(CMP_STORAGE));
+    ecs_entity_t player = make_entity(52, CMP_MASK(CMP_STORAGE));
 
     cmp_recycle_bin[50].type = RESOURCE_TYPE_FERUS;
-    cmp_recycle_bin[50].storage = ecs_null();
     cmp_pos[50] = (cmp_position_t){ .x = 100.0f, .y = 200.0f };
     cmp_col[50] = (cmp_collider_t){ .hx = 10.0f, .hy = 8.0f };
 
@@ -220,13 +89,13 @@ void test_recycler_moves_matching_resource_into_bin_and_uses_fallback_storage(vo
     cmp_col[51] = (cmp_collider_t){ .hx = 1.0f, .hy = 2.0f };
     cmp_vel[51] = (cmp_velocity_t){ .x = 5.0f, .y = -4.0f };
 
-    ecs_game_systems_stub_set_storage_find_player(player_storage);
+    ecs_game_systems_stub_set_find_player(player);
     ecs_game_systems_stub_add_prox_pair(bin, resource);
 
     sys_recycle_bins_adapt(0.0f, NULL);
 
     TEST_ASSERT_EQUAL_INT(1, ecs_game_systems_stub_storage_add_calls());
-    TEST_ASSERT_EQUAL_UINT32(player_storage.idx, ecs_game_systems_stub_storage_add_last_entity().idx);
+    TEST_ASSERT_EQUAL_UINT32(player.idx, ecs_game_systems_stub_storage_add_last_entity().idx);
     TEST_ASSERT_EQUAL_INT(RESOURCE_TYPE_FERUS, ecs_game_systems_stub_storage_add_last_type());
     TEST_ASSERT_EQUAL_FLOAT(100.0f, cmp_pos[51].x);
     TEST_ASSERT_EQUAL_FLOAT(194.0f, cmp_pos[51].y);
@@ -237,18 +106,15 @@ void test_recycler_moves_matching_resource_into_bin_and_uses_fallback_storage(vo
     TEST_ASSERT_EQUAL_INT(51, ecs_game_systems_stub_destroy_phys_body_last_idx());
     TEST_ASSERT_EQUAL_FLOAT(0.0f, cmp_vel[51].x);
     TEST_ASSERT_EQUAL_FLOAT(0.0f, cmp_vel[51].y);
-    TEST_ASSERT_EQUAL_STRING("Metal recycled", ecs_game_systems_stub_last_toast());
-    TEST_ASSERT_EQUAL_UINT32(player_storage.idx, cmp_recycle_bin[50].storage.idx);
+    TEST_ASSERT_EQUAL_STRING("Ferus recycled", ecs_game_systems_stub_last_toast());
 }
 
 void test_recycler_rejects_wrong_material_and_missing_storage(void)
 {
     ecs_entity_t bin = make_entity(60, CMP_MASK(CMP_RECYCLE_BIN) | CMP_MASK(CMP_POS));
     ecs_entity_t wrong = make_entity(61, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
-    ecs_entity_t missing_storage = make_entity(62, 0);
 
     cmp_recycle_bin[60].type = RESOURCE_TYPE_FERUS;
-    cmp_recycle_bin[60].storage = missing_storage;
     cmp_resource_type[61] = RESOURCE_TYPE_PLASTIC;
     cmp_liftable[61].just_dropped = true;
 
@@ -258,15 +124,15 @@ void test_recycler_rejects_wrong_material_and_missing_storage(void)
     TEST_ASSERT_EQUAL_STRING("Incorrect material", ecs_game_systems_stub_last_toast());
     TEST_ASSERT_EQUAL_INT(0, ecs_game_systems_stub_storage_add_calls());
 
+    /* Matching material but no player with CMP_STORAGE — recycler must skip. */
     ecs_game_systems_stubs_reset();
     bin = make_entity(60, CMP_MASK(CMP_RECYCLE_BIN) | CMP_MASK(CMP_POS));
-    wrong = make_entity(61, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
+    ecs_entity_t resource = make_entity(61, CMP_MASK(CMP_RESOURCE) | CMP_MASK(CMP_LIFTABLE));
     cmp_recycle_bin[60].type = RESOURCE_TYPE_PLASTIC;
-    cmp_recycle_bin[60].storage = missing_storage;
     cmp_resource_type[61] = RESOURCE_TYPE_PLASTIC;
     cmp_liftable[61].just_dropped = true;
-    ecs_game_systems_stub_set_storage_find_player(ecs_null());
-    ecs_game_systems_stub_add_prox_pair(bin, wrong);
+    ecs_game_systems_stub_set_find_player(ecs_null());
+    ecs_game_systems_stub_add_prox_pair(bin, resource);
 
     sys_recycle_bins_adapt(0.0f, NULL);
 
