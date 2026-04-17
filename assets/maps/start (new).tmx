@@ -57,7 +57,7 @@
 0,76,0,342,6,4,1212,1213,232,342,6,6,6,9,0,0,
 0,373,376,379,0,76,0,0,46,379,0,0,0,84,0,0,
 0,0,0,0,0,76,0,0,0,0,0,0,0,84,0,0,
-0,0,0,0,0,76,292,292,0,0,0,0,0,120,0,0,
+0,0,0,0,0,76,0,0,0,0,0,0,0,120,0,0,
 0,0,0,0,0,373,376,376,336,0,0,0,0,158,0,0,
 0,0,0,0,0,0,0,0,76,0,0,0,0,84,0,0,
 0,0,0,0,0,0,0,0,373,6,6,6,6,379,0,0,
@@ -165,7 +165,7 @@
     <property name="entityprefab" value="../prefabs/gravity_gun_charger.ent"/>
    </properties>
   </object>
-  <object id="75" name="refinery" x="352" y="216" width="32" height="32">
+  <object id="75" name="refinery" x="320" y="222.333" width="32" height="32">
    <properties>
     <property name="entityprefab" value="../prefabs/refiner.ent"/>
    </properties>
@@ -250,6 +250,16 @@
   <object id="135" name="plastic_bottle" x="309.291" y="285.02" width="16" height="16">
    <properties>
     <property name="entityprefab" value="../prefabs/item_plastic_bottle.ent"/>
+   </properties>
+  </object>
+  <object id="200" name="upgrade_station_energy" x="352.667" y="222.333" width="32" height="32">
+   <properties>
+    <property name="entityprefab" value="../prefabs/upgrade_station_energy.ent"/>
+   </properties>
+  </object>
+  <object id="201" name="upgrade_station_cooling" x="385.292" y="222.208" width="32" height="32">
+   <properties>
+    <property name="entityprefab" value="../prefabs/upgrade_station_cooling.ent"/>
    </properties>
   </object>
  </objectgroup>

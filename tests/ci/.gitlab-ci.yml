@@ -1,0 +1,37 @@
+stages:
+  - test
+
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
+.base:
+  image: gcc:14
+  before_script:
+    - cc -o nob src/build.c
+    - cc -o nob_unit_tests tests/framework/unit/build_unit.c
+    - cc -o nob_integration_tests tests/game/integration/build_integration.c
+    - ./nob --debug --headless
+
+unit:
+  extends: .base
+  stage: test
+  script:
+    - ./nob_unit_tests --junit --junit-dir build/tests/junit/unit
+  artifacts:
+    when: always
+    paths:
+      - build/tests/junit/unit
+    reports:
+      junit: build/tests/junit/unit/*.xml
+
+integration:
+  extends: .base
+  stage: test
+  script:
+    - ./nob_integration_tests --junit --junit-dir build/tests/junit/integration
+  artifacts:
+    when: always
+    paths:
+      - build/tests/junit/integration
+    reports:
+      junit: build/tests/junit/integration/*.xml

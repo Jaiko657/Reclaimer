@@ -1,0 +1,2 @@
+include:
+  - local: tests/ci/.gitlab-ci.yml
