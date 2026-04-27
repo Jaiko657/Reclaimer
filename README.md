@@ -1,179 +1,224 @@
-# final-year-project
+# EcoReclaimer
 
-Final year project: a small 2D tile-based game built on a custom C99 engine (ECS + custom 2D collision/physics-lite). Uses Raylib for full support at the moment; an OpenGL+GLFW backend is in development (no text rendering yet, bugs expected). Other backends: headless (CI/simulation).
+A 2D tile-based game built on a custom C99 engine (ECS + lightweight 2D
+collision) with a procedural dungeon generator, AI agents, and a swappable
+rendering backend. Authored as a final-year project.
 
-## Quick start (Linux)
+Content is authored in [Tiled](https://www.mapeditor.org/) (`assets/maps/*.tmx`)
+and as text-based entity prefabs (`assets/prefabs/*.ent`).
 
-### Prereqs
+## Dependencies
 
-- C compiler: `gcc`
-- Build tools: `git`, `cmake`, `make`
-- X11/OpenGL dev packages (needed by Raylib/GLFW)
+Runtime / build:
 
-Ubuntu/Debian example:
+- C99 compiler (`gcc` or `clang`)
+- `git`, `make`
+- Raylib backend: X11 + OpenGL development headers
+- OpenGL backend: GLFW 3 + OpenGL development headers
+- Headless backend: no graphical dependencies
+
+Vendored under `third_party/` and built by `nob_deps`:
+
+- [raylib](https://github.com/raysan5/raylib) — windowing, input, rendering (default backend)
+- [xml.c](https://github.com/MichaelJWelsh/xml.c) — TMX parsing
+- [Unity](https://github.com/ThrowTheSwitch/Unity) — C unit-test framework (tests only)
+- [stb](https://github.com/nothings/stb) — image / utility headers
+- `nob.h` — single-header C build helper used by all build drivers
+
+Debian / Ubuntu:
 
 ```bash
-sudo apt install build-essential cmake git \
-  libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
-  libxcursor-dev libxinerama-dev libxxf86vm-dev libasound2-dev
+sudo apt install build-essential git make \
+    libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
+    libxcursor-dev libxinerama-dev libxxf86vm-dev libasound2-dev \
+    libglfw3-dev
 ```
 
-### Build third-party deps (once)
+Fedora:
 
 ```bash
-cd third_party
-cc -O2 -o nob_deps dependencies_build.c
-./nob_deps
-cd ..
+sudo dnf install gcc make git mesa-libGL-devel libX11-devel \
+    libXrandr-devel libXi-devel libXcursor-devel libXinerama-devel \
+    alsa-lib-devel glfw-devel
 ```
 
-This initializes `git` submodules, applies local patches, and builds:
-- `third_party/raylib` (static library, windows version downloads libs from release as building raylib on windows is a pain, not primary build target so i dont mind)
-- `third_party/xml.c`
-- `third_party/unity`
+## Building
 
-### Build + run
+### 1. Build vendored dependencies (one-time)
 
 ```bash
-# Build tool (only needed if ./nob isn't already present)
+cc -O2 -o third_party/nob_deps third_party/dependencies_build.c
+./third_party/nob_deps
+```
+
+This initialises submodules, applies local patches, and builds raylib, xml.c,
+and Unity into `third_party/*/build`.
+
+### 2. Build the build driver
+
+```bash
 cc -O2 -o nob src/build.c
+```
 
-# Build the game (default is release)
-./nob
+### 3. Build the game
 
-# runs game
+```bash
+./nob              # default raylib backend, release flags
+./nob --debug      # debug flags + overlays (preferred for local dev)
+./nob --headless   # no window — for CI / simulation
+./nob --opengl     # GLFW + OpenGL 3.3 backend (no raylib)
+```
+
+| Flag          | Output binary             | Backend           |
+| ------------- | ------------------------- | ----------------- |
+| _(default)_   | `build/src/game`          | raylib            |
+| `--headless`  | `build/src/game_headless` | headless (no GUI) |
+| `--opengl`    | `build/src/game_gl`       | GLFW + OpenGL 3.3 |
+
+`--debug` and `--release` are orthogonal and can be combined with any backend.
+
+Backend sources live in `src/backends/<backend>/` and must implement the
+required platform edge (`gfx`, `input`, `input_tables`, `platform`, `time`,
+`backend_init`); `src/build.c` validates and selects them at compile time.
+
+### Run
+
+```bash
 ./build/src/game
-```
-
-### Headless build (no window)
-
-Useful for quick simulation/CI-style runs.
-
-```bash
-./nob --headless
-HEADLESS_MAX_TICKS=600 ./build/src/game_headless
-```
-
-Build flags:
-- `--debug` enables extra debug toggles/overlays
-- `--release` forces release flags
-- `--headless` builds `build/src/game_headless`
-- `--opengl` builds `build/src/game_gl` (GLFW + OpenGL 3.3, no raylib dependency)
-- `--sdl` is currently unsupported and exits with a clear error
-
-**OpenGL backend (Linux):** Install GLFW and OpenGL dev packages (e.g. `sudo apt install libglfw3-dev libgl1-mesa-dev` on Debian/Ubuntu, or `sudo dnf install glfw-devel mesa-libGL-devel` on Fedora). Then:
-```bash
-./nob --opengl
+./build/src/game_headless
 ./build/src/game_gl
 ```
-If the linker reports "cannot find -lglfw", install the GLFW library package for your distro.
 
-Backend layout:
-- `src/backends/raylib/*` – raylib implementations (default)
-- `src/backends/headless/*` – headless for CI/simulation
-- `src/backends/opengl/*` – GLFW + OpenGL 3.3 (no raylib)
-- `src/build.c` validates required backend modules and selects one at compile time
+### Debug-build CLI arguments
+
+Debug builds expose extra startup flags (parsed in
+`src/engine/debug/engine_debug_args/`). These are mainly useful for headless
+runs, scripted tests, and reproducing seeds.
+
+| Flag                          | Argument         | Effect                                                                                |
+| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `--ticks N`                   | positive int     | Stop the headless loop after `N` simulation ticks.                                    |
+| `--seconds S`                 | positive float   | Stop after `S` seconds of simulated time (60 Hz fixed timestep).                      |
+| `--seed VALUE`                | string           | Override the procedural-generation seed for this run.                                 |
+| `--custom-tmx PATH`           | TMX file path    | Load `PATH` instead of the default startup map.                                       |
+| `--cmd "..."`                 | debug command    | Queue a debug-console command to run after content load. Repeatable (up to 64).       |
+| `--input-record PATH`         | file path        | Record input to `PATH` (non-headless backends only).                                  |
+| `--input-replay PATH`         | file path        | Replay recorded input from `PATH`.                                                    |
+| `--debug-level LEVEL`         | `trace`…`fatal` / `0`–`5` | Set logger level at startup.                                                 |
+| `--debug-categories-on CSV`   | comma list / `all` | Allow-list logger categories.                                                       |
+| `--debug-categories-off CSV`  | comma list / `all` | Deny-list logger categories.                                                        |
+| `--set-work-dir PATH`         | dir path         | Switch the process working directory before subsystem init.                           |
+
+Examples:
+
+```bash
+# 10-second headless smoke test on a specific map and seed
+./build/src/game_headless --seconds 10 --seed 42 --custom-tmx assets/maps/start.tmx
+
+# 600-tick run, dump verbose AI logs only
+./build/src/game_headless --ticks 600 \
+    --debug-level trace --debug-categories-on AI,NAV --debug-categories-off all
+
+# Run two debug-console commands at startup, then quit after 2s
+./build/src/game --seconds 2 --cmd "run spawn thief 12 8" --cmd "run name_entity_map_log"
+```
+
+## Testing
 
 ### Unit tests
 
 ```bash
-# Build the unit test helper
 cc -O2 -o nob_unit_tests tests/framework/unit/build_unit.c
-
-# Build the unit suite into `build/tests`
-./nob_unit_tests
-
-# Build + run the unit suite
-./nob_unit_tests --run
-
-# Build + run the unit suite and emit JUnit XML reports per group
-./nob_unit_tests --run --junit
-
-# Build + run only selected plugin groups
-./nob_unit_tests --group tests_input --group tests_prefab
-
-# (Optional) customize JUnit output directory
-./nob_unit_tests --run --junit --junit-dir build/tests/junit/unit
-
-# (Optional) Build + run with coverage output under `build/tests/coverage`
-./nob_unit_tests --coverage
+./nob_unit_tests --run                              # build + run
+./nob_unit_tests --run --junit                      # emit JUnit XML
+./nob_unit_tests --run --group tests_input          # subset
+./nob_unit_tests --coverage                         # gcov under build/tests/coverage
 ```
 
-CI tip:
-- unit reports: `build/tests/junit/unit/*.xml`
-- integration reports: `build/tests/junit/integration/*.xml`
+JUnit reports: `build/tests/junit/unit/*.xml`.
 
-### Integration tests (nav harness)
+### Integration tests
+
+Drive `game_headless` through a scripted harness that restarts the game per
+script for isolation.
 
 ```bash
-# Build the integration test helper
 cc -O2 -o nob_integration_tests tests/game/integration/build_integration.c
-
-# Build integration runner (build/tests/game/integration_tests)
-./nob_integration_tests
-
-# Build + run integration tests against game_headless (CI/default)
-./nob_integration_tests --run
-
-# Build + run only the door integration group
-./nob_integration_tests --run --group door_tests
-
-# Build + run integration tests against game_debug (local debugging)
-./nob_integration_tests --run --head
-
-# Build + run integration tests and emit JUnit XML per integration group
+./nob_integration_tests --run                       # against game_headless
+./nob_integration_tests --run --head                # against game_debug
 ./nob_integration_tests --run --junit
-
-# (Optional) customize integration JUnit output directory
-./nob_integration_tests --run --junit --junit-dir build/tests/junit/integration
+./nob_integration_tests --run --group door_tests
 ```
+
+JUnit reports: `build/tests/junit/integration/*.xml`.
+
+### Stress / performance
+
+```bash
+cc -O2 -o nob_stress_tests   tests/game/stress/build_stress.c
+cc -O2 -o nob_proc_gen_perf  tests/game/stress/build_proc_gen_perf.c
+./nob_stress_tests --run        # navigation stress harness
+./nob_proc_gen_perf --run       # procedural-generation benchmark
+```
+
+`tests/game/stress/sweep_cpu_quota.sh` sweeps CPU quotas under `systemd-run`
+for low-power simulation (see `raspberry-pi-stress-test-sim.md`).
+
+## Continuous integration
+
+GitLab CI (`.gitlab-ci.yml` → `tests/ci/.gitlab-ci.yml`) runs against
+`gcc:14`. Each pipeline:
+
+1. Builds `nob`, `nob_unit_tests`, `nob_integration_tests`.
+2. Builds the headless debug game (`./nob --debug --headless`).
+3. Runs the unit and integration suites with `--junit`, publishing the XML
+   reports as job artifacts.
 
 ## Controls
 
-- Move: WASD / arrow keys
-- Interact: `E`
-- Lift/throw: `C`
-#### Debug controls
-- Screenshot: `Print Screen` (saves to `./screenshots/` as `screenshot_#####.png`)
-- Debug build extras:
-  - `Space` reloads assets and prints asset debug
-  - `1/2/3` toggle collider overlays
-  - `4` toggle trigger overlay
-  - `5` toggle inspect mode (click entity to log components)
-  - `R` reloads current TMX map
-  - `` ` `` toggles FPS overlay
+| Action           | Key                            |
+| ---------------- | ------------------------------ |
+| Move             | `WASD` / arrow keys            |
+| Interact         | `E`                            |
+| Use Tool         | `F`                            |
+| Screenshot       | `Print Screen` → `screenshots/`|
 
-## Game overview
+Debug-build extras: F1-12: can be rebound
 
-- Player spawns in abandoned factory, picks up a gravity gun getting ability to lift heavy things.
-- Player collects the raw materials on the ground (metal and plastic) he can then store them in TARDAS device.
-- Doors open/close based on proximity using Tiled tile animations.
-- When Gravity gun runs out of energy it can be charged.
-- When player drags TARDAS with resources in it, they are put out of unloader, and player sorts them into recyclers.
+## Repository layout
 
-Content is authored in Tiled (`assets/maps/*.tmx`) and entity prefabs (`assets/prefabs/*.ent`).
+```
+src/
+  main.c              entry point
+  build.c             nob-based build driver
+  engine/             core engine (ecs, renderer, tiled, world, services, …)
+  game/               gameplay (ai, perception, ui, prefabs, systems, …)
+  backends/           raylib | headless | opengl
+assets/               maps, tilesets, prefabs, images, effects
+tests/
+  framework/          unit + integration + junit harness code
+  game/               unit, integration, and stress test suites
+  ci/                 GitLab CI definitions
+third_party/          vendored deps + nob.h + dependencies_build.c
+```
 
-## Engine design (high level)
+## License
 
-- Fixed timestep simulation (60Hz) with variable render framerate. (game_ticks vs present ticks)
-- ECS with SoA component storage and phase-based system scheduling (`PHASE_INPUT`, `PHASE_PHYSICS`, `PHASE_SIM_*`, `PHASE_PRESENT`, `PHASE_RENDER`).
-- Collision/physics-lite: kinematic intent velocities + tile collision and simple entity pushing. (custom code)
-- Tile/world pipeline:
-  - TMX parsing + tilesets via a small XML loader (`xml.c`) and a custom Tiled module.
-  - Collision built from per-tile 4x4 subtile bitmasks; static colliders merged, with “dynamic” tiles (e.g. doors) kept separate.
-- Rendering/input/platform/time are implemented per backend in `src/backends/<backend>/`, with raylib as default and headless as an alternative.
+This project is released under the [MIT License](LICENSE). Vendored
+third-party code under `third_party/` retains its own upstream licensing
+(raylib — zlib, xml.c — MIT, Unity — MIT, stb — MIT/Unlicense, nob.h — MIT).
 
-## Portability notes
+## Engine notes
 
-The core engine/game code is C99 with a small set of “platform edges” (window/input, timing, filesystem). C is a good fit here because it compiles to native code across most targets, has stable toolchains, and keeps dependencies explicit.
-
-In practice, “runs anywhere with a C compiler” means:
-- the ECS/gameplay/physics logic is largely portable as-is
-- the platform layer may need tweaks per target (windowing backend, filesystem paths, build flags)
-
-## Third-party
-
-- Raylib (rendering/window/input) has multiple backends making it portable to other systems such as N64,PSP etc. But also goal is to be loosely coupled to enable custom render code for platforms without raylib.
-- xml.c (TMX parsing helper)
-- Unity a small C testing framework, only used in tests.
-- nob.h small header file used to have my build system also be in C. allowing cross platform win/linux scripts while getting to write more C!!!
+- Fixed 60 Hz simulation tick decoupled from render framerate.
+- ECS with SoA component storage and phase-based scheduling
+  (`PHASE_INPUT`, `PHASE_PHYSICS`, `PHASE_SIM_*`, `PHASE_PRESENT`,
+  `PHASE_RENDER`).
+- Custom 2D collision: kinematic intent velocities, per-tile 4×4 sub-tile
+  bitmasks, merged static colliders, dynamic tiles (e.g. doors) tracked
+  separately.
+- Procedural dungeon pipeline (`src/game/services/procedural_generation/`)
+  in distinct phases: generation → structural fixups → area metadata →
+  Tiled emission.
+- Platform edges (window, input, timing, filesystem) live behind the
+  backend interface so the core engine remains portable C99.
