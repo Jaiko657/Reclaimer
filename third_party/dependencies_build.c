@@ -84,7 +84,7 @@ static bool ensure_build_exe(const char *repo_dir, const char *exe_base, const c
     return true;
 }
 
-static bool run_build_exe(const char *repo_dir, const char *exe_base)
+static bool run_build_exe(const char *repo_dir, const char *exe_base, const char *forward_arg)
 {
     const char *exe_name = build_exe_name(exe_base);
     const char *start_dir = nob_get_current_dir_temp();
@@ -96,6 +96,7 @@ static bool run_build_exe(const char *repo_dir, const char *exe_base)
 #else
     nob_cmd_append(&cmd, nob_temp_sprintf("./%s", exe_name));
 #endif
+    if (forward_arg) nob_cmd_append(&cmd, forward_arg);
 
     if (!run_cmd(&cmd)) {
         nob_set_current_dir(start_dir);
@@ -108,18 +109,28 @@ static bool run_build_exe(const char *repo_dir, const char *exe_base)
 
 static int dependencies_build_main(int argc, char **argv)
 {
-    NOB_UNUSED(argc);
-    NOB_UNUSED(argv);
+    bool pi_mode = false;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--pi") == 0) {
+            pi_mode = true;
+        } else {
+            nob_log(NOB_ERROR, "Unknown arg: %s (supported: --pi)", argv[i]);
+            return 1;
+        }
+    }
+
+    const char *raylib_arg = pi_mode ? "--pi" : NULL;
+    if (pi_mode) nob_log(NOB_INFO, "Pi mode: raylib -> OpenGL 2.1, parallel=1");
 
     if (!ensure_third_party_dir()) return 1;
     if (!git_submodule_update()) return 1;
     if (!apply_patch_if_needed("xml.c", "../build_scripts/xml.c/attribute_parsing.patch")) return 1;
     if (!ensure_build_exe("xml.c", "xmlc_build", "../build_scripts/xml.c/xmlc_build.c")) return 1;
-    if (!run_build_exe("xml.c", "xmlc_build")) return 1;
+    if (!run_build_exe("xml.c", "xmlc_build", NULL)) return 1;
     if (!ensure_build_exe("raylib", "raylib_build", "../build_scripts/raylib/raylib_build.c")) return 1;
-    if (!run_build_exe("raylib", "raylib_build")) return 1;
+    if (!run_build_exe("raylib", "raylib_build", raylib_arg)) return 1;
     if (!ensure_build_exe("Unity", "unity_build", "../build_scripts/unity/unity_build.c")) return 1;
-    if (!run_build_exe("Unity", "unity_build")) return 1;
+    if (!run_build_exe("Unity", "unity_build", NULL)) return 1;
 
     return 0;
 }

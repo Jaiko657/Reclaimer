@@ -4,6 +4,23 @@
 ecs_component_t CMP_NAV_PLAN;
 cmp_nav_plan_t cmp_nav_plan[ECS_MAX_ENTITIES];
 
+#define NAV_PLAN_MOVING_GOAL_REPATH_PX 32.0f
+
+static bool nav_plan_route_still_targets_goal_area(const cmp_nav_plan_t* plan,
+                                                   const location_point_t* goal)
+{
+    if (!plan || !goal) return false;
+    if (!plan->route_valid || !plan->strategic_route.reachable)
+        return false;
+    if (plan->strategic_route.count <= 0)
+        return false;
+
+    room_id_t goal_room = location_area_room_for_graph(&goal->area);
+    const room_graph_step_t* last =
+        &plan->strategic_route.steps[plan->strategic_route.count - 1];
+    return last->room_id == (int)goal_room;
+}
+
 static void ecs_nav_plan_on_destroy(int idx)
 {
     if (idx < 0 || idx >= ECS_MAX_ENTITIES) return;
@@ -52,9 +69,26 @@ void cmp_nav_plan_set_goal_with_rule(ecs_entity_t e, location_point_t goal, nav_
         && plan->goal_rule == rule)
         return;
 
+    bool preserve_route = false;
+    if (plan->goal_rule == rule
+        && location_area_equals(&plan->strategic_goal.area, &goal.area)
+        && nav_plan_route_still_targets_goal_area(plan, &goal)) {
+        preserve_route = true;
+    }
+
     plan->strategic_goal = goal;
     plan->goal_rule = rule;
-    plan->route_valid = false;
+    if (!preserve_route) {
+        plan->route_valid = false;
+        plan->segment_goal_active = false;
+    } else if (plan->segment_goal_active && goal.has_position) {
+        float dx = goal.x - plan->segment_goal_x;
+        float dy = goal.y - plan->segment_goal_y;
+        float repath_sq = NAV_PLAN_MOVING_GOAL_REPATH_PX * NAV_PLAN_MOVING_GOAL_REPATH_PX;
+        if (dx * dx + dy * dy >= repath_sq) {
+            plan->segment_goal_active = false;
+        }
+    }
 }
 
 void cmp_nav_plan_clear(ecs_entity_t e)

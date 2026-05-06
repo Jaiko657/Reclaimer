@@ -53,7 +53,7 @@ static bool build_raylib_windows(void)
     return true;
 }
 #else
-static bool build_raylib_posix(void)
+static bool build_raylib_posix(bool pi_mode)
 {
     Nob_Cmd cmd = {0};
     nob_cmd_append(&cmd, "cmake", "-S", ".", "-B", "build",
@@ -62,12 +62,22 @@ static bool build_raylib_posix(void)
                    "-DCUSTOMIZE_BUILD=ON",
                    "-DSUPPORT_SCREEN_CAPTURE=OFF",
                    "-DBUILD_SHARED_LIBS=OFF");
+    if (pi_mode) {
+        // VideoCore IV (Pi 0/1/2/3) tops out at OpenGL 2.1 / GLSL 1.20 on
+        // X11/Wayland desktop. Requesting 3.3 yields GLXBadFBConfig at runtime.
+        nob_cmd_append(&cmd, "-DOPENGL_VERSION=2.1");
+    }
     if (!run_cmd(&cmd)) return false;
 
     nob_cmd_append(&cmd, "cmake", "--build", "build",
                    "--config", "Release",
-                   "--target", "raylib",
-                   "--parallel");
+                   "--target", "raylib");
+    if (pi_mode) {
+        // Single-threaded build; parallel cc1 instances thrash swap on Pi 0 (512MB).
+        nob_cmd_append(&cmd, "--parallel", "1");
+    } else {
+        nob_cmd_append(&cmd, "--parallel");
+    }
     if (!run_cmd(&cmd)) return false;
 
     return true;
@@ -78,15 +88,18 @@ int main(int argc, char **argv)
 {
     NOB_GO_REBUILD_URSELF(argc, argv);
 
-    NOB_UNUSED(argc);
-    NOB_UNUSED(argv);
+    bool pi_mode = false;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--pi") == 0) pi_mode = true;
+    }
 
     if (!ensure_raylib_dir()) return 1;
 
 #if defined(_WIN32)
+    NOB_UNUSED(pi_mode);
     if (!build_raylib_windows()) return 1;
 #else
-    if (!build_raylib_posix()) return 1;
+    if (!build_raylib_posix(pi_mode)) return 1;
 #endif
 
     return 0;
