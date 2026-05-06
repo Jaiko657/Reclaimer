@@ -59,6 +59,8 @@ static bool build_raylib_posix(void)
     nob_cmd_append(&cmd, "cmake", "-S", ".", "-B", "build",
                    "-DCMAKE_BUILD_TYPE=Release",
                    "-DBUILD_EXAMPLES=OFF",
+                   "-DCUSTOMIZE_BUILD=ON",
+                   "-DSUPPORT_SCREEN_CAPTURE=OFF",
                    "-DBUILD_SHARED_LIBS=OFF");
     if (!run_cmd(&cmd)) return false;
 

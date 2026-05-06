@@ -10,8 +10,8 @@ static bool run_cmd(Nob_Cmd *cmd)
 
 static bool ensure_third_party_dir(void)
 {
-    if (nob_file_exists("nob.h") || nob_file_exists("nob.h/nob.h")) return true;
-    if (nob_file_exists("third_party/nob.h/nob.h")) {
+    if (nob_file_exists("nob.h") && nob_file_exists("dependencies_build.c")) return true;
+    if (nob_file_exists("third_party/nob.h") && nob_file_exists("third_party/dependencies_build.c")) {
         return nob_set_current_dir("third_party");
     }
     nob_log(NOB_ERROR, "Run from repo root or third_party directory.");
@@ -114,7 +114,6 @@ static int dependencies_build_main(int argc, char **argv)
     if (!ensure_third_party_dir()) return 1;
     if (!git_submodule_update()) return 1;
     if (!apply_patch_if_needed("xml.c", "../build_scripts/xml.c/attribute_parsing.patch")) return 1;
-    if (!apply_patch_if_needed("raylib", "../build_scripts/raylib/disable_f12_screenshot.patch")) return 1;
     if (!ensure_build_exe("xml.c", "xmlc_build", "../build_scripts/xml.c/xmlc_build.c")) return 1;
     if (!run_build_exe("xml.c", "xmlc_build")) return 1;
     if (!ensure_build_exe("raylib", "raylib_build", "../build_scripts/raylib/raylib_build.c")) return 1;
